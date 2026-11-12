@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema Integrado FeriaSegura - Municipalidad Provincial de Huamanga</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Barra Superior Institucional -->
+    <header class="header-gob">
+        <div class="container header-flex">
+            <div class="brand-box">
+                <img src="/imagenes/logo.jpg" alt="Escudo Oficial de Huamanga" class="escudo-img" onerror="this.style.display='none'">
+                <div class="brand-text">
+                    <span class="entidad-title">MUNICIPALIDAD PROVINCIAL DE HUAMANGA</span>
+                    <h1 class="sistema-title">FeriaSegura <span>Huamanga</span></h1>
+                </div>
+            </div>
+
+            <!-- Perfil de Usuario Autenticado -->
+            <div id="user-session-bar" class="user-session-bar hidden">
+                <div class="user-data">
+                    <span id="session-user-name" class="user-fullname">-</span>
+                    <div class="user-tags">
+                        <span id="session-user-role" class="tag-role">-</span>
+                        <span id="session-user-id" class="tag-id">-</span>
+                    </div>
+                </div>
+                <button id="btn-cerrar-sesion" class="btn-logout" type="button">Cerrar Sesión</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container page-body">
+
+        <!-- ============================================================== -->
+        <!-- MÓDULO 1: FORMULARIO DE ACCESO UNIFICADO                       -->
+        <!-- ============================================================== -->
+        <section id="seccion-login" class="login-container">
+            <div class="login-card">
+                <div class="login-top">
+                    <span class="badge-seguridad">Portal Oficial de Gestión Ferial</span>
+                    <h2>Iniciar Sesión</h2>
+                    <p class="login-desc">Ingrese sus credenciales oficiales para acceder al sistema.</p>
+                </div>
+
+                <form id="form-autenticacion" class="form-standard">
+                    <div class="campo">
+                        <div class="label-wrapper">
+                            <label for="input-identificador">DNI o Código Institucional</label>
+                            <span id="identificador-badge" class="badge-formato hidden"></span>
+                        </div>
+                        <input 
+                            type="text" 
+                            id="input-identificador" 
+                            name="identificador" 
+                            placeholder="Ingrese DNI (8 dígitos) o Código (ej. ADM-2026-01)" 
+                            maxlength="15"
+                            required 
+                            autocomplete="username"
+                            spellcheck="false"
+                        >
+                        <small id="input-identificador-hint" class="helper-text">Servidores municipales: código asignado; comerciantes: 8 dígitos de DNI.</small>
+                    </div>
+
+                    <div class="campo">
+                        <label for="input-password">Contraseña</label>
+                        <input 
+                            type="password" 
+                            id="input-password" 
+                            name="password" 
+                            placeholder="Ingrese su contraseña" 
+                            required 
+                            autocomplete="current-password"
+                        >
+                    </div>
+
+                    <div id="error-login-msg" class="msg-error hidden"></div>
+
+                    <button type="submit" id="btn-entrar" class="btn-submit">
+                        Ingresar al Sistema
+                    </button>
+                </form>
+
+                <div class="login-footer">
+                    <p>Subgerencia de Comercio y Mercados &bull; Subgerencia de Fiscalización</p>
+                    <small>Municipalidad Provincial de Huamanga &copy; 2026. Todos los derechos reservados.</small>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- MÓDULO 2: PANEL DE CONTROL DE ACCESO (SUPERADMINISTRADOR)      -->
+        <!-- ============================================================== -->
+        <section id="seccion-superadmin" class="panel-admin hidden">
+            <div class="panel-header">
+                <div>
+                    <span class="section-tag">Administración de Seguridad del Sistema</span>
+                    <h2>Control de Acceso y Permisos (ACL)</h2>
+                    <p class="section-desc">Gobernanza centralizada de roles y privilegios atómicos en tiempo real.</p>
+                </div>
+                <div class="panel-actions">
+                    <button id="btn-recargar-matriz" class="btn-action">Actualizar Matriz</button>
+                </div>
+            </div>
+
+            <!-- Navegación de Pestañas Ejecutivas -->
+            <nav class="nav-tabs">
+                <button class="tab-link active" data-tab="tab-matriz-acl">Matriz de Control de Acceso (ACL)</button>
+                <button class="tab-link" data-tab="tab-servidores">Directorio de Servidores Públicos</button>
+                <button class="tab-link" data-tab="tab-bitacora">Bitácora de Auditoría</button>
+            </nav>
+
+            <!-- Pestaña 1: Matriz de Control de Acceso -->
+            <div id="tab-matriz-acl" class="tab-pane active">
+                <div class="card-table">
+                    <div class="card-table-bar">
+                        <div>
+                            <h3>Matriz de Permisos por Rol</h3>
+                            <p class="table-legend">Active o revoque permisos específicos por rol. El backend aplica las restricciones de inmediato.</p>
+                        </div>
+                        <div class="filter-group">
+                            <label for="filtro-modulo">Módulo Funcional:</label>
+                            <select id="filtro-modulo">
+                                <option value="TODOS">Todos los Módulos</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr id="fila-encabezados-acl">
+                                    <th class="th-fixed">Rol del Sistema</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cuerpo-matriz-acl"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pestaña 2: Directorio de Servidores Públicos -->
+            <div id="tab-servidores" class="tab-pane hidden">
+                <div class="card-table">
+                    <div class="card-table-bar">
+                        <div>
+                            <h3>Servidores Públicos Municipales</h3>
+                            <p class="table-legend">Registro oficial de personal con código institucional asignado (ADM / FIS).</p>
+                        </div>
+                        <button id="btn-mostrar-modal-funcionario" class="btn-action btn-primary-action">+ Registrar Servidor</button>
+                    </div>
+
+                    <!-- Formulario de Alta -->
+                    <div id="box-alta-funcionario" class="form-alta-box hidden">
+                        <h4>Nuevo Registro de Funcionario Municipal</h4>
+                        <form id="form-alta-funcionario" class="form-inline-grid">
+                            <div class="campo">
+                                <label for="alta-nombres">Nombres</label>
+                                <input type="text" id="alta-nombres" required placeholder="Nombres completos">
+                            </div>
+                            <div class="campo">
+                                <label for="alta-apellidos">Apellidos</label>
+                                <input type="text" id="alta-apellidos" required placeholder="Apellidos completos">
+                            </div>
+                            <div class="campo">
+                                <label for="alta-rol">Rol Institucional</label>
+                                <select id="alta-rol" required>
+                                    <option value="2">ADMIN_MUNICIPAL (Genera código ADM-2026-XX)</option>
+                                    <option value="3">FISCALIZADOR (Genera código FIS-2026-XX)</option>
+                                </select>
+                            </div>
+                            <div class="campo">
+                                <label for="alta-area">Subgerencia / Área</label>
+                                <input type="text" id="alta-area" required placeholder="Área de adscripción">
+                            </div>
+                            <div class="campo">
+                                <label for="alta-cargo">Cargo Funcional</label>
+                                <input type="text" id="alta-cargo" required placeholder="Cargo desempeñado">
+                            </div>
+                            <div class="campo">
+                                <label for="alta-pass">Contraseña Inicial</label>
+                                <input type="text" id="alta-pass" value="Muni2026#" required>
+                            </div>
+                            <div class="form-buttons-alta">
+                                <button type="submit" class="btn-submit-alta">Generar Código y Guardar</button>
+                                <button type="button" id="btn-cancelar-alta" class="btn-cancel-alta">Cancelar</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Código Institucional</th>
+                                    <th>Nombres y Apellidos</th>
+                                    <th>Rol Asignado</th>
+                                    <th>Área de Adscripción</th>
+                                    <th>Cargo</th>
+                                    <th>Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cuerpo-tabla-servidores"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pestaña 3: Bitácora de Auditoría -->
+            <div id="tab-bitacora" class="tab-pane hidden">
+                <div class="card-table">
+                    <div class="card-table-bar">
+                        <div>
+                            <h3>Bitácora de Auditoría de Seguridad</h3>
+                            <p class="table-legend">Registro inmutable de accesos, altas y modificaciones en la Matriz ACL.</p>
+                        </div>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Fecha y Hora</th>
+                                    <th>Usuario Responsable</th>
+                                    <th>Operación</th>
+                                    <th>Detalle del Evento</th>
+                                    <th>Dirección IP</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cuerpo-tabla-auditoria"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- MÓDULO 3: VISTA OPERATIVA DE ROLES                             -->
+        <!-- ============================================================== -->
+        <section id="seccion-operativa" class="panel-operativo hidden">
+            <div class="card-operativa">
+                <div class="operativa-header">
+                    <div>
+                        <span id="op-rol-badge" class="tag-role-large">-</span>
+                        <h2 id="op-titulo">Módulo Institucional</h2>
+                        <p id="op-desc" class="section-desc">-</p>
+                    </div>
+                </div>
+
+                <div class="box-privilegios">
+                    <h3>Privilegios Activos en el Sistema (Según Matriz ACL)</h3>
+                    <p class="table-legend">Acciones que su usuario tiene formalmente habilitadas por la administración municipal:</p>
+                    <div id="op-permisos-lista" class="permisos-grid"></div>
+                </div>
+
+                <div class="box-integracion">
+                    <h4>Estado del Módulo en el Sprint 1</h4>
+                    <p id="op-sprint-info">-</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Toast de Notificaciones -->
+    <div id="toast-notificacion" class="toast-box hidden"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
