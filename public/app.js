@@ -16,6 +16,8 @@ const inputIdentificador = document.getElementById('input-identificador');
 const inputPassword = document.getElementById('input-password');
 const errorLoginMsg = document.getElementById('error-login-msg');
 const btnEntrar = document.getElementById('btn-entrar');
+const identificadorBadge = document.getElementById('identificador-badge');
+const inputIdentificadorHint = document.getElementById('input-identificador-hint');
 
 const userSessionBar = document.getElementById('user-session-bar');
 const sessionUserName = document.getElementById('session-user-name');
@@ -52,7 +54,67 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // 2. Evento Login
+    // 2. Validación y Formateo en Tiempo Real del Identificador (DNI o Código)
+    inputIdentificador.addEventListener('input', () => {
+        let valor = inputIdentificador.value;
+
+        // Eliminar caracteres peligrosos o no permitidos (solo alfanumérico y guión)
+        valor = valor.replace(/[^a-zA-Z0-9-]/g, '');
+
+        if (/^\d+$/.test(valor)) {
+            // Es puramente numérico -> Formato DNI (máximo 8 números)
+            if (valor.length > 8) {
+                valor = valor.slice(0, 8);
+            }
+            inputIdentificador.value = valor;
+
+            identificadorBadge.classList.remove('hidden', 'badge-dni-ok', 'badge-codigo', 'badge-admin');
+            if (valor.length === 8) {
+                identificadorBadge.className = 'badge-formato badge-dni-ok';
+                identificadorBadge.innerText = 'DNI (8 dígitos)';
+                inputIdentificadorHint.innerText = 'Formato DNI peruano válido.';
+            } else {
+                identificadorBadge.className = 'badge-formato badge-dni-incompleto';
+                identificadorBadge.innerText = `DNI (${valor.length}/8 dígitos)`;
+                inputIdentificadorHint.innerText = 'El DNI debe contener exactamente 8 números.';
+            }
+        } else if (valor.length > 0) {
+            // Contiene letras -> Código Institucional o superadmin
+            if (valor.length > 15) {
+                valor = valor.slice(0, 15);
+            }
+
+            // Si empieza con adm o fis, convertir a mayúsculas
+            if (/^(adm|fis)/i.test(valor)) {
+                valor = valor.toUpperCase();
+            }
+            inputIdentificador.value = valor;
+
+            identificadorBadge.classList.remove('hidden', 'badge-dni-ok', 'badge-dni-incompleto');
+            if (valor.toLowerCase() === 'superadmin') {
+                identificadorBadge.className = 'badge-formato badge-admin';
+                identificadorBadge.innerText = 'Cuenta Superadmin';
+                inputIdentificadorHint.innerText = 'Administrador de seguridad del sistema.';
+            } else if (/^ADM-/i.test(valor)) {
+                identificadorBadge.className = 'badge-formato badge-codigo';
+                identificadorBadge.innerText = 'Servidor - Comercio / Catastro';
+                inputIdentificadorHint.innerText = 'Código Institucional de Funcionario Municipal.';
+            } else if (/^FIS-/i.test(valor)) {
+                identificadorBadge.className = 'badge-formato badge-codigo';
+                identificadorBadge.innerText = 'Servidor - Fiscalización / Serenazgo';
+                inputIdentificadorHint.innerText = 'Código Institucional de Policía Municipal.';
+            } else {
+                identificadorBadge.className = 'badge-formato badge-codigo';
+                identificadorBadge.innerText = 'Código Institucional';
+                inputIdentificadorHint.innerText = 'Código de empleado público.';
+            }
+        } else {
+            identificadorBadge.classList.add('hidden');
+            inputIdentificadorHint.innerText = 'Servidores municipales: código asignado; comerciantes: 8 dígitos de DNI.';
+        }
+    });
+
+    // 3. Evento Login
     formAutenticacion.addEventListener('submit', async (e) => {
         e.preventDefault();
         await procesarLogin(inputIdentificador.value, inputPassword.value);
@@ -113,6 +175,22 @@ document.addEventListener('DOMContentLoaded', () => {
 // ============================================================================
 async function procesarLogin(identificador, password) {
     errorLoginMsg.classList.add('hidden');
+
+    const idLimpio = (identificador || '').trim();
+    if (/^\d+$/.test(idLimpio) && idLimpio.length !== 8) {
+        errorLoginMsg.innerText = `El DNI debe contener exactamente 8 números (ingresó ${idLimpio.length}).`;
+        errorLoginMsg.classList.remove('hidden');
+        inputIdentificador.focus();
+        return;
+    }
+
+    if (idLimpio.length < 4 || idLimpio.length > 15) {
+        errorLoginMsg.innerText = 'El identificador debe tener entre 8 dígitos (DNI) o hasta 15 caracteres (Código institucional).';
+        errorLoginMsg.classList.remove('hidden');
+        inputIdentificador.focus();
+        return;
+    }
+
     btnEntrar.disabled = true;
     btnEntrar.innerText = 'Validando credenciales...';
 

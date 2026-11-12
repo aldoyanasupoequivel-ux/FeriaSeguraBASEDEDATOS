@@ -50,16 +50,21 @@
 
                 <form id="form-autenticacion" class="form-standard">
                     <div class="campo">
-                        <label for="input-identificador">DNI o Código Institucional</label>
+                        <div class="label-wrapper">
+                            <label for="input-identificador">DNI o Código Institucional</label>
+                            <span id="identificador-badge" class="badge-formato hidden"></span>
+                        </div>
                         <input 
                             type="text" 
                             id="input-identificador" 
                             name="identificador" 
-                            placeholder="Ingrese su DNI (8 dígitos) o Código (ej. ADM-2026-01)" 
+                            placeholder="Ingrese DNI (8 dígitos) o Código (ej. ADM-2026-01)" 
+                            maxlength="15"
                             required 
                             autocomplete="username"
+                            spellcheck="false"
                         >
-                        <small class="helper-text">Servidores municipales ingresan con su código asignado; comerciantes con su DNI.</small>
+                        <small id="input-identificador-hint" class="helper-text">Servidores municipales: código asignado; comerciantes: 8 dígitos de DNI.</small>
                     </div>
 
                     <div class="campo">

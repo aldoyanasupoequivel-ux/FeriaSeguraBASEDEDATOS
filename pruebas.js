@@ -105,8 +105,26 @@ test('Dado credenciales erróneas, Cuando intenta hacer login, Entonces el siste
 
 test('Dado un identificador no registrado, Cuando intenta hacer login, Entonces el sistema rechaza y no crea cuentas fantasmas', () => {
     assert.throws(() => {
-        authService.login('DNI-INEXISTENTE', 'Cualquiera#');
+        authService.login('ADM-9999-99', 'Cualquiera#');
     }, /Credenciales incorrectas/);
+});
+
+test('Dado un identificador con longitud excesiva o basura (>15 caracteres), Cuando intenta ingresar, Entonces el backend rechaza por validación de seguridad', () => {
+    assert.throws(() => {
+        authService.login('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'Password123#');
+    }, /Identificador no válido/);
+});
+
+test('Dado un DNI con longitud incorrecta (ej: 5 dígitos), Cuando intenta ingresar, Entonces el backend rechaza exigiendo exactamente 8 números', () => {
+    assert.throws(() => {
+        authService.login('12345', 'Password123#');
+    }, /Debe tener exactamente 8 dígitos/);
+});
+
+test('Dado un intento de inyección de caracteres especiales o SQL, Cuando se envía, Entonces el backend rechaza por caracteres no permitidos', () => {
+    assert.throws(() => {
+        authService.login("adm' OR 1=1", 'Password123#');
+    }, /caracteres inválidos/);
 });
 
 test('Dado el Superadmin, Cuando intenta revocar su propio permiso de gestión de la matriz, Entonces el sistema lo bloquea por seguridad', () => {
@@ -149,3 +167,4 @@ if (pruebasFalladas > 0) {
 } else {
     process.exit(0);
 }
+

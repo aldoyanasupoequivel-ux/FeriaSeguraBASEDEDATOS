@@ -16,8 +16,24 @@ class AuthService {
             throw new Error('Debe proporcionar su identificador (DNI o Código Institucional) y contraseña.');
         }
 
-        const idLimpio = identificador.trim();
-        const passLimpio = password.trim();
+        const idLimpio = String(identificador).trim();
+        const passLimpio = String(password).trim();
+
+        // VALIDACIÓN DE SEGURIDAD ESTRICTA (Defensa en Profundidad)
+        // 1. Longitud límite: DNI (8 dígitos) o Códigos institucionales (máximo 15 caracteres)
+        if (idLimpio.length < 4 || idLimpio.length > 15) {
+            throw new Error('Identificador no válido: Debe ser un DNI de 8 dígitos numéricos o un Código Institucional válido (máx. 15 caracteres).');
+        }
+
+        // 2. Caracteres permitidos: Solo alfanuméricos y guiones (evita inyecciones)
+        if (!/^[a-zA-Z0-9-]+$/.test(idLimpio)) {
+            throw new Error('Identificador contiene caracteres inválidos. Solo se permiten números, letras y guiones.');
+        }
+
+        // 3. Si son solo dígitos, DEBE ser exactamente de 8 números (Formato DNI peruano)
+        if (/^\d+$/.test(idLimpio) && idLimpio.length !== 8) {
+            throw new Error(`El DNI ingresado tiene ${idLimpio.length} dígitos. Debe tener exactamente 8 dígitos.`);
+        }
 
         // Buscar al usuario por su identificador único (ignora mayúsculas/minúsculas para códigos)
         const usuario = db.usuarios.find(
@@ -113,3 +129,4 @@ class AuthService {
 }
 
 module.exports = new AuthService();
+
