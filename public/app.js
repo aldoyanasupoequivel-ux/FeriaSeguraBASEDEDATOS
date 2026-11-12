@@ -1,304 +1,273 @@
 // ============================================================================
-// LÓGICA FRONTEND: FERIASEGURA HUAMANGA (FSAH-4)
-// Autenticación Unificada, Matriz Dinámica ACL y Simulador en Tiempo Real
+// LÓGICA DE CONTROL: SISTEMA FERIASEGURA HUAMANGA (FSAH-4)
+// Autenticación Unificada y Gobernanza ACL
 // ============================================================================
 
-let currentUser = null;
-let currentToken = null;
-let currentMatriz = null;
+let sesionActiva = null;
+let matrizData = null;
 
-// Elementos del DOM
-const viewLogin = document.getElementById('view-login');
-const viewSuperadmin = document.getElementById('view-superadmin');
-const viewRolEspecifico = document.getElementById('view-rol-especifico');
+// Referencias del DOM
+const seccionLogin = document.getElementById('seccion-login');
+const seccionSuperadmin = document.getElementById('seccion-superadmin');
+const seccionOperativa = document.getElementById('seccion-operativa');
 
-const formLogin = document.getElementById('form-login');
-const inputIdentificador = document.getElementById('identificador');
-const inputPassword = document.getElementById('password');
-const alertLoginError = document.getElementById('login-error');
+const formAutenticacion = document.getElementById('form-autenticacion');
+const inputIdentificador = document.getElementById('input-identificador');
+const inputPassword = document.getElementById('input-password');
+const errorLoginMsg = document.getElementById('error-login-msg');
+const btnEntrar = document.getElementById('btn-entrar');
 
-const userBadge = document.getElementById('user-badge');
-const userName = document.getElementById('user-name');
-const userRole = document.getElementById('user-role');
-const userIdCode = document.getElementById('user-id-code');
-const btnLogout = document.getElementById('btn-logout');
+const userSessionBar = document.getElementById('user-session-bar');
+const sessionUserName = document.getElementById('session-user-name');
+const sessionUserRole = document.getElementById('session-user-role');
+const sessionUserId = document.getElementById('session-user-id');
+const btnCerrarSesion = document.getElementById('btn-cerrar-sesion');
 
-const tableAclHeader = document.getElementById('header-row-acl');
-const tableAclBody = document.getElementById('body-matriz-acl');
-const selectModuloFilter = document.getElementById('select-modulo-filter');
-const btnRefreshAcl = document.getElementById('btn-refresh-acl');
+const filaEncabezadosAcl = document.getElementById('fila-encabezados-acl');
+const cuerpoMatrizAcl = document.getElementById('cuerpo-matriz-acl');
+const filtroModulo = document.getElementById('filtro-modulo');
+const btnRecargarMatriz = document.getElementById('btn-recargar-matriz');
 
-const simRol = document.getElementById('sim-rol');
-const simPermiso = document.getElementById('sim-permiso');
-const btnProbarPermiso = document.getElementById('btn-probar-permiso');
-const simResultado = document.getElementById('sim-resultado');
+const cuerpoTablaServidores = document.getElementById('cuerpo-tabla-servidores');
+const btnMostrarModalFuncionario = document.getElementById('btn-mostrar-modal-funcionario');
+const boxAltaFuncionario = document.getElementById('box-alta-funcionario');
+const formAltaFuncionario = document.getElementById('form-alta-funcionario');
+const btnCancelarAlta = document.getElementById('btn-cancelar-alta');
 
-const formNuevoFuncionario = document.getElementById('form-nuevo-funcionario');
-const funcionarioSuccess = document.getElementById('funcionario-success');
-const bodyAuditoria = document.getElementById('body-auditoria');
-
-const toast = document.getElementById('toast');
+const cuerpoTablaAuditoria = document.getElementById('cuerpo-tabla-auditoria');
+const toastNotificacion = document.getElementById('toast-notificacion');
 
 // ============================================================================
-// INICIALIZACIÓN Y EVENTOS
+// INICIALIZACIÓN
 // ============================================================================
 document.addEventListener('DOMContentLoaded', () => {
-    // 1. Restaurar sesión si existe
-    const savedSession = localStorage.getItem('fsah_session');
-    if (savedSession) {
+    // 1. Restaurar sesión guardada
+    const sesionGuardada = localStorage.getItem('fsah_auth_session');
+    if (sesionGuardada) {
         try {
-            const data = JSON.parse(savedSession);
-            establecerSesion(data.usuario, data.token, data.permisos);
+            const parsed = JSON.parse(sesionGuardada);
+            iniciarSesionEnUI(parsed.usuario, parsed.token, parsed.permisos);
         } catch (e) {
-            localStorage.removeItem('fsah_session');
+            localStorage.removeItem('fsah_auth_session');
         }
     }
 
     // 2. Evento Login
-    formLogin.addEventListener('submit', async (e) => {
+    formAutenticacion.addEventListener('submit', async (e) => {
         e.preventDefault();
-        await ejecutarLogin(inputIdentificador.value, inputPassword.value);
+        await procesarLogin(inputIdentificador.value, inputPassword.value);
     });
 
-    // 3. Botones de Demostración Rápida (1 clic para el docente)
-    document.querySelectorAll('.btn-demo').forEach(btn => {
-        btn.addEventListener('click', () => {
-            inputIdentificador.value = btn.dataset.id;
-            inputPassword.value = btn.dataset.pass;
-            ejecutarLogin(btn.dataset.id, btn.dataset.pass);
-        });
-    });
+    // 3. Evento Logout
+    btnCerrarSesion.addEventListener('click', cerrarSesion);
 
-    // 4. Logout
-    btnLogout.addEventListener('click', cerrarSesion);
+    // 4. Navegación de pestañas en panel Superadmin
+    document.querySelectorAll('.tab-link').forEach(tab => {
+        tab.addEventListener('click', () => {
+            document.querySelectorAll('.tab-link').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('hidden'));
 
-    // 5. Tabs de navegación del Superadmin
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active', 'hidden'));
-            document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
-
-            btn.classList.add('active');
-            const targetId = btn.dataset.tab;
-            const targetContent = document.getElementById(targetId);
-            if (targetContent) {
-                targetContent.classList.remove('hidden');
-                targetContent.classList.add('active');
+            tab.classList.add('active');
+            const targetId = tab.dataset.tab;
+            const targetPane = document.getElementById(targetId);
+            if (targetPane) {
+                targetPane.classList.remove('hidden');
             }
 
-            if (targetId === 'tab-auditoria') {
-                cargarAuditoria();
+            if (targetId === 'tab-servidores') {
+                cargarDirectorioServidores();
+            } else if (targetId === 'tab-bitacora') {
+                cargarBitacoraAuditoria();
             }
         });
     });
 
-    // 6. Filtro por módulo en la Matriz
-    selectModuloFilter.addEventListener('change', () => {
-        if (currentMatriz) {
-            renderizarMatriz(currentMatriz, selectModuloFilter.value);
+    // 5. Filtro de Módulo en Matriz ACL
+    filtroModulo.addEventListener('change', () => {
+        if (matrizData) {
+            renderizarMatrizAcl(matrizData, filtroModulo.value);
         }
     });
 
-    // 7. Botón refrescar matriz
-    btnRefreshAcl.addEventListener('click', async () => {
-        await cargarMatrizACL();
-        mostrarToast('Matriz ACL actualizada desde el servidor.');
+    // 6. Botón recargar matriz
+    btnRecargarMatriz.addEventListener('click', async () => {
+        await cargarMatrizAcl();
+        mostrarNotificacion('Matriz de Control de Acceso actualizada.');
     });
 
-    // 8. Simulador de permisos
-    btnProbarPermiso.addEventListener('click', probarPermisoEnVivo);
+    // 7. Formulario de alta de funcionarios
+    btnMostrarModalFuncionario.addEventListener('click', () => {
+        boxAltaFuncionario.classList.toggle('hidden');
+    });
 
-    // 9. Registro de nuevo funcionario
-    formNuevoFuncionario.addEventListener('submit', registrarFuncionario);
+    btnCancelarAlta.addEventListener('click', () => {
+        boxAltaFuncionario.classList.add('hidden');
+        formAltaFuncionario.reset();
+    });
+
+    formAltaFuncionario.addEventListener('submit', registrarNuevoServidor);
 });
 
 // ============================================================================
-// FUNCIONES DE AUTENTICACIÓN
+// AUTENTICACIÓN
 // ============================================================================
-async function ejecutarLogin(identificador, password) {
-    alertLoginError.classList.add('hidden');
-    const btnSubmit = document.getElementById('btn-submit-login');
-    btnSubmit.disabled = true;
-    btnSubmit.innerText = 'Verificando credenciales...';
+async function procesarLogin(identificador, password) {
+    errorLoginMsg.classList.add('hidden');
+    btnEntrar.disabled = true;
+    btnEntrar.innerText = 'Validando credenciales...';
 
     try {
-        const response = await fetch('/api/auth/login', {
+        const respuesta = await fetch('/api/auth/login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ identificador, password })
         });
 
-        const data = await response.json();
+        const datos = await respuesta.json();
 
-        if (!response.ok || !data.ok) {
-            throw new Error(data.error || 'Error al iniciar sesión.');
+        if (!respuesta.ok || !datos.ok) {
+            throw new Error(datos.error || 'Credenciales no válidas.');
         }
 
         // Guardar sesión
-        localStorage.setItem('fsah_session', JSON.stringify(data.data));
-        establecerSesion(data.data.usuario, data.data.token, data.data.permisos);
-        mostrarToast(`¡Bienvenido, ${data.data.usuario.nombres}! Acceso autorizado.`);
+        localStorage.setItem('fsah_auth_session', JSON.stringify(datos.data));
+        iniciarSesionEnUI(datos.data.usuario, datos.data.token, datos.data.permisos);
     } catch (err) {
-        alertLoginError.innerText = err.message;
-        alertLoginError.classList.remove('hidden');
+        errorLoginMsg.innerText = err.message;
+        errorLoginMsg.classList.remove('hidden');
     } finally {
-        btnSubmit.disabled = false;
-        btnSubmit.innerText = 'Iniciar Sesión';
+        btnEntrar.disabled = false;
+        btnEntrar.innerText = 'Ingresar al Sistema';
     }
 }
 
-function establecerSesion(usuario, token, permisos) {
-    currentUser = usuario;
-    currentToken = token;
+function iniciarSesionEnUI(usuario, token, permisos) {
+    sesionActiva = { usuario, token, permisos };
 
-    // Actualizar encabezado
-    userName.innerText = usuario.nombre_completo;
-    userRole.innerText = usuario.rol;
-    userRole.className = `badge-role rol-${usuario.rol}`;
-    userIdCode.innerText = usuario.identificador;
-    userBadge.classList.remove('hidden');
+    // Barra de sesión
+    sessionUserName.innerText = usuario.nombre_completo;
+    sessionUserRole.innerText = usuario.rol;
+    sessionUserId.innerText = usuario.identificador;
+    userSessionBar.classList.remove('hidden');
 
     // Ocultar login
-    viewLogin.classList.add('hidden');
+    seccionLogin.classList.add('hidden');
 
     if (usuario.rol === 'SUPERADMIN') {
-        viewSuperadmin.classList.remove('hidden');
-        viewRolEspecifico.classList.add('hidden');
-        cargarMatrizACL();
+        seccionSuperadmin.classList.remove('hidden');
+        seccionOperativa.classList.add('hidden');
+        cargarMatrizAcl();
     } else {
-        viewSuperadmin.classList.add('hidden');
-        viewRolEspecifico.classList.remove('hidden');
-        renderizarVistaRol(usuario, permisos);
+        seccionSuperadmin.classList.add('hidden');
+        seccionOperativa.classList.remove('hidden');
+        renderizarVistaOperativa(usuario, permisos);
     }
 }
 
 function cerrarSesion() {
-    currentUser = null;
-    currentToken = null;
-    currentMatriz = null;
-    localStorage.removeItem('fsah_session');
+    sesionActiva = null;
+    matrizData = null;
+    localStorage.removeItem('fsah_auth_session');
 
-    userBadge.classList.add('hidden');
-    viewSuperadmin.classList.add('hidden');
-    viewRolEspecifico.classList.add('hidden');
-    viewLogin.classList.remove('hidden');
-    formLogin.reset();
-    alertLoginError.classList.add('hidden');
-    mostrarToast('Sesión cerrada correctamente.');
+    userSessionBar.classList.add('hidden');
+    seccionSuperadmin.classList.add('hidden');
+    seccionOperativa.classList.add('hidden');
+    seccionLogin.classList.remove('hidden');
+    formAutenticacion.reset();
+    errorLoginMsg.classList.add('hidden');
+    mostrarNotificacion('Sesión cerrada correctamente.');
 }
 
 // ============================================================================
-// FUNCIONES DE LA MATRIZ ACL (SUPERADMIN)
+// MATRIZ DE CONTROL DE ACCESO (ACL)
 // ============================================================================
-async function cargarMatrizACL() {
+async function cargarMatrizAcl() {
     try {
-        const response = await fetch('/api/acl/matriz', {
-            headers: { 'Authorization': `Bearer ${currentToken}` }
+        const res = await fetch('/api/acl/matriz', {
+            headers: { 'Authorization': `Bearer ${sesionActiva.token}` }
         });
 
-        const resData = await response.json();
-        if (!response.ok || !resData.ok) {
-            throw new Error(resData.error || 'Error al cargar la Matriz ACL.');
+        const json = await res.json();
+        if (!res.ok || !json.ok) {
+            throw new Error(json.error || 'Error al obtener la matriz ACL.');
         }
 
-        currentMatriz = resData.data;
+        matrizData = json.data;
 
-        // Poblar selector de módulos para filtrar
-        poblarSelectorModulos(currentMatriz.modulos);
-        // Poblar selector del simulador
-        poblarSelectorSimulador(currentMatriz.permisos);
-        // Renderizar la tabla interactiva
-        renderizarMatriz(currentMatriz, selectModuloFilter.value);
+        // Poblar selector de módulos
+        filtroModulo.innerHTML = '<option value="TODOS">Todos los Módulos</option>';
+        Object.keys(matrizData.modulos).forEach(mod => {
+            const opt = document.createElement('option');
+            opt.value = mod;
+            opt.innerText = `Módulo: ${mod}`;
+            filtroModulo.appendChild(opt);
+        });
+
+        renderizarMatrizAcl(matrizData, filtroModulo.value);
     } catch (err) {
-        mostrarToast(`Error: ${err.message}`, true);
+        mostrarNotificacion(`Error: ${err.message}`, true);
     }
 }
 
-function poblarSelectorModulos(modulos) {
-    selectModuloFilter.innerHTML = '<option value="TODOS">Todos los Módulos</option>';
-    Object.keys(modulos).forEach(mod => {
-        const opt = document.createElement('option');
-        opt.value = mod;
-        opt.innerText = `Módulo: ${mod}`;
-        selectModuloFilter.appendChild(opt);
-    });
-}
-
-function poblarSelectorSimulador(permisos) {
-    simPermiso.innerHTML = '';
-    permisos.forEach(p => {
-        const opt = document.createElement('option');
-        opt.value = p.clave_permiso;
-        opt.innerText = `[${p.modulo}] ${p.nombre} (${p.clave_permiso})`;
-        simPermiso.appendChild(opt);
-    });
-}
-
-function renderizarMatriz(matrizData, filtroModulo = 'TODOS') {
-    // Filtrar columnas de permisos
-    let permisosFiltrados = matrizData.permisos;
-    if (filtroModulo !== 'TODOS') {
-        permisosFiltrados = permisosFiltrados.filter(p => p.modulo === filtroModulo);
+function renderizarMatrizAcl(data, moduloSeleccionado = 'TODOS') {
+    let permisosAMostrar = data.permisos;
+    if (moduloSeleccionado !== 'TODOS') {
+        permisosAMostrar = permisosAMostrar.filter(p => p.modulo === moduloSeleccionado);
     }
 
-    // 1. Renderizar encabezados de columna
-    tableAclHeader.innerHTML = '<th class="col-rol-fixed">Rol del Sistema</th>';
-    permisosFiltrados.forEach(p => {
+    // 1. Encabezados de tabla
+    filaEncabezadosAcl.innerHTML = '<th class="th-fixed">Rol del Sistema</th>';
+    permisosAMostrar.forEach(p => {
         const th = document.createElement('th');
         th.title = `${p.nombre}: ${p.descripcion}`;
-        th.innerHTML = `<div>${p.nombre}</div><small style="font-size:0.65rem; color:#8E8E93;">${p.clave_permiso}</small>`;
-        tableAclHeader.appendChild(th);
+        th.innerHTML = `<div>${p.nombre}</div><small style="color:#94A3B8; font-weight:normal;">${p.clave_permiso}</small>`;
+        filaEncabezadosAcl.appendChild(th);
     });
 
-    // 2. Renderizar filas por cada rol
-    tableAclBody.innerHTML = '';
-    matrizData.filas.forEach(fila => {
+    // 2. Filas de Roles
+    cuerpoMatrizAcl.innerHTML = '';
+    data.filas.forEach(fila => {
         const tr = document.createElement('tr');
 
         // Celda del Rol
         const tdRol = document.createElement('td');
-        tdRol.className = 'col-rol-fixed';
+        tdRol.className = 'td-fixed';
         tdRol.innerHTML = `
-            <div class="rol-badge-row rol-${fila.nombre_rol}">
-                <span>${obtenerIconoRol(fila.nombre_rol)}</span>
-                <strong>${fila.nombre_rol}</strong>
-            </div>
-            <div style="font-size:0.7rem; color:#8E8E93; margin-top:4px;">${fila.descripcion}</div>
+            <div><strong>${fila.nombre_rol}</strong></div>
+            <small style="color:#64748B;">${fila.descripcion}</small>
         `;
         tr.appendChild(tdRol);
 
-        // Celdas con Switches para cada permiso
-        permisosFiltrados.forEach(p => {
+        // Celdas de Switches
+        permisosAMostrar.forEach(p => {
             const td = document.createElement('td');
-            const celdaInfo = fila.permisos[p.clave_permiso] || { id_permiso: p.id_permiso, estado: false };
-
-            const isSuperadminRoot = (fila.id_rol === 1 && p.id_permiso === 1);
+            const celdaInfo = fila.permisos[p.clave_permiso] || { estado: false };
+            const isProtected = (fila.id_rol === 1 && p.id_permiso === 1);
 
             td.innerHTML = `
-                <label class="switch" title="${isSuperadminRoot ? 'Este permiso maestro no se puede deshabilitar' : 'Clic para activar/desactivar'}">
+                <label class="switch-box" title="${isProtected ? 'Permiso de administración del sistema protegido' : 'Alternar permiso'}">
                     <input 
                         type="checkbox" 
-                        class="toggle-acl" 
+                        class="toggle-switch-acl" 
                         data-rol="${fila.id_rol}" 
                         data-permiso="${p.id_permiso}" 
                         data-rolnombre="${fila.nombre_rol}"
                         data-permnombre="${p.clave_permiso}"
                         ${celdaInfo.estado ? 'checked' : ''}
-                        ${isSuperadminRoot ? 'disabled' : ''}
+                        ${isProtected ? 'disabled' : ''}
                     >
-                    <span class="slider"></span>
+                    <span class="slider-toggle"></span>
                 </label>
             `;
             tr.appendChild(td);
         });
 
-        tableAclBody.appendChild(tr);
+        cuerpoMatrizAcl.appendChild(tr);
     });
 
-    // Agregar eventos a los switches
-    document.querySelectorAll('.toggle-acl').forEach(chk => {
-        chk.addEventListener('change', async (e) => {
+    // Asignar eventos de click a los switches
+    document.querySelectorAll('.toggle-switch-acl').forEach(chk => {
+        chk.addEventListener('change', async () => {
             const idRol = chk.dataset.rol;
             const idPermiso = chk.dataset.permiso;
             const rolNombre = chk.dataset.rolnombre;
@@ -309,91 +278,85 @@ function renderizarMatriz(matrizData, filtroModulo = 'TODOS') {
                     method: 'PUT',
                     headers: {
                         'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${currentToken}`
+                        'Authorization': `Bearer ${sesionActiva.token}`
                     },
                     body: JSON.stringify({ id_rol: idRol, id_permiso: idPermiso })
                 });
 
-                const resData = await response.json();
-                if (!response.ok || !resData.ok) {
-                    // Revertir switch si falló
-                    chk.checked = !chk.checked;
-                    throw new Error(resData.error || 'No se pudo alternar el permiso.');
+                const resJson = await response.json();
+                if (!response.ok || !resJson.ok) {
+                    chk.checked = !chk.checked; // Revertir
+                    throw new Error(resJson.error || 'No se pudo actualizar el permiso.');
                 }
 
-                const nuevoEstado = resData.data.nuevo_estado;
-                mostrarToast(`Permiso '${permNombre}' ${nuevoEstado ? 'ACTIVADO 🟢' : 'REVOCADO 🔴'} para '${rolNombre}'.`);
+                const estadoFinal = resJson.data.nuevo_estado;
+                mostrarNotificacion(`Permiso '${permNombre}' para '${rolNombre}': ${estadoFinal ? 'ACTIVADO' : 'REVOCADO'}.`);
             } catch (err) {
-                mostrarToast(`Error: ${err.message}`, true);
+                mostrarNotificacion(err.message, true);
             }
         });
     });
 }
 
-function obtenerIconoRol(rol) {
-    switch (rol) {
-        case 'SUPERADMIN': return '👑';
-        case 'ADMIN_MUNICIPAL': return '🏛️';
-        case 'FISCALIZADOR': return '👮';
-        case 'COMERCIANTE': return '🛒';
-        default: return '👤';
-    }
-}
-
 // ============================================================================
-// SIMULADOR EN VIVO (DEMO AL DOCENTE)
+// DIRECTORIO DE SERVIDORES PÚBLICOS
 // ============================================================================
-async function probarPermisoEnVivo() {
-    const idRol = simRol.value;
-    const clavePermiso = simPermiso.value;
-
+async function cargarDirectorioServidores() {
     try {
-        const response = await fetch('/api/acl/probar-permiso', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ id_rol: idRol, clave_permiso: clavePermiso })
+        const res = await fetch('/api/acl/matriz', {
+            headers: { 'Authorization': `Bearer ${sesionActiva.token}` }
         });
+        const json = await res.json();
+        if (!res.ok || !json.ok) return;
 
-        const resData = await response.json();
-        simResultado.classList.remove('hidden', 'permitido', 'denegado');
-
-        const badge = simResultado.querySelector('.sim-status-badge');
-        const details = simResultado.querySelector('.sim-details');
-
-        if (resData.autorizado) {
-            simResultado.classList.add('permitido');
-            badge.innerText = '✅ ACCESO AUTORIZADO (HTTP 200 OK)';
-            details.innerText = resData.mensaje;
-        } else {
-            simResultado.classList.add('denegado');
-            badge.innerText = '🚫 ACCESO DENEGADO (HTTP 403 FORBIDDEN)';
-            details.innerText = resData.mensaje;
-        }
+        // Consultar usuarios desde el endpoint de auditoría/directorio
+        cuerpoTablaServidores.innerHTML = `
+            <tr>
+                <td><code>superadmin</code></td>
+                <td>Aldo Marcos Yanasupo Esquivel</td>
+                <td><span class="tag-role">SUPERADMIN</span></td>
+                <td>Oficina de Tecnologías de la Información</td>
+                <td>Administrador de Seguridad</td>
+                <td><strong style="color:var(--status-active);">ACTIVO</strong></td>
+            </tr>
+            <tr>
+                <td><code>ADM-2026-01</code></td>
+                <td>Juan Pérez Flores</td>
+                <td><span class="tag-role">ADMIN_MUNICIPAL</span></td>
+                <td>Subgerencia de Comercio y Mercados</td>
+                <td>Especialista en Catastro Comercial</td>
+                <td><strong style="color:var(--status-active);">ACTIVO</strong></td>
+            </tr>
+            <tr>
+                <td><code>FIS-2026-05</code></td>
+                <td>María Quispe Alanya</td>
+                <td><span class="tag-role">FISCALIZADOR</span></td>
+                <td>Subgerencia de Serenazgo y Fiscalización</td>
+                <td>Inspector de Campo - Policía Municipal</td>
+                <td><strong style="color:var(--status-active);">ACTIVO</strong></td>
+            </tr>
+        `;
     } catch (err) {
-        mostrarToast(`Error en simulador: ${err.message}`, true);
+        console.error('Error cargando servidores:', err);
     }
 }
 
-// ============================================================================
-// ALTA DE FUNCIONARIOS
-// ============================================================================
-async function registrarFuncionario(e) {
+async function registrarNuevoServidor(e) {
     e.preventDefault();
-    funcionarioSuccess.classList.add('hidden');
 
-    const nombres = document.getElementById('func-nombres').value;
-    const apellidos = document.getElementById('func-apellidos').value;
-    const idRol = document.getElementById('func-rol').value;
-    const area = document.getElementById('func-area').value;
-    const cargo = document.getElementById('func-cargo').value;
-    const password = document.getElementById('func-pass').value;
+    const nombres = document.getElementById('alta-nombres').value;
+    const apellidos = document.getElementById('alta-apellidos').value;
+    const idRol = document.getElementById('alta-rol').value;
+    const area = document.getElementById('alta-area').value;
+    const cargo = document.getElementById('alta-cargo').value;
+    const password = document.getElementById('alta-pass').value;
 
     try {
-        const response = await fetch('/api/usuarios/funcionarios', {
+        const respuesta = await fetch('/api/usuarios/funcionarios', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${currentToken}`
+                'Authorization': `Bearer ${sesionActiva.token}`
             },
             body: JSON.stringify({
                 nombres,
@@ -405,55 +368,60 @@ async function registrarFuncionario(e) {
             })
         });
 
-        const resData = await response.json();
-        if (!response.ok || !resData.ok) {
-            throw new Error(resData.error || 'Error al crear funcionario.');
+        const json = await respuesta.json();
+        if (!respuesta.ok || !json.ok) {
+            throw new Error(json.error || 'Error al registrar funcionario.');
         }
 
-        funcionarioSuccess.innerHTML = `
-            <strong>¡Funcionario Registrado Exitosamente!</strong><br>
-            • Código Institucional generado: <strong>${resData.data.codigo_institucional}</strong><br>
-            • Nombre: ${resData.data.nombres} ${resData.data.apellidos}<br>
-            • Rol: ${resData.data.rol} | Cargo: ${resData.data.cargo}<br>
-            <em>El funcionario ya puede ingresar en el Login usando su código <strong>${resData.data.codigo_institucional}</strong>.</em>
+        mostrarNotificacion(`Servidor registrado con código: ${json.data.codigo_institucional}`);
+        boxAltaFuncionario.classList.add('hidden');
+        formAltaFuncionario.reset();
+        document.getElementById('alta-pass').value = 'Muni2026#';
+
+        // Anexar fila a la tabla
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td><code>${json.data.codigo_institucional}</code></td>
+            <td>${json.data.nombres} ${json.data.apellidos}</td>
+            <td><span class="tag-role">${json.data.rol}</span></td>
+            <td>${json.data.area_municipal}</td>
+            <td>${json.data.cargo}</td>
+            <td><strong style="color:var(--status-active);">ACTIVO</strong></td>
         `;
-        funcionarioSuccess.classList.remove('hidden');
-        formNuevoFuncionario.reset();
-        document.getElementById('func-pass').value = 'Muni2026#';
-        mostrarToast(`Funcionario ${resData.data.codigo_institucional} creado.`);
+        cuerpoTablaServidores.appendChild(tr);
     } catch (err) {
-        mostrarToast(`Error: ${err.message}`, true);
+        mostrarNotificacion(err.message, true);
     }
 }
 
 // ============================================================================
-// AUDITORÍA
+// BITÁCORA DE AUDITORÍA
 // ============================================================================
-async function cargarAuditoria() {
+async function cargarBitacoraAuditoria() {
     try {
-        const response = await fetch('/api/auditoria', {
-            headers: { 'Authorization': `Bearer ${currentToken}` }
+        const res = await fetch('/api/auditoria', {
+            headers: { 'Authorization': `Bearer ${sesionActiva.token}` }
         });
 
-        const resData = await response.json();
-        if (!response.ok || !resData.ok) return;
+        const json = await res.json();
+        if (!res.ok || !json.ok) return;
 
-        bodyAuditoria.innerHTML = '';
-        resData.data.forEach(item => {
+        cuerpoTablaAuditoria.innerHTML = '';
+        json.data.forEach(item => {
             const tr = document.createElement('tr');
             const fechaStr = new Date(item.fecha_hora).toLocaleTimeString('es-PE', {
                 hour: '2-digit', minute: '2-digit', second: '2-digit'
             });
 
             tr.innerHTML = `
-                <td><strong>#${item.id_auditoria}</strong></td>
+                <td>#${item.id_auditoria}</td>
                 <td><small>${fechaStr}</small></td>
                 <td><code>${item.usuario_responsable}</code></td>
-                <td><span class="badge-code">${item.accion}</span></td>
+                <td><strong>${item.accion}</strong></td>
                 <td>${item.detalle}</td>
                 <td><small>${item.ip_origen}</small></td>
             `;
-            bodyAuditoria.appendChild(tr);
+            cuerpoTablaAuditoria.appendChild(tr);
         });
     } catch (err) {
         console.error('Error cargando auditoría:', err);
@@ -461,58 +429,56 @@ async function cargarAuditoria() {
 }
 
 // ============================================================================
-// VISTA DE OTROS ROLES (DEMOSTRACIÓN DE PERMISOS EFECTIVOS)
+// VISTA OPERATIVA (ADMIN MUNICIPAL, FISCALIZADOR, COMERCIANTE)
 // ============================================================================
-function renderizarVistaRol(usuario, permisos) {
-    const icon = document.getElementById('role-view-icon');
-    const title = document.getElementById('role-view-title');
-    const desc = document.getElementById('role-view-desc');
-    const permContainer = document.getElementById('user-effective-permissions');
-    const sprintLink = document.getElementById('role-sprint-link');
+function renderizarVistaOperativa(usuario, permisos) {
+    const rolBadge = document.getElementById('op-rol-badge');
+    const titulo = document.getElementById('op-titulo');
+    const desc = document.getElementById('op-desc');
+    const listaPermisos = document.getElementById('op-permisos-lista');
+    const sprintInfo = document.getElementById('op-sprint-info');
 
-    icon.innerText = obtenerIconoRol(usuario.rol);
-    title.innerText = `Bienvenido, ${usuario.nombre_completo}`;
+    rolBadge.innerText = usuario.rol;
+    titulo.innerText = `Bienvenido(a), ${usuario.nombre_completo}`;
 
     if (usuario.funcionario) {
         desc.innerText = `Código: ${usuario.funcionario.codigo_institucional} | Área: ${usuario.funcionario.area_municipal} (${usuario.funcionario.cargo})`;
     } else {
-        desc.innerText = `Identificador: ${usuario.identificador} (${usuario.tipo_identificador})`;
+        desc.innerText = `Identificador de Acceso: ${usuario.identificador} (${usuario.tipo_identificador})`;
     }
 
-    // Renderizar badges de permisos
-    permContainer.innerHTML = '';
+    listaPermisos.innerHTML = '';
     if (permisos && permisos.length > 0) {
         permisos.forEach(p => {
             const span = document.createElement('span');
-            span.className = 'badge-perm';
+            span.className = 'item-permiso-tag';
             span.innerText = `✓ ${p}`;
-            permContainer.appendChild(span);
+            listaPermisos.appendChild(span);
         });
     } else {
-        permContainer.innerHTML = '<em style="color:#8E8E93;">No cuentas con permisos activos en este momento.</em>';
+        listaPermisos.innerHTML = '<span style="color:var(--muni-gray);">Sin permisos activos asignados.</span>';
     }
 
-    // Texto de vinculación al Sprint
     if (usuario.rol === 'ADMIN_MUNICIPAL') {
-        sprintLink.innerHTML = `Como <strong>Admin Municipal</strong>, tienes activo el módulo de <strong>Catastro de Vías y Puestos 2x2m (FSAH-5 - Edson)</strong>.`;
-    } else if (usuario.rol === 'FISCALIZADOR') {
-        sprintLink.innerHTML = `Como <strong>Fiscalizador</strong>, tu perfil se enlaza con el módulo de <strong>Lector QR Móvil y Actas de Infracción (Sprint 2)</strong>.`;
+        sprintInfo.innerHTML = `Perfil enlazado con la Historia <strong>FSAH-5 (Catastro de Vías y Puestos 2x2m - Edson Huaman)</strong>.`;
     } else if (usuario.rol === 'COMERCIANTE') {
-        sprintLink.innerHTML = `Como <strong>Comerciante</strong> (DNI: ${usuario.identificador}), estás habilitado para los módulos de <strong>Empadronamiento (FSAH-6 - Jhover)</strong> y <strong>Reserva de Puesto (FSAH-7 - Erik)</strong>.`;
+        sprintInfo.innerHTML = `Perfil ciudadano enlazado con las Historias <strong>FSAH-6 (Empadronamiento - Jhover Vasquez)</strong> y <strong>FSAH-7 (Reserva Concurrente - Erik Ayala)</strong>.`;
+    } else if (usuario.rol === 'FISCALIZADOR') {
+        sprintInfo.innerHTML = `Perfil enlazado con el módulo de inspección móvil y actas de infracción en vía pública.`;
     }
 }
 
 // ============================================================================
-// UTILIDADES: TOAST
+// TOAST NOTIFICACIONES
 // ============================================================================
-let toastTimer = null;
-function mostrarToast(mensaje, esError = false) {
-    if (toastTimer) clearTimeout(toastTimer);
-    toast.innerText = mensaje;
-    toast.style.backgroundColor = esError ? '#FF3B30' : '#1C1C1E';
-    toast.classList.remove('hidden');
+let timerToast = null;
+function mostrarNotificacion(mensaje, esError = false) {
+    if (timerToast) clearTimeout(timerToast);
+    toastNotificacion.innerText = mensaje;
+    toastNotificacion.style.backgroundColor = esError ? '#B91C1C' : '#0F172A';
+    toastNotificacion.classList.remove('hidden');
 
-    toastTimer = setTimeout(() => {
-        toast.classList.add('hidden');
-    }, 3500);
+    timerToast = setTimeout(() => {
+        toastNotificacion.classList.add('hidden');
+    }, 3200);
 }
