@@ -137,14 +137,40 @@ npm install
 
 ## 🔄 3. FLUJO DE TRABAJO DIARIO EN GIT (PASO A PASO)
 
-### Paso A: Antes de empezar a programar
-1. Entra a Jira: mueve tu tarjeta a **`EN CURSO`**.
-2. En tu terminal:
+### Paso A: Crear tu Rama (¡Hazlo directo desde Jira!)
+
+Para que no te equivoques con el nombre y Jira lo vincule al 100% de forma automática:
+
+#### 👉 Opción 1: Directo desde Jira (La más fácil y recomendada):
+1. Entra a tu tablero de Jira y haz clic en **tu historia** para abrir su panel lateral (`FSAH-4`, `FSAH-5`, `FSAH-6` o `FSAH-7`).
+2. Mueve el estado de tu tarjeta a **`EN CURSO`**.
+3. En el panel lateral derecho, baja hasta la sección **Desarrollo** y haz clic en el enlace azul: **`Crear rama`** (o el botón `+`).
+4. Se abrirá una ventana emergente:
+   * **Repositorio:** Verifica que diga `aldoyanasupoequivel-ux/FeriaSegura-Ayacucho-Huamanga`.
+   * **Desde la rama:** Selecciona `main`.
+   * **Nombre de la rama:** Jira ya te sugiere el nombre perfecto con tu código (ej. `FSAH-5-catastro-de-vias...` o `feature/FSAH-5-...`).
+   * Haz clic en el botón azul **`Crear rama`**.
+5. Ahora abre tu terminal en tu computadora y descarga esa rama recién creada con dos comandos:
    ```bash
-   git checkout main
-   git pull origin main
-   git checkout -b feature/FSAH-X-nombre-de-tu-tarea
+   # Descargar la nueva rama creada en Jira
+   git fetch origin
+
+   # Cambiarte a tu rama (sustituye con el nombre de tu rama)
+   git checkout <nombre-de-tu-rama>
    ```
+   *¡Y listo! Ya estás trabajando en tu rama y Jira ya la tiene conectada en vivo.*
+
+---
+
+#### 👉 Opción 2: Desde la terminal local:
+Si prefieres crearla a mano en tu terminal:
+```bash
+git checkout main
+git pull origin main
+git checkout -b feature/FSAH-X-nombre-de-tu-tarea
+```
+
+---
 
 ### Paso B: Mientras programas (Guardar avances)
 Haz commits frecuentes con mensajes claros que incluyan la clave de Jira:
@@ -192,3 +218,4 @@ git commit -m "feat(FSAH-X): agregar validacion de puestos en backend"
 ---
 
 ¡Con esta guía no hay forma de que nadie se pierda ni cometa errores!
+
