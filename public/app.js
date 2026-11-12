@@ -39,6 +39,20 @@ const btnCancelarAlta = document.getElementById('btn-cancelar-alta');
 const cuerpoTablaAuditoria = document.getElementById('cuerpo-tabla-auditoria');
 const toastNotificacion = document.getElementById('toast-notificacion');
 
+// Referencias DOM - Historia FSAH-7 (Reserva Concurrente)
+const boxReservaComerciante = document.getElementById('box-reserva-comerciante');
+const alertaConcurrencia = document.getElementById('alerta-concurrencia');
+const alertaAntiacaparamiento = document.getElementById('alerta-antiacaparamiento');
+const bannerExitoReserva = document.getElementById('banner-exito-reserva');
+const fechaVencimientoTexto = document.getElementById('fecha-vencimiento-texto');
+const contador24hReloj = document.getElementById('contador-24h-reloj');
+const selectPuestosFeria = document.getElementById('select-puestos-feria');
+const btnConfirmarReserva = document.getElementById('btn-confirmar-reserva');
+const contenedorGrillaPuestos = document.getElementById('contenedor-grilla-puestos');
+
+let intervalReloj24h = null;
+let puestoSeleccionadoId = null;
+
 // ============================================================================
 // INICIALIZACIÓN
 // ============================================================================
@@ -246,6 +260,9 @@ function cerrarSesion() {
     sesionActiva = null;
     matrizData = null;
     localStorage.removeItem('fsah_auth_session');
+
+    if (intervalReloj24h) clearInterval(intervalReloj24h);
+    if (boxReservaComerciante) boxReservaComerciante.classList.add('hidden');
 
     userSessionBar.classList.add('hidden');
     seccionSuperadmin.classList.add('hidden');
@@ -539,11 +556,205 @@ function renderizarVistaOperativa(usuario, permisos) {
 
     if (usuario.rol === 'ADMIN_MUNICIPAL') {
         sprintInfo.innerHTML = `Perfil enlazado con la Historia <strong>FSAH-5 (Catastro de Vías y Puestos 2x2m - Edson Huaman)</strong>.`;
+        if (boxReservaComerciante) boxReservaComerciante.classList.add('hidden');
     } else if (usuario.rol === 'COMERCIANTE') {
         sprintInfo.innerHTML = `Perfil ciudadano enlazado con las Historias <strong>FSAH-6 (Empadronamiento - Jhover Vasquez)</strong> y <strong>FSAH-7 (Reserva Concurrente - Erik Ayala)</strong>.`;
+        inicializarModuloReservas();
     } else if (usuario.rol === 'FISCALIZADOR') {
         sprintInfo.innerHTML = `Perfil enlazado con el módulo de inspección móvil y actas de infracción en vía pública.`;
+        if (boxReservaComerciante) boxReservaComerciante.classList.add('hidden');
     }
+}
+
+// ============================================================================
+// HISTORIA FSAH-7: RESERVAS DE PUESTOS Y CONCURRENCIA (Erik Ayala)
+// ============================================================================
+async function inicializarModuloReservas() {
+    if (!boxReservaComerciante) return;
+    boxReservaComerciante.classList.remove('hidden');
+
+    // Ocultar alertas previas
+    alertaConcurrencia.classList.add('hidden');
+    alertaAntiacaparamiento.classList.add('hidden');
+    bannerExitoReserva.classList.add('hidden');
+
+    await cargarPuestosFeria();
+
+    // Event listener en el selector de puestos
+    selectPuestosFeria.onchange = (e) => {
+        puestoSeleccionadoId = e.target.value ? parseInt(e.target.value, 10) : null;
+        resaltarTarjetaPuesto(puestoSeleccionadoId);
+    };
+
+    // Event listener en el botón formal de confirmación
+    btnConfirmarReserva.onclick = confirmarReservaPuesto;
+}
+
+async function cargarPuestosFeria() {
+    try {
+        const res = await fetch('/api/puestos');
+        const json = await res.json();
+        if (!json.ok || !json.data) return;
+
+        const puestos = json.data;
+
+        // 1. Poblar el selector desplegable
+        selectPuestosFeria.innerHTML = '<option value="">-- Seleccionar Puesto --</option>';
+        puestos.forEach(p => {
+            const opt = document.createElement('option');
+            opt.value = p.id_puesto;
+            opt.disabled = p.estado !== 'DISPONIBLE';
+            opt.innerText = `${p.codigo_puesto} (2.00m x 2.00m) - [${p.estado}]`;
+            selectPuestosFeria.appendChild(opt);
+        });
+
+        // 2. Renderizar grilla interactiva de puestos
+        contenedorGrillaPuestos.innerHTML = '';
+        puestos.forEach(p => {
+            const card = document.createElement('div');
+            let estadoClase = 'badge-disponible';
+            let cardClase = '';
+
+            if (p.estado === 'RESERVADO') {
+                estadoClase = 'badge-reservado';
+                cardClase = 'puesto-reservado';
+            } else if (p.estado === 'BLOQUEADO') {
+                estadoClase = 'badge-bloqueado';
+                cardClase = 'puesto-bloqueado';
+            }
+
+            card.className = `puesto-card ${cardClase}`;
+            card.dataset.idPuesto = p.id_puesto;
+
+            card.innerHTML = `
+                <div class="puesto-card-header">${p.codigo_puesto}</div>
+                <div class="puesto-card-dim">${p.ancho_m} m × ${p.largo_m} m (${p.area_m2} m²)</div>
+                <span class="puesto-badge-estado ${estadoClase}">${p.estado}</span>
+                ${p.motivo_bloqueo ? `<small style="display:block;margin-top:4px;color:#B91C1C;font-size:0.68rem;">${p.motivo_bloqueo}</small>` : ''}
+            `;
+
+            if (p.estado === 'DISPONIBLE') {
+                card.onclick = () => {
+                    puestoSeleccionadoId = p.id_puesto;
+                    selectPuestosFeria.value = p.id_puesto;
+                    resaltarTarjetaPuesto(p.id_puesto);
+                };
+            }
+
+            contenedorGrillaPuestos.appendChild(card);
+        });
+
+        if (puestoSeleccionadoId) {
+            resaltarTarjetaPuesto(puestoSeleccionadoId);
+        }
+    } catch (err) {
+        console.error('Error al cargar catálogo de puestos:', err);
+    }
+}
+
+function resaltarTarjetaPuesto(idPuesto) {
+    const cards = contenedorGrillaPuestos.querySelectorAll('.puesto-card');
+    cards.forEach(c => {
+        if (parseInt(c.dataset.idPuesto, 10) === idPuesto) {
+            c.classList.add('selected');
+        } else {
+            c.classList.remove('selected');
+        }
+    });
+}
+
+async function confirmarReservaPuesto() {
+    if (!puestoSeleccionadoId) {
+        mostrarNotificacion('Por favor, seleccione un puesto disponible antes de confirmar.', true);
+        return;
+    }
+
+    // Ocultar alertas previas antes de enviar
+    alertaConcurrencia.classList.add('hidden');
+    alertaAntiacaparamiento.classList.add('hidden');
+
+    btnConfirmarReserva.disabled = true;
+    btnConfirmarReserva.innerText = 'Procesando Transacción Segura...';
+
+    try {
+        const res = await fetch('/api/reservas', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${sesionActiva.token}`
+            },
+            body: JSON.stringify({
+                id_puesto: puestoSeleccionadoId
+            })
+        });
+
+        const data = await res.json();
+
+        if (res.status === 201) {
+            // Éxito: Ocultar alertas y desplegar banner institucional verde con temporizador
+            alertaConcurrencia.classList.add('hidden');
+            alertaAntiacaparamiento.classList.add('hidden');
+
+            const fechaFin = new Date(data.fecha_vencimiento_24h || (Date.now() + 24 * 60 * 60 * 1000));
+            fechaVencimientoTexto.innerText = fechaFin.toLocaleString('es-PE', {
+                dateStyle: 'short',
+                timeStyle: 'medium'
+            });
+
+            bannerExitoReserva.classList.remove('hidden');
+            iniciarTemporizador24h(fechaFin);
+
+            mostrarNotificacion('✅ Reserva confirmada exitosamente por 24 horas.');
+            await cargarPuestosFeria();
+        } else if (res.status === 409) {
+            // Conflicto de Concurrencia (Notificación roja destacada)
+            bannerExitoReserva.classList.add('hidden');
+            alertaAntiacaparamiento.classList.add('hidden');
+            alertaConcurrencia.classList.remove('hidden');
+
+            mostrarNotificacion('⚠️ Conflicto de Concurrencia: Puesto tomado por otro comerciante.', true);
+            await cargarPuestosFeria();
+        } else if (res.status === 400 && data.codigo === 'LIMITE_PUESTO_EXCEDIDO') {
+            // Regla Anti-Acaparamiento (Notificación de advertencia)
+            bannerExitoReserva.classList.add('hidden');
+            alertaConcurrencia.classList.add('hidden');
+            alertaAntiacaparamiento.classList.remove('hidden');
+
+            mostrarNotificacion('⛔ Regla Anti-Acaparamiento: Límite de 1 puesto por ciudadano.', true);
+        } else {
+            mostrarNotificacion(data.error || 'Ocurrió un error al procesar la reserva.', true);
+        }
+    } catch (err) {
+        mostrarNotificacion(`Error de conexión: ${err.message}`, true);
+    } finally {
+        btnConfirmarReserva.disabled = false;
+        btnConfirmarReserva.innerText = 'Confirmar Reserva de Puesto';
+    }
+}
+
+function iniciarTemporizador24h(fechaFin) {
+    if (intervalReloj24h) clearInterval(intervalReloj24h);
+
+    const actualizarReloj = () => {
+        const ahora = Date.now();
+        const diff = fechaFin.getTime() - ahora;
+
+        if (diff <= 0) {
+            contador24hReloj.innerText = '00:00:00 (PLAZO EXPIRADO)';
+            clearInterval(intervalReloj24h);
+            return;
+        }
+
+        const horas = Math.floor(diff / (1000 * 60 * 60));
+        const minutos = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+        const segundos = Math.floor((diff % (1000 * 60)) / 1000);
+
+        const pad = (n) => String(n).padStart(2, '0');
+        contador24hReloj.innerText = `${pad(horas)}:${pad(minutos)}:${pad(segundos)}`;
+    };
+
+    actualizarReloj();
+    intervalReloj24h = setInterval(actualizarReloj, 1000);
 }
 
 // ============================================================================

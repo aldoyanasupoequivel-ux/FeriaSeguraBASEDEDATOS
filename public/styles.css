@@ -720,3 +720,258 @@ input:disabled + .slider-toggle {
 .hidden {
     display: none !important;
 }
+
+/* ============================================================================
+   HISTORIA FSAH-7: RESERVA DE PUESTOS FERIALES (COMERCIANTE)
+   ============================================================================ */
+.box-reserva-comerciante {
+    background: #FFFFFF;
+    border: 1px solid var(--muni-border);
+    border-radius: var(--radius-md);
+    padding: 24px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow-card);
+}
+
+.reserva-header-section h3 {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--muni-primary);
+}
+
+/* Banners de Alerta */
+.banner-alerta {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: var(--radius-md);
+    margin: 16px 0;
+    font-size: 0.85rem;
+    line-height: 1.4;
+}
+
+.banner-alerta-rojo {
+    background-color: #FEF2F2;
+    border: 1px solid #F87171;
+    color: #991B1B;
+}
+
+.banner-alerta-amarillo {
+    background-color: #FFFBEB;
+    border: 1px solid #FBBF24;
+    color: #92400E;
+}
+
+.icono-alerta {
+    font-size: 1.25rem;
+    flex-shrink: 0;
+}
+
+/* Banner de Éxito con Temporizador 24h */
+.banner-exito-reserva {
+    background-color: #F0FDF4;
+    border: 1.5px solid #22C55E;
+    border-radius: var(--radius-md);
+    padding: 18px 20px;
+    margin: 16px 0;
+    color: #166534;
+}
+
+.banner-exito-content {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+}
+
+.icono-exito {
+    font-size: 1.5rem;
+    flex-shrink: 0;
+}
+
+.texto-exito-box h4 {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+    color: #15803D;
+}
+
+.texto-exito-box p {
+    font-size: 0.875rem;
+    margin-bottom: 12px;
+    line-height: 1.45;
+}
+
+.temporizador-24h-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #15803D;
+    color: #FFFFFF;
+    padding: 6px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+.temporizador-24h-box strong {
+    font-family: monospace;
+    font-size: 1rem;
+    letter-spacing: 0.05em;
+}
+
+/* Panel de Acción / Selección */
+.reserva-accion-panel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 16px;
+    margin-top: 18px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--muni-border);
+}
+
+.selector-puesto-wrapper {
+    flex: 1;
+    min-width: 240px;
+}
+
+.label-formal {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 6px;
+}
+
+.select-formal {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1.5px solid #CBD5E1;
+    border-radius: var(--radius-sm);
+    font-size: 0.85rem;
+    background: #FFFFFF;
+    color: var(--muni-dark);
+}
+
+.select-formal:focus {
+    outline: none;
+    border-color: var(--muni-primary);
+}
+
+.btn-confirmar-puesto {
+    background: #1B365D;
+    color: #FFFFFF;
+    border: none;
+    padding: 10px 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.btn-confirmar-puesto:hover {
+    background: #0056B3;
+}
+
+.btn-confirmar-puesto:disabled {
+    background: #94A3B8;
+    cursor: not-allowed;
+}
+
+/* Grilla Visual de Puestos */
+.grilla-puestos-container {
+    margin-top: 20px;
+}
+
+.grilla-titulo {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 12px;
+}
+
+.grilla-puestos-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 12px;
+}
+
+.puesto-card {
+    border: 1.5px solid var(--muni-border);
+    border-radius: var(--radius-md);
+    padding: 14px;
+    background: #F8FAFC;
+    text-align: center;
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+
+.puesto-card:hover {
+    border-color: var(--muni-secondary);
+    transform: translateY(-1px);
+}
+
+.puesto-card.selected {
+    border-color: var(--muni-primary);
+    background: #EFF6FF;
+    box-shadow: 0 0 0 2px rgba(27, 54, 93, 0.2);
+}
+
+.puesto-card.puesto-reservado {
+    background: #FEF3C7;
+    border-color: #FCD34D;
+    cursor: not-allowed;
+    opacity: 0.85;
+}
+
+.puesto-card.puesto-bloqueado {
+    background: #FEE2E2;
+    border-color: #FCA5A5;
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+.puesto-card-header {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--muni-primary);
+    margin-bottom: 4px;
+}
+
+.puesto-card-dim {
+    font-size: 0.75rem;
+    color: var(--muni-gray);
+    margin-bottom: 8px;
+}
+
+.puesto-badge-estado {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: var(--radius-sm);
+    text-transform: uppercase;
+}
+
+.badge-disponible {
+    background: #DCFCE7;
+    color: #15803D;
+    border: 1px solid #BBF7D0;
+}
+
+.badge-reservado {
+    background: #FEF3C7;
+    color: #B45309;
+    border: 1px solid #FDE68A;
+}
+
+.badge-bloqueado {
+    background: #FEE2E2;
+    color: #B91C1C;
+    border: 1px solid #FECACA;
+}
