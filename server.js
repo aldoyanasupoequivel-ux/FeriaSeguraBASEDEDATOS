@@ -9,6 +9,7 @@ const cors = require('cors');
 const path = require('path');
 const authService = require('./src/services/authService');
 const aclService = require('./src/services/aclService');
+const comerciantesRouter = require('./src/routes/comerciantes');
 const { db, inicializarMatrizACL } = require('./src/db');
 
 const app = express();
@@ -76,6 +77,9 @@ function requerirPermiso(clavePermiso) {
 // ============================================================================
 // RUTAS DE LA API (ENDPOINTS)
 // ============================================================================
+
+// Rutas de Empadronamiento Digital de Comerciantes (FSAH-6 / FSAH-15)
+app.use('/api/comerciantes', comerciantesRouter);
 
 // 1. Login Unificado (DNI o Código Institucional)
 app.post('/api/auth/login', (req, res) => {
