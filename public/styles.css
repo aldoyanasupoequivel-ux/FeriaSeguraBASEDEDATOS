@@ -970,8 +970,196 @@ input:disabled + .slider-toggle {
     border: 1px solid #FDE68A;
 }
 
-.badge-bloqueado {
+.badge-autorizado {
     background: #FEE2E2;
     color: #B91C1C;
     border: 1px solid #FECACA;
+}
+
+.badge-bloqueado {
+    background: #E2E8F0;
+    color: #475569;
+    border: 1px solid #CBD5E1;
+}
+
+.puesto-card.puesto-autorizado {
+    background: #FFF1F2;
+    border-color: #FDA4AF;
+    cursor: not-allowed;
+    opacity: 0.9;
+}
+
+.puesto-card.puesto-bloqueado {
+    background: #F1F5F9;
+    border-color: #94A3B8;
+    cursor: not-allowed;
+    opacity: 0.8;
+}
+
+/* ============================================================================
+   MÓDULO DE CATASTRO MUNICIPAL (FSAH-5 - Edson Nain Huaman)
+   ============================================================================ */
+.box-catastro-admin {
+    margin-top: 24px;
+    background: #FFFFFF;
+    border: 1px solid var(--muni-border);
+    border-radius: var(--radius-md);
+    padding: 20px;
+}
+
+.catastro-header-section {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 1px solid var(--muni-border);
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.catastro-header-section h3 {
+    font-size: 1.05rem;
+    color: var(--muni-primary);
+}
+
+.catastro-toolbar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.btn-catastro-action {
+    background: var(--muni-primary);
+    color: #FFFFFF;
+    border: none;
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.btn-catastro-action:hover {
+    background: var(--muni-secondary);
+}
+
+.btn-catastro-secondary {
+    background: #F1F5F9;
+    color: var(--muni-dark);
+    border: 1px solid var(--muni-border);
+}
+
+.btn-catastro-secondary:hover {
+    background: #E2E8F0;
+}
+
+.catastro-metricas-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.metrica-card {
+    background: #F8FAFC;
+    border: 1px solid var(--muni-border);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    text-align: center;
+}
+
+.metrica-card.metrica-verde { border-left: 4px solid #15803D; }
+.metrica-card.metrica-amarillo { border-left: 4px solid #B45309; }
+.metrica-card.metrica-rojo { border-left: 4px solid #B91C1C; }
+.metrica-card.metrica-gris { border-left: 4px solid #475569; }
+
+.metrica-val {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--muni-dark);
+}
+
+.metrica-lbl {
+    font-size: 0.72rem;
+    color: var(--muni-gray);
+    text-transform: uppercase;
+    font-weight: 600;
+}
+
+.catastro-leyenda-box {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    background: #F8FAFC;
+    border: 1px solid var(--muni-border);
+    border-radius: var(--radius-sm);
+    padding: 8px 16px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    font-size: 0.78rem;
+}
+
+.leyenda-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.leyenda-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.dot-verde { background: #15803D; }
+.dot-amarillo { background: #B45309; }
+.dot-rojo { background: #B91C1C; }
+.dot-gris { background: #475569; }
+
+.catastro-form-box {
+    background: #F8FAFC;
+    border: 1px solid #CBD5E1;
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    margin-bottom: 20px;
+}
+
+.catastro-form-box h4 {
+    font-size: 0.92rem;
+    color: var(--muni-primary);
+    margin-bottom: 12px;
+}
+
+.btn-catastro-puesto-block {
+    background: #EF4444;
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 3px 8px;
+    font-size: 0.68rem;
+    cursor: pointer;
+    margin-top: 6px;
+    transition: background 0.2s;
+}
+
+.btn-catastro-puesto-block:hover {
+    background: #DC2626;
+}
+
+.btn-catastro-puesto-unblock {
+    background: #10B981;
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 3px 8px;
+    font-size: 0.68rem;
+    cursor: pointer;
+    margin-top: 6px;
+    transition: background 0.2s;
+}
+
+.btn-catastro-puesto-unblock:hover {
+    background: #059669;
 }

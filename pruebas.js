@@ -1,6 +1,7 @@
 // ============================================================================
 // SUITE DE PRUEBAS AUTOMATIZADAS
 // Módulo 1: Seguridad, Autenticación Unificada y Matriz ACL (FSAH-4 - Aldo Yanasupo)
+// Módulo 2: Catastro de Vías, Sectores y Puestos 2x2m (FSAH-5 - Edson Huaman)
 // Módulo 4: Reserva Concurrente y Regla Anti-Acaparamiento (FSAH-7 - Erik Ayala)
 // Criterios de Aceptación: Dado - Cuando - Entonces
 // ============================================================================
@@ -8,8 +9,9 @@
 const assert = require('assert');
 const authService = require('./src/services/authService');
 const aclService = require('./src/services/aclService');
+const catastroService = require('./src/services/catastroService');
 const reservaService = require('./src/services/reservaService');
-const { db, inicializarMatrizACL, reiniciarReservasYPuestos } = require('./src/db');
+const { db, inicializarMatrizACL, reiniciarReservasYPuestos, reiniciarCatastro } = require('./src/db');
 
 let pruebasPasadas = 0;
 let pruebasFalladas = 0;
@@ -170,6 +172,160 @@ async function correrSuite() {
 
         const loginRes = authService.login(nuevo.codigo_institucional, 'Muni2026#');
         assert.strictEqual(loginRes.usuario.identificador, nuevo.codigo_institucional);
+    });
+
+    // ============================================================================
+    // HISTORIA FSAH-5: CATASTRO DE VÍAS, SECTORES Y PUESTOS 2x2 M (EDSON HUAMAN)
+    // ============================================================================
+    console.log('\n================================================================');
+    console.log('🧪 EJECUTANDO PRUEBAS UNITARIAS - HISTORIA FSAH-5 (CATASTRO & PUESTOS)');
+    console.log('================================================================\n');
+
+    reiniciarCatastro();
+
+    // ----------------------------------------------------------------------------
+    // CRITERIO 1: Camino Feliz - Generación Masiva de Puestos (2.00 x 2.00 m)
+    // ----------------------------------------------------------------------------
+    console.log('📌 CRITERIO 1: Generación Masiva de Puestos Reglamentarios (2x2 m)');
+
+    await test('Dado que el Administrador configura feria y sector comercial, Cuando solicita generar 40 puestos masivos, Entonces crea registros correlativos (MC-SEC-01 al 40) con 2x2 m, 4 m² y DISPONIBLE', () => {
+        // Crear sector de prueba para la generación masiva
+        const nuevoSector = catastroService.crearSector({
+            id_feria: 1,
+            id_via: 1,
+            nombre_sector: 'Sector Calzado y Cuero Cuadra 1',
+            giro_comercial: 'CALZADO',
+            limite_potencia_kw: 15.00
+        });
+
+        const resultado = catastroService.generarPuestosMasivos({
+            id_sector: nuevoSector.id_sector,
+            prefijo: 'MC-CAL',
+            cantidad: 40,
+            inicioCorrelativo: 1,
+            ancho_m: 2.00,
+            largo_m: 2.00
+        });
+
+        assert.strictEqual(resultado.exito, true);
+        assert.strictEqual(resultado.total_generados, 40);
+        assert.strictEqual(resultado.puestos.length, 40);
+
+        // Validar el primer y último correlativo generado
+        assert.strictEqual(resultado.puestos[0].codigo_puesto, 'MC-CAL-01');
+        assert.strictEqual(resultado.puestos[39].codigo_puesto, 'MC-CAL-40');
+
+        // Validar dimensiones exactas de 2.00 m x 2.00 m (4.00 m²) y estado DISPONIBLE
+        resultado.puestos.forEach(p => {
+            assert.strictEqual(p.ancho_m, 2.00, 'El ancho debe ser 2.00 m');
+            assert.strictEqual(p.largo_m, 2.00, 'El largo debe ser 2.00 m');
+            assert.strictEqual(p.area_m2, 4.00, 'El área debe ser 4.00 m²');
+            assert.strictEqual(p.estado, 'DISPONIBLE', 'El estado inicial debe ser DISPONIBLE');
+            assert.strictEqual(p.motivo_bloqueo, null);
+        });
+    });
+
+    // ----------------------------------------------------------------------------
+    // CRITERIO 2: Caso Borde - Código de Puesto Duplicado
+    // ----------------------------------------------------------------------------
+    console.log('\n📌 CRITERIO 2: Control de Duplicidad de Códigos de Puesto');
+
+    await test('Dado un código de puesto ya existente en el catastro, Cuando se intenta registrar nuevamente la misma nomenclatura, Entonces el sistema rechaza la inserción con error de código duplicado', () => {
+        // Ya existe MC-ART-01 en datos semilla
+        assert.throws(() => {
+            catastroService.generarPuestosMasivos({
+                id_sector: 1,
+                prefijo: 'MC-ART',
+                cantidad: 1,
+                inicioCorrelativo: 1
+            });
+        }, /El código de puesto ya se encuentra registrado/);
+    });
+
+    // ----------------------------------------------------------------------------
+    // CRITERIO 3: Bloqueo de Puestos por Seguridad (Hidrantes / CENEPRED)
+    // ----------------------------------------------------------------------------
+    console.log('\n📌 CRITERIO 3: Bloqueo de Puestos por Seguridad y Defensa Civil');
+
+    await test('Dado un puesto frente a una toma de agua de bomberos, Cuando el administrador activa Bloquear por Seguridad, Entonces cambia a estado BLOQUEADO y se deshabilita', () => {
+        // Puesto 2 está DISPONIBLE
+        const puestoAntes = db.puestos.find(p => p.id_puesto === 2);
+        assert.strictEqual(puestoAntes.estado, 'DISPONIBLE');
+
+        const puestoBloqueado = catastroService.bloquearPuesto(2, 'Hidrante de bomberos N° 03 CENEPRED', 'ADM-2026-01');
+        assert.strictEqual(puestoBloqueado.estado, 'BLOQUEADO');
+        assert.strictEqual(puestoBloqueado.motivo_bloqueo, 'Hidrante de bomberos N° 03 CENEPRED');
+
+        // Validar registro en auditoría de seguridad
+        const eventoAuditoria = db.auditoria_seguridad.find(a => a.accion === 'PUESTO_BLOQUEADO_SEGURIDAD' && a.detalle.includes('MC-ART-02'));
+        assert.ok(eventoAuditoria, 'Debe registrarse en la bitácora de auditoría');
+    });
+
+    await test('Dado un puesto BLOQUEADO por seguridad, Cuando el administrador municipal lo desbloquea, Entonces vuelve a estado DISPONIBLE', () => {
+        const puestoDesbloqueado = catastroService.desbloquearPuesto(2, 'ADM-2026-01');
+        assert.strictEqual(puestoDesbloqueado.estado, 'DISPONIBLE');
+        assert.strictEqual(puestoDesbloqueado.motivo_bloqueo, null);
+    });
+
+    // ----------------------------------------------------------------------------
+    // CRITERIO 4: Validación de Vías y Corredor Libre CENEPRED (mínimo 3.00 m)
+    // ----------------------------------------------------------------------------
+    console.log('\n📌 CRITERIO 4: Reglas CENEPRED en Vías Públicas');
+
+    await test('Dado una vía con corredor libre de 3.50 m, Cuando se registra, Entonces se almacena exitosamente', () => {
+        const viaValida = catastroService.crearVia({
+            nombre_via: 'Jr. Asamblea Cuadra 4',
+            tipo_via: 'JIRON',
+            ancho_total_m: 10.00,
+            ancho_evacuacion_libre_m: 3.50
+        });
+        assert.strictEqual(viaValida.ancho_evacuacion_libre_m, 3.50);
+        assert.strictEqual(viaValida.tipo_via, 'JIRON');
+    });
+
+    await test('Dado una vía con corredor menor a 3.00 m (ej: 2.20 m), Cuando se intenta registrar, Entonces se rechaza por no cumplir norma de evacuación CENEPRED', () => {
+        assert.throws(() => {
+            catastroService.crearVia({
+                nombre_via: 'Pasaje San Agustín',
+                tipo_via: 'CALLE',
+                ancho_total_m: 5.00,
+                ancho_evacuacion_libre_m: 2.20
+            });
+        }, /El ancho de evacuación libre debe ser mínimo de 3.00 metros/);
+    });
+
+    // ----------------------------------------------------------------------------
+    // CRITERIO 5: Validación Estricta de Dimensiones del Puesto (2.00 x 2.00 m)
+    // ----------------------------------------------------------------------------
+    console.log('\n📌 CRITERIO 5: Restricción Dimensional Estricta de Puestos (2.00 x 2.00 m)');
+
+    await test('Dado un intento de generar puestos con dimensiones distintas a 2.00 x 2.00 m (ej: 3.00 x 2.00 m), Cuando se procesa, Entonces el backend rechaza la solicitud', () => {
+        assert.throws(() => {
+            catastroService.generarPuestosMasivos({
+                id_sector: 1,
+                prefijo: 'MC-ERR',
+                cantidad: 5,
+                ancho_m: 3.00,
+                largo_m: 2.00
+            });
+        }, /Las medidas del puesto ferial deben ser estrictamente de 2.00 m x 2.00 m/);
+    });
+
+    // ----------------------------------------------------------------------------
+    // CRITERIO 6: Validación de Límite Eléctrico de Sector (Tope 15.00 kW)
+    // ----------------------------------------------------------------------------
+    console.log('\n📌 CRITERIO 6: Tope de Capacidad Eléctrica por Sector (15.00 kW)');
+
+    await test('Dado un intento de delimitar un sector con potencia > 15.00 kW (ej: 25 kW), Cuando se envía, Entonces el backend rechaza por sobrepasar norma de Defensa Civil', () => {
+        assert.throws(() => {
+            catastroService.crearSector({
+                id_feria: 1,
+                id_via: 1,
+                nombre_sector: 'Sector Peligroso',
+                giro_comercial: 'ELECTRODOMESTICOS',
+                limite_potencia_kw: 25.00
+            });
+        }, /El límite de potencia por sector no puede exceder los 15.00 kW/);
     });
 
     // ============================================================================
