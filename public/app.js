@@ -10,6 +10,7 @@ let matrizData = null;
 const seccionLogin = document.getElementById('seccion-login');
 const seccionSuperadmin = document.getElementById('seccion-superadmin');
 const seccionOperativa = document.getElementById('seccion-operativa');
+const seccionRegistro = document.getElementById('seccion-registro');
 
 const formAutenticacion = document.getElementById('form-autenticacion');
 const inputIdentificador = document.getElementById('input-identificador');
@@ -18,6 +19,26 @@ const errorLoginMsg = document.getElementById('error-login-msg');
 const btnEntrar = document.getElementById('btn-entrar');
 const identificadorBadge = document.getElementById('identificador-badge');
 const inputIdentificadorHint = document.getElementById('input-identificador-hint');
+
+// Referencias del Formulario de Empadronamiento (FSAH-15)
+const btnIrARegistro = document.getElementById('btn-ir-a-registro');
+const btnVolverLogin = document.getElementById('btn-volver-login');
+const formRegistro = document.getElementById('form-registro-comerciante');
+const regDni = document.getElementById('reg-dni');
+const regDniBadge = document.getElementById('reg-dni-badge');
+const regDniHint = document.getElementById('reg-dni-hint');
+const btnVerificarDni = document.getElementById('btn-verificar-dni');
+const regAlertaDniDuplicado = document.getElementById('reg-alerta-dni-duplicado');
+const regAlertaDniTexto = document.getElementById('reg-alerta-dni-texto');
+const regExitoBox = document.getElementById('reg-exito-box');
+const regExitoMensaje = document.getElementById('reg-exito-mensaje');
+const resumenDni = document.getElementById('resumen-dni');
+const resumenNombre = document.getElementById('resumen-nombre');
+const resumenGiro = document.getElementById('resumen-giro');
+const resumenSisfoh = document.getElementById('resumen-sisfoh');
+const btnExitoLogin = document.getElementById('btn-exito-login');
+const regErrorGeneral = document.getElementById('reg-error-general');
+const btnSubmitRegistro = document.getElementById('btn-submit-registro');
 
 const userSessionBar = document.getElementById('user-session-bar');
 const sessionUserName = document.getElementById('session-user-name');
@@ -214,7 +235,226 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     formAltaFuncionario.addEventListener('submit', registrarNuevoServidor);
+
+    // 8. Navegacion y Control del Formulario de Empadronamiento (FSAH-15)
+    if (btnIrARegistro) {
+        btnIrARegistro.addEventListener('click', () => {
+            window.location.hash = 'registro';
+            seccionLogin.classList.add('hidden');
+            seccionRegistro.classList.remove('hidden');
+            regAlertaDniDuplicado.classList.add('hidden');
+            regExitoBox.classList.add('hidden');
+            regErrorGeneral.classList.add('hidden');
+            formRegistro.reset();
+            regDniBadge.classList.add('hidden');
+            regDniHint.innerText = 'Ingrese exactamente los 8 dígitos numéricos de su DNI.';
+            regDniHint.style.color = '';
+            regDni.focus();
+        });
+    }
+
+    if (btnVolverLogin) {
+        btnVolverLogin.addEventListener('click', () => {
+            window.location.hash = 'login';
+            seccionRegistro.classList.add('hidden');
+            seccionLogin.classList.remove('hidden');
+            errorLoginMsg.classList.add('hidden');
+        });
+    }
+
+    if (btnExitoLogin) {
+        btnExitoLogin.addEventListener('click', () => {
+            window.location.hash = 'login';
+            seccionRegistro.classList.add('hidden');
+            seccionLogin.classList.remove('hidden');
+            errorLoginMsg.classList.add('hidden');
+            inputPassword.value = '';
+            inputPassword.focus();
+        });
+    }
+
+    // Soporte para enlace directo y navegacion por hash (#registro o #login)
+    if (window.location.hash === '#registro' && btnIrARegistro) {
+        btnIrARegistro.click();
+    }
+    window.addEventListener('hashchange', () => {
+        if (window.location.hash === '#registro' && btnIrARegistro) {
+            btnIrARegistro.click();
+        } else if (window.location.hash === '#login' && btnVolverLogin) {
+            btnVolverLogin.click();
+        }
+    });
+
+    // Formateo y validacion de DNI en tiempo real
+    if (regDni) {
+        regDni.addEventListener('input', () => {
+            let val = regDni.value.replace(/[^0-9]/g, '');
+            if (val.length > 8) val = val.slice(0, 8);
+            regDni.value = val;
+
+            regAlertaDniDuplicado.classList.add('hidden');
+            regErrorGeneral.classList.add('hidden');
+
+            if (val.length === 8) {
+                regDniBadge.className = 'badge-formato badge-dni-ok';
+                regDniBadge.innerText = '8 dígitos';
+                regDniBadge.classList.remove('hidden');
+                regDniHint.innerText = 'Presione "Verificar" o complete el formulario para validar disponibilidad.';
+                regDniHint.style.color = '';
+            } else if (val.length > 0) {
+                regDniBadge.className = 'badge-formato badge-dni-incompleto';
+                regDniBadge.innerText = `${val.length}/8 dígitos`;
+                regDniBadge.classList.remove('hidden');
+                regDniHint.innerText = 'El DNI debe contener exactamente 8 dígitos numéricos.';
+                regDniHint.style.color = '';
+            } else {
+                regDniBadge.classList.add('hidden');
+                regDniHint.innerText = 'Ingrese exactamente los 8 dígitos numéricos de su DNI.';
+                regDniHint.style.color = '';
+            }
+        });
+
+        regDni.addEventListener('blur', () => {
+            if (regDni.value.length === 8) {
+                verificarDisponibilidadDni(regDni.value);
+            }
+        });
+    }
+
+    if (btnVerificarDni) {
+        btnVerificarDni.addEventListener('click', () => {
+            if (!regDni.value || regDni.value.length !== 8) {
+                regDniHint.innerText = 'Ingrese un DNI de 8 dígitos para verificar.';
+                regDniHint.style.color = '#B91C1C';
+                regDni.focus();
+                return;
+            }
+            verificarDisponibilidadDni(regDni.value);
+        });
+    }
+
+    // Envio y Persistencia del Registro de Comerciantes
+    if (formRegistro) {
+        formRegistro.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            regErrorGeneral.classList.add('hidden');
+            regAlertaDniDuplicado.classList.add('hidden');
+
+            const dni = regDni.value.trim();
+            const nombres = document.getElementById('reg-nombres').value.trim();
+            const apellidos = document.getElementById('reg-apellidos').value.trim();
+            const telefono = document.getElementById('reg-telefono').value.trim();
+            const direccion = document.getElementById('reg-direccion').value.trim();
+            const giro_comercial = document.getElementById('reg-giro').value;
+            const password = document.getElementById('reg-password').value;
+            const password_confirm = document.getElementById('reg-password-confirm').value;
+
+            // Validaciones previas en cliente
+            if (dni.length !== 8 || !/^\d{8}$/.test(dni)) {
+                regErrorGeneral.innerText = 'El DNI debe contener exactamente 8 dígitos numéricos.';
+                regErrorGeneral.classList.remove('hidden');
+                regDni.focus();
+                return;
+            }
+
+            if (!nombres || !apellidos || !telefono || !direccion || !giro_comercial) {
+                regErrorGeneral.innerText = 'Todos los campos marcados con asterisco (*) son obligatorios.';
+                regErrorGeneral.classList.remove('hidden');
+                return;
+            }
+
+            if (password.length < 15) {
+                regErrorGeneral.innerText = 'La contraseña debe contener al menos 15 caracteres según la política municipal de seguridad.';
+                regErrorGeneral.classList.remove('hidden');
+                document.getElementById('reg-password').focus();
+                return;
+            }
+
+            if (password !== password_confirm) {
+                regErrorGeneral.innerText = 'Las contraseñas ingresadas no coinciden.';
+                regErrorGeneral.classList.remove('hidden');
+                document.getElementById('reg-password-confirm').focus();
+                return;
+            }
+
+            btnSubmitRegistro.disabled = true;
+            btnSubmitRegistro.innerText = 'Registrando en PostgreSQL...';
+
+            try {
+                const res = await fetch('/api/comerciantes/registro', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        dni,
+                        nombres,
+                        apellidos,
+                        telefono,
+                        direccion,
+                        giro_comercial,
+                        password
+                    })
+                });
+
+                const data = await res.json();
+
+                if (res.status === 201 && data.ok) {
+                    formRegistro.reset();
+                    regDniBadge.classList.add('hidden');
+                    regAlertaDniDuplicado.classList.add('hidden');
+
+                    resumenDni.innerText = data.data.dni;
+                    resumenNombre.innerText = `${data.data.nombres} ${data.data.apellidos}`;
+                    resumenGiro.innerText = data.data.giro_comercial;
+                    resumenSisfoh.innerText = data.data.condicion_sisfoh || 'NO_EVALUADO';
+
+                    regExitoBox.classList.remove('hidden');
+                    mostrarNotificacion('Comerciante empadronado exitosamente.');
+
+                    // Preconfigurar en el login
+                    inputIdentificador.value = data.data.dni;
+                    inputIdentificador.dispatchEvent(new Event('input'));
+                } else if (res.status === 409) {
+                    regAlertaDniDuplicado.classList.remove('hidden');
+                    regAlertaDniTexto.innerText = data.error || 'El DNI ingresado ya cuenta con un registro activo en el sistema';
+                    regAlertaDniDuplicado.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                } else {
+                    regErrorGeneral.innerText = data.error || (data.detalles ? data.detalles.join(' ') : 'Error al registrar.');
+                    regErrorGeneral.classList.remove('hidden');
+                }
+            } catch (err) {
+                regErrorGeneral.innerText = 'Error de conexión con el servidor. Verifique si el servicio está activo.';
+                regErrorGeneral.classList.remove('hidden');
+            } finally {
+                btnSubmitRegistro.disabled = false;
+                btnSubmitRegistro.innerText = 'Completar Empadronamiento';
+            }
+        });
+    }
 });
+
+async function verificarDisponibilidadDni(dni) {
+    try {
+        regDniHint.innerText = 'Consultando registro municipal...';
+        regDniHint.style.color = 'var(--muni-secondary)';
+        const res = await fetch(`/api/comerciantes/validar-dni/${dni}`);
+        const data = await res.json();
+
+        if (res.status === 200 && data.disponible) {
+            regAlertaDniDuplicado.classList.add('hidden');
+            regDniHint.innerText = 'DNI disponible para empadronamiento.';
+            regDniHint.style.color = '#15803D';
+            mostrarNotificacion('DNI disponible para registro.');
+        } else {
+            regAlertaDniDuplicado.classList.remove('hidden');
+            regAlertaDniTexto.innerText = data.error || 'El DNI ingresado ya cuenta con un registro activo en el sistema';
+            regDniHint.innerText = data.error || 'DNI no disponible.';
+            regDniHint.style.color = '#B91C1C';
+        }
+    } catch (err) {
+        regDniHint.innerText = 'No se pudo conectar con el servicio de validación.';
+        regDniHint.style.color = '#B91C1C';
+    }
+}
 
 // ============================================================================
 // AUTENTICACIÓN

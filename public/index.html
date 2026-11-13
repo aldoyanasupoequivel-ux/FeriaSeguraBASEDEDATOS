@@ -84,6 +84,131 @@
                     <button type="submit" id="btn-entrar" class="btn-submit">
                         Ingresar al Sistema
                     </button>
+
+                    <div class="login-registro-prompt">
+                        <span>¿Es comerciante ambulante y no está empadronado?</span>
+                        <button type="button" id="btn-ir-a-registro" class="btn-link">Empadronamiento Digital Aquí</button>
+                    </div>
+                </form>
+
+                <div class="login-footer">
+                    <p>Subgerencia de Comercio y Mercados &bull; Subgerencia de Fiscalización</p>
+                    <small>Municipalidad Provincial de Huamanga &copy; 2026. Todos los derechos reservados.</small>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- MÓDULO 0: EMPADRONAMIENTO DIGITAL DE COMERCIANTES (FSAH-15)    -->
+        <!-- ============================================================== -->
+        <section id="seccion-registro" class="registro-container hidden">
+            <div class="registro-card">
+                <div class="registro-top">
+                    <span class="badge-seguridad">Formulario Oficial Municipal</span>
+                    <h2>Empadronamiento Digital de Comerciantes</h2>
+                    <p class="registro-desc">Subgerencia de Comercio y Mercados &bull; Municipalidad Provincial de Huamanga</p>
+                    <p class="registro-instruccion">Ingrese sus datos verídicos para el registro ciudadano con validación de DNI único.</p>
+                </div>
+
+                <!-- Alerta Roja de DNI Duplicado u otros conflictos -->
+                <div id="reg-alerta-dni-duplicado" class="alerta-duplicado-box hidden" role="alert">
+                    <div class="alerta-header">
+                        <strong>Atención: Conflicto de Registro</strong>
+                    </div>
+                    <p id="reg-alerta-dni-texto">El DNI ingresado ya cuenta con un registro activo en el sistema</p>
+                </div>
+
+                <!-- Alerta Verde de Éxito -->
+                <div id="reg-exito-box" class="alerta-exito-box hidden" role="status">
+                    <div class="exito-header">
+                        <strong>Empadronamiento Completado Exitosamente</strong>
+                    </div>
+                    <p id="reg-exito-mensaje">Su ficha municipal ha sido registrada en el sistema de manera formal.</p>
+                    <div class="ficha-resumen">
+                        <div><span>DNI:</span> <strong id="resumen-dni">-</strong></div>
+                        <div><span>Comerciante:</span> <strong id="resumen-nombre">-</strong></div>
+                        <div><span>Giro Comercial:</span> <strong id="resumen-giro">-</strong></div>
+                        <div><span>Condición SISFOH:</span> <strong id="resumen-sisfoh">NO_EVALUADO</strong></div>
+                    </div>
+                    <button type="button" id="btn-exito-login" class="btn-submit">Ir al Inicio de Sesión</button>
+                </div>
+
+                <!-- Formulario de Registro -->
+                <form id="form-registro-comerciante" class="form-standard">
+                    <!-- Fila 1: DNI con verificador en tiempo real -->
+                    <div class="campo">
+                        <div class="label-wrapper">
+                            <label for="reg-dni">Documento Nacional de Identidad (DNI) *</label>
+                            <span id="reg-dni-badge" class="badge-formato hidden"></span>
+                        </div>
+                        <div class="input-with-action">
+                            <input type="text" id="reg-dni" name="dni" placeholder="8 dígitos numéricos" maxlength="8" required autocomplete="off" spellcheck="false">
+                            <button type="button" id="btn-verificar-dni" class="btn-action-inline">Verificar</button>
+                        </div>
+                        <small id="reg-dni-hint" class="helper-text">Ingrese exactamente los 8 dígitos numéricos de su DNI.</small>
+                    </div>
+
+                    <!-- Fila 2: Nombres y Apellidos en grid responsive -->
+                    <div class="form-row-2">
+                        <div class="campo">
+                            <label for="reg-nombres">Nombres *</label>
+                            <input type="text" id="reg-nombres" name="nombres" placeholder="Nombres completos" maxlength="80" required autocomplete="given-name">
+                        </div>
+                        <div class="campo">
+                            <label for="reg-apellidos">Apellidos *</label>
+                            <input type="text" id="reg-apellidos" name="apellidos" placeholder="Apellidos completos" maxlength="80" required autocomplete="family-name">
+                        </div>
+                    </div>
+
+                    <!-- Fila 3: Teléfono y Giro Comercial -->
+                    <div class="form-row-2">
+                        <div class="campo">
+                            <label for="reg-telefono">Teléfono / Celular *</label>
+                            <input type="tel" id="reg-telefono" name="telefono" placeholder="Ej. 966112233" maxlength="15" required autocomplete="tel">
+                        </div>
+                        <div class="campo">
+                            <label for="reg-giro">Giro Comercial Autorizado *</label>
+                            <select id="reg-giro" name="giro_comercial" required>
+                                <option value="">-- Seleccione una categoría --</option>
+                                <option value="ARTESANIAS">Artesanías y Escultura</option>
+                                <option value="TEXTILES">Textiles y Confecciones</option>
+                                <option value="GASTRONOMIA">Gastronomía y Comidas Típicas</option>
+                                <option value="BAZAR">Bazar y Artículos Varios</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Fila 4: Dirección o Domicilio -->
+                    <div class="campo">
+                        <label for="reg-direccion">Dirección / Domicilio Actual en Huamanga *</label>
+                        <input type="text" id="reg-direccion" name="direccion" placeholder="Jr., Av., Calle o Asociación y Nro." maxlength="150" required autocomplete="street-address">
+                    </div>
+
+                    <!-- Fila 5: Contraseña y Confirmación -->
+                    <div class="form-row-2">
+                        <div class="campo">
+                            <label for="reg-password">Contraseña (Mínimo 15 caracteres) *</label>
+                            <input type="password" id="reg-password" name="password" placeholder="Al menos 15 caracteres" minlength="15" maxlength="64" required autocomplete="new-password">
+                        </div>
+                        <div class="campo">
+                            <label for="reg-password-confirm">Confirmar Contraseña *</label>
+                            <input type="password" id="reg-password-confirm" name="password_confirm" placeholder="Repita la contraseña" minlength="15" maxlength="64" required autocomplete="new-password">
+                        </div>
+                    </div>
+                    <small class="helper-text helper-security">Política municipal de seguridad: La contraseña debe contar con al menos 15 caracteres para proteger su cuenta ciudadana.</small>
+
+                    <!-- Mensaje de Error General de Validación -->
+                    <div id="reg-error-general" class="msg-error hidden"></div>
+
+                    <!-- Acciones del Formulario -->
+                    <div class="form-actions-flex">
+                        <button type="submit" id="btn-submit-registro" class="btn-submit">
+                            Completar Empadronamiento
+                        </button>
+                        <button type="button" id="btn-volver-login" class="btn-secondary">
+                            Volver al Inicio de Sesión
+                        </button>
+                    </div>
                 </form>
 
                 <div class="login-footer">

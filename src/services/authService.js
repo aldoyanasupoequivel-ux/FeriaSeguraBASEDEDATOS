@@ -1,17 +1,33 @@
 // ============================================================================
-// SERVICIO DE AUTENTICACIÓN UNIFICADA (FSAH-4)
+// SERVICIO DE AUTENTICACIÓN UNIFICADA (FSAH-4 / FSAH-15)
 // Soporta DNI ciudadano (8 dígitos) y Códigos Institucionales (ADM-XX, FIS-XX)
+// Autenticación con PostgreSQL y hashing seguro scrypt (OWASP)
+// Con compatibilidad estricta para cuentas semilla demo autorizadas por Aldo
 // ============================================================================
 
 const { db } = require('../db');
 const aclService = require('./aclService');
+const connection = require('../db/connection');
+const { verificarPassword } = require('./passwordService');
+
+// Cuentas semilla conocidas y autorizadas exclusivamente para demostración
+const CUENTAS_SEMILLA_DEMO = Object.freeze([
+    'superadmin',
+    'adm-2026-01',
+    'fis-2026-05',
+    '45871234'
+]);
 
 class AuthService {
     /**
-     * Inicio de sesión unificado sin pestañas tontas de roles
-     * Identifica automáticamente si se trata de un DNI o un Código Institucional
+     * Inicio de sesión unificado asíncrono con soporte para PostgreSQL y scrypt.
+     * Identifica automáticamente si se trata de un DNI o un Código Institucional.
+     *
+     * @param {string} identificador - DNI de 8 dígitos o Código Institucional
+     * @param {string} password - Contraseña en texto plano enviada por el usuario
+     * @returns {Promise<object>} Objeto con token JWT-like, datos de usuario y permisos efectivos
      */
-    login(identificador, password) {
+    async login(identificador, password) {
         if (!identificador || !password) {
             throw new Error('Debe proporcionar su identificador (DNI o Código Institucional) y contraseña.');
         }
@@ -35,66 +51,183 @@ class AuthService {
             throw new Error(`El DNI ingresado tiene ${idLimpio.length} dígitos. Debe tener exactamente 8 dígitos.`);
         }
 
-        // Buscar al usuario por su identificador único (ignora mayúsculas/minúsculas para códigos)
-        const usuario = db.usuarios.find(
-            u => u.identificador.toLowerCase() === idLimpio.toLowerCase()
-        );
+        const idLower = idLimpio.toLowerCase();
+        let usuario = null;
+        let origenPostgreSQL = false;
+        let perfilComerciante = null;
+        let perfilFuncionario = null;
 
+        // 1. Intentar consultar primeramente en PostgreSQL
+        try {
+            const sqlUser = `
+                SELECT
+                    u.id_usuario,
+                    u.identificador,
+                    u.tipo_identificador,
+                    u.password_hash,
+                    u.nombres,
+                    u.apellidos,
+                    u.email,
+                    u.id_rol,
+                    u.activo,
+                    r.nombre_rol
+                FROM usuarios u
+                INNER JOIN roles r ON u.id_rol = r.id_rol
+                WHERE LOWER(u.identificador) = LOWER($1)
+                LIMIT 1;
+            `;
+            const resUser = await connection.query(sqlUser, [idLimpio]);
+            if (resUser.rowCount > 0) {
+                usuario = resUser.rows[0];
+                origenPostgreSQL = true;
+            }
+        } catch (dbErr) {
+            // Compatibilidad para pruebas offline y modo demostracion solicitada por Aldo:
+            // En modo de pruebas/demo, permite continuar hacia el fallback de cuentas semilla en memoria
+            const esModoPruebasODemo = process.env.NODE_ENV === 'test' ||
+                                     process.env.MODO_OFFLINE === 'true' ||
+                                     process.env.MODO_DEMO === 'true' ||
+                                     Boolean(process.env.JEST_WORKER_ID);
+
+            if (esModoPruebasODemo) {
+                usuario = null;
+            } else {
+                // En entorno real: rechazo estricto ante indisponibilidad de PostgreSQL
+                console.error('[ERROR] Error de conexión consultando usuario en PostgreSQL:', dbErr.message);
+                throw new Error('Error al conectar con la base de datos de autenticación.');
+            }
+        }
+
+        // 2. Si no se encontró en PostgreSQL, verificar si es una cuenta semilla demo o funcionario de pruebas en memoria
         if (!usuario) {
-            // Auditoría de intento fallido
-            db.auditoria_seguridad.push({
-                id_auditoria: db.auditoria_seguridad.length + 1,
-                usuario_responsable: idLimpio,
-                accion: 'LOGIN_FALLIDO',
-                detalle: `Intento de acceso fallido: Identificador no registrado (${idLimpio}).`,
-                ip_origen: '127.0.0.1',
-                fecha_hora: new Date()
-            });
+            const esSemillaAutorizada = CUENTAS_SEMILLA_DEMO.includes(idLower);
+            const esFuncionarioPruebasMemoria = db.usuarios && db.usuarios.some(
+                u => u.identificador.toLowerCase() === idLower && u.tipo_identificador === 'CODIGO_INSTITUCIONAL'
+            );
+
+            if (esSemillaAutorizada || esFuncionarioPruebasMemoria) {
+                const usuarioMem = db.usuarios.find(u => u.identificador.toLowerCase() === idLower);
+                if (usuarioMem) {
+                    usuario = { ...usuarioMem };
+                    origenPostgreSQL = false;
+                }
+            }
+        }
+
+        // 3. Si el usuario no existe ni en PostgreSQL ni en las semillas autorizadas
+        if (!usuario) {
+            this._registrarAuditoria(idLimpio, 'LOGIN_FALLIDO', `Intento de acceso fallido: Identificador no registrado (${idLimpio}).`);
             throw new Error('Credenciales incorrectas: El usuario o contraseña no coinciden.');
         }
 
+        // 4. Verificación de estado activo (Nunca usar fallback para eludir cuenta inactiva)
         if (!usuario.activo) {
+            this._registrarAuditoria(usuario.identificador, 'LOGIN_BLOQUEADO_INACTIVO', `Intento de acceso a cuenta inhabilitada (${usuario.identificador}).`);
             throw new Error('Esta cuenta ha sido inhabilitada por la administración municipal.');
         }
 
-        // Validación de contraseña
-        if (usuario.password_hash !== passLimpio) {
-            db.auditoria_seguridad.push({
-                id_auditoria: db.auditoria_seguridad.length + 1,
-                usuario_responsable: usuario.identificador,
-                accion: 'LOGIN_PASSWORD_ERRONEO',
-                detalle: `Contraseña incorrecta para el usuario ${usuario.identificador}.`,
-                ip_origen: '127.0.0.1',
-                fecha_hora: new Date()
-            });
+        // 5. Validación de contraseña: scrypt oficial o texto plano para semillas autorizadas
+        let passwordValido = false;
+        const storedHash = usuario.password_hash || '';
+
+        if (storedHash.startsWith('scrypt$')) {
+            // Hash oficial scrypt según lineamientos OWASP
+            passwordValido = await verificarPassword(passLimpio, storedHash);
+        } else if (CUENTAS_SEMILLA_DEMO.includes(idLower) || (usuario.tipo_identificador === 'CODIGO_INSTITUCIONAL' && !origenPostgreSQL)) {
+            // Compatibilidad autorizada por Aldo EXCLUSIVAMENTE para cuentas semilla y funcionarios de pruebas en memoria
+            passwordValido = (storedHash === passLimpio);
+        } else {
+            // Los usuarios normales en PostgreSQL JAMÁS pueden validar con texto plano
+            passwordValido = false;
+        }
+
+        if (!passwordValido) {
+            this._registrarAuditoria(usuario.identificador, 'LOGIN_PASSWORD_ERRONEO', `Contraseña incorrecta para el usuario ${usuario.identificador}.`);
             throw new Error('Credenciales incorrectas: El usuario o contraseña no coinciden.');
         }
 
-        // Obtener rol y permisos efectivos en tiempo real desde la Matriz ACL
-        const rolObj = db.roles.find(r => r.id_rol === usuario.id_rol);
-        const permisosEfectivos = aclService.obtenerPermisosEfectivos(usuario.id_rol);
-
-        // Si es funcionario, anexar su información laboral
-        let perfilFuncionario = null;
-        if (usuario.tipo_identificador === 'CODIGO_INSTITUCIONAL') {
-            perfilFuncionario = db.funcionarios_perfil.find(f => f.id_usuario === usuario.id_usuario);
+        // 6. Obtener rol y perfil especializado (Comerciante o Funcionario)
+        let nombreRol = usuario.nombre_rol;
+        if (!nombreRol) {
+            const rolObj = db.roles.find(r => r.id_rol === usuario.id_rol);
+            nombreRol = rolObj ? rolObj.nombre_rol : 'DESCONOCIDO';
         }
 
-        // Auditoría de login exitoso
-        db.auditoria_seguridad.push({
-            id_auditoria: db.auditoria_seguridad.length + 1,
-            usuario_responsable: usuario.identificador,
-            accion: 'LOGIN_EXITOSO',
-            detalle: `Inicio de sesión exitoso como ${rolObj ? rolObj.nombre_rol : 'USUARIO'} (${usuario.tipo_identificador}).`,
-            ip_origen: '127.0.0.1',
-            fecha_hora: new Date()
-        });
+        // Si es comerciante (rol 4 o DNI_CIUDADANO), cargar su ficha oficial
+        if (usuario.id_rol === 4 || usuario.tipo_identificador === 'DNI_CIUDADANO') {
+            if (origenPostgreSQL) {
+                try {
+                    const sqlCom = `
+                        SELECT id_comerciante, dni, telefono, direccion, giro_comercial, condicion_sisfoh, fecha_empadronamiento
+                        FROM comerciantes
+                        WHERE id_usuario = $1
+                        LIMIT 1;
+                    `;
+                    const resCom = await connection.query(sqlCom, [usuario.id_usuario]);
+                    if (resCom.rowCount > 0) {
+                        perfilComerciante = resCom.rows[0];
+                    }
+                } catch (comErr) {
+                    console.error('[WARN] No se pudo cargar perfil de comerciante en PostgreSQL:', comErr.message);
+                }
+            }
 
-        // Token de sesión simulado (para demo universitaria limpia)
+            if (!perfilComerciante && db.comerciantes) {
+                perfilComerciante = db.comerciantes.find(c => c.id_usuario === usuario.id_usuario || c.dni === usuario.identificador);
+            }
+
+            // Sincronizar en db.comerciantes y db.usuarios para que el módulo de reservas en memoria reconozca al nuevo comerciante
+            if (perfilComerciante && db.comerciantes) {
+                const existeEnMemoria = db.comerciantes.some(c => c.id_comerciante === perfilComerciante.id_comerciante);
+                if (!existeEnMemoria) {
+                    db.comerciantes.push({
+                        ...perfilComerciante,
+                        id_usuario: usuario.id_usuario
+                    });
+                }
+            }
+            if (db.usuarios && !db.usuarios.some(u => u.id_usuario === usuario.id_usuario)) {
+                db.usuarios.push({ ...usuario });
+            }
+        }
+
+        // Si es funcionario, cargar su perfil institucional
+        if (usuario.tipo_identificador === 'CODIGO_INSTITUCIONAL') {
+            if (origenPostgreSQL) {
+                try {
+                    const sqlFunc = `
+                        SELECT codigo_institucional, area_municipal, cargo
+                        FROM funcionarios_perfil
+                        WHERE id_usuario = $1
+                        LIMIT 1;
+                    `;
+                    const resFunc = await connection.query(sqlFunc, [usuario.id_usuario]);
+                    if (resFunc.rowCount > 0) {
+                        perfilFuncionario = resFunc.rows[0];
+                    }
+                } catch (funcErr) {
+                    console.error('[WARN] No se pudo cargar perfil de funcionario en PostgreSQL:', funcErr.message);
+                }
+            }
+
+            if (!perfilFuncionario && db.funcionarios_perfil) {
+                perfilFuncionario = db.funcionarios_perfil.find(f => f.id_usuario === usuario.id_usuario);
+            }
+        }
+
+        // 7. Permisos efectivos en tiempo real desde la Matriz ACL
+        const permisosEfectivos = aclService.obtenerPermisosEfectivos(usuario.id_rol);
+
+        // 8. Auditoría de inicio de sesión exitoso
+        this._registrarAuditoria(usuario.identificador, 'LOGIN_EXITOSO', `Inicio de sesión exitoso como ${nombreRol} (${usuario.tipo_identificador}).`);
+
+        // 9. Token de sesión (con id_comerciante embebido para el módulo de reservas)
+        const idComerciante = perfilComerciante ? perfilComerciante.id_comerciante : (usuario.id_rol === 4 ? usuario.id_usuario : undefined);
         const token = Buffer.from(JSON.stringify({
             id_usuario: usuario.id_usuario,
             identificador: usuario.identificador,
             id_rol: usuario.id_rol,
+            id_comerciante: idComerciante,
             exp: Date.now() + 8 * 60 * 60 * 1000 // 8 horas
         })).toString('base64');
 
@@ -109,15 +242,34 @@ class AuthService {
                 nombre_completo: `${usuario.nombres} ${usuario.apellidos}`,
                 email: usuario.email,
                 id_rol: usuario.id_rol,
-                rol: rolObj ? rolObj.nombre_rol : 'DESCONOCIDO',
+                rol: nombreRol,
                 funcionario: perfilFuncionario ? {
                     codigo_institucional: perfilFuncionario.codigo_institucional,
                     area_municipal: perfilFuncionario.area_municipal,
                     cargo: perfilFuncionario.cargo
+                } : null,
+                comerciante: perfilComerciante ? {
+                    id_comerciante: perfilComerciante.id_comerciante,
+                    dni: perfilComerciante.dni,
+                    giro_comercial: perfilComerciante.giro_comercial,
+                    condicion_sisfoh: perfilComerciante.condicion_sisfoh
                 } : null
             },
             permisos: permisosEfectivos
         };
+    }
+
+    _registrarAuditoria(usuarioResponsable, accion, detalle) {
+        if (db.auditoria_seguridad) {
+            db.auditoria_seguridad.push({
+                id_auditoria: db.auditoria_seguridad.length + 1,
+                usuario_responsable: usuarioResponsable,
+                accion,
+                detalle,
+                ip_origen: '127.0.0.1',
+                fecha_hora: new Date()
+            });
+        }
     }
 
     /**
@@ -129,4 +281,3 @@ class AuthService {
 }
 
 module.exports = new AuthService();
-
