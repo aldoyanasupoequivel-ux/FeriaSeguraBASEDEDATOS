@@ -125,8 +125,64 @@ const db = {
         }
     ],
 
-    // MÓDULO 2 & 4: CATASTRO Y PUESTOS (FSAH-5 y FSAH-7)
-    // Dimensiones reglamentarias: 2.00 m x 2.00 m (4.00 m²)
+    // MÓDULO 2: CATASTRO DE VÍAS, FERIAS, SECTORES Y PUESTOS (HISTORIA FSAH-5 - Edson Huaman)
+    // Alineado con 02_catastro_puestos.sql y Diccionario de Datos Oficial (3FN)
+    ferias: [
+        {
+            id_feria: 1,
+            nombre: 'Feria Huamanga Segura - Navidad 2026',
+            ordenanza_municipal: 'OM-045-2026-MPH',
+            fecha_inicio: '2026-12-15',
+            fecha_fin: '2026-12-31',
+            activa: true
+        }
+    ],
+
+    vias: [
+        {
+            id_via: 1,
+            nombre_via: 'Av. Mariscal Cáceres',
+            tipo_via: 'AVENIDA',
+            ancho_total_m: 14.50,
+            ancho_evacuacion_libre_m: 3.50 // CHECK >= 3.00 (CENEPRED)
+        },
+        {
+            id_via: 2,
+            nombre_via: 'Jr. 28 de Julio',
+            tipo_via: 'JIRON',
+            ancho_total_m: 8.20,
+            ancho_evacuacion_libre_m: 3.00 // CHECK >= 3.00 (CENEPRED)
+        }
+    ],
+
+    sectores: [
+        {
+            id_sector: 1,
+            id_feria: 1,
+            id_via: 1,
+            nombre_sector: 'Sector Artesanías Cuadra 2',
+            giro_comercial: 'ARTESANIAS',
+            limite_potencia_kw: 15.00 // Tope 15 kW por Defensa Civil
+        },
+        {
+            id_sector: 2,
+            id_feria: 1,
+            id_via: 1,
+            nombre_sector: 'Sector Gastronomía Tradicional',
+            giro_comercial: 'GASTRONOMIA',
+            limite_potencia_kw: 15.00
+        },
+        {
+            id_sector: 3,
+            id_feria: 1,
+            id_via: 2,
+            nombre_sector: 'Sector Textiles y Telares',
+            giro_comercial: 'TEXTILES',
+            limite_potencia_kw: 15.00
+        }
+    ],
+
+    // Puestos estandarizados de 2.00 m x 2.00 m (4.00 m²)
     puestos: [
         { id_puesto: 1, id_sector: 1, codigo_puesto: 'MC-ART-01', ancho_m: 2.00, largo_m: 2.00, area_m2: 4.00, estado: 'DISPONIBLE', motivo_bloqueo: null },
         { id_puesto: 2, id_sector: 1, codigo_puesto: 'MC-ART-02', ancho_m: 2.00, largo_m: 2.00, area_m2: 4.00, estado: 'DISPONIBLE', motivo_bloqueo: null },
@@ -273,16 +329,76 @@ const pool = {
     }
 };
 
-function reiniciarReservasYPuestos() {
+function reiniciarCatastro() {
+    db.ferias = [
+        {
+            id_feria: 1,
+            nombre: 'Feria Huamanga Segura - Navidad 2026',
+            ordenanza_municipal: 'OM-045-2026-MPH',
+            fecha_inicio: '2026-12-15',
+            fecha_fin: '2026-12-31',
+            activa: true
+        }
+    ];
+
+    db.vias = [
+        {
+            id_via: 1,
+            nombre_via: 'Av. Mariscal Cáceres',
+            tipo_via: 'AVENIDA',
+            ancho_total_m: 14.50,
+            ancho_evacuacion_libre_m: 3.50
+        },
+        {
+            id_via: 2,
+            nombre_via: 'Jr. 28 de Julio',
+            tipo_via: 'JIRON',
+            ancho_total_m: 8.20,
+            ancho_evacuacion_libre_m: 3.00
+        }
+    ];
+
+    db.sectores = [
+        {
+            id_sector: 1,
+            id_feria: 1,
+            id_via: 1,
+            nombre_sector: 'Sector Artesanías Cuadra 2',
+            giro_comercial: 'ARTESANIAS',
+            limite_potencia_kw: 15.00
+        },
+        {
+            id_sector: 2,
+            id_feria: 1,
+            id_via: 1,
+            nombre_sector: 'Sector Gastronomía Tradicional',
+            giro_comercial: 'GASTRONOMIA',
+            limite_potencia_kw: 15.00
+        },
+        {
+            id_sector: 3,
+            id_feria: 1,
+            id_via: 2,
+            nombre_sector: 'Sector Textiles y Telares',
+            giro_comercial: 'TEXTILES',
+            limite_potencia_kw: 15.00
+        }
+    ];
+
+    db.puestos = [
+        { id_puesto: 1, id_sector: 1, codigo_puesto: 'MC-ART-01', ancho_m: 2.00, largo_m: 2.00, area_m2: 4.00, estado: 'DISPONIBLE', motivo_bloqueo: null },
+        { id_puesto: 2, id_sector: 1, codigo_puesto: 'MC-ART-02', ancho_m: 2.00, largo_m: 2.00, area_m2: 4.00, estado: 'DISPONIBLE', motivo_bloqueo: null },
+        { id_puesto: 3, id_sector: 1, codigo_puesto: 'MC-ART-03', ancho_m: 2.00, largo_m: 2.00, area_m2: 4.00, estado: 'DISPONIBLE', motivo_bloqueo: null },
+        { id_puesto: 4, id_sector: 1, codigo_puesto: 'MC-ART-04', ancho_m: 2.00, largo_m: 2.00, area_m2: 4.00, estado: 'DISPONIBLE', motivo_bloqueo: null },
+        { id_puesto: 5, id_sector: 1, codigo_puesto: 'MC-ART-05', ancho_m: 2.00, largo_m: 2.00, area_m2: 4.00, estado: 'BLOQUEADO', motivo_bloqueo: 'Hidrante de bomberos CENEPRED' }
+    ];
+
     db.reservas = [];
-    if (db.puestos) {
-        db.puestos.forEach(p => {
-            if (p.id_puesto !== 5) {
-                p.estado = 'DISPONIBLE';
-            }
-        });
-    }
     mutexPuestos.clear();
+}
+
+function reiniciarReservasYPuestos() {
+    reiniciarCatastro();
 }
 
 // Inicializar la Matriz ACL completa (4 roles x 15 permisos)
@@ -343,5 +459,6 @@ module.exports = {
     db,
     pool,
     inicializarMatrizACL,
+    reiniciarCatastro,
     reiniciarReservasYPuestos
 };

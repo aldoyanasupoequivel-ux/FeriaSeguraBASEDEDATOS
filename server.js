@@ -10,6 +10,7 @@ const path = require('path');
 const authService = require('./src/services/authService');
 const aclService = require('./src/services/aclService');
 const reservaService = require('./src/services/reservaService');
+const catastroService = require('./src/services/catastroService');
 const { db, inicializarMatrizACL } = require('./src/db');
 
 const app = express();
@@ -222,6 +223,141 @@ app.get('/api/puestos', (req, res) => {
         return res.json({ ok: true, data: db.puestos || [] });
     } catch (error) {
         return res.status(500).json({ ok: false, error: error.message });
+    }
+});
+
+// ============================================================================
+// HISTORIA FSAH-5: CATASTRO DE VÍAS, SECTORES Y PUESTOS (Edson Huaman)
+// Delimitación reglamentaria de vías, ferias, sectores y puestos 2.00 x 2.00 m
+// ============================================================================
+
+// 9. Crear feria municipal autorizada por ordenanza
+app.post('/api/catastro/ferias', requerirPermiso('FERIAS_CONFIGURAR'), (req, res) => {
+    try {
+        const nuevaFeria = catastroService.crearFeria(req.body);
+        return res.status(201).json({
+            ok: true,
+            mensaje: `Feria '${nuevaFeria.nombre}' registrada formalmente bajo ${nuevaFeria.ordenanza_municipal}.`,
+            data: nuevaFeria
+        });
+    } catch (err) {
+        return res.status(400).json({ ok: false, error: err.message });
+    }
+});
+
+app.get('/api/catastro/ferias', (req, res) => {
+    try {
+        return res.json({ ok: true, data: catastroService.listarFerias() });
+    } catch (err) {
+        return res.status(500).json({ ok: false, error: err.message });
+    }
+});
+
+// 10. Delimitar vía pública con corredor de evacuación CENEPRED (mínimo 3.00 m)
+app.post('/api/catastro/vias', requerirPermiso('FERIAS_CONFIGURAR'), (req, res) => {
+    try {
+        const nuevaVia = catastroService.crearVia(req.body);
+        return res.status(201).json({
+            ok: true,
+            mensaje: `Vía '${nuevaVia.nombre_via}' delimitada con corredor libre de ${nuevaVia.ancho_evacuacion_libre_m} m.`,
+            data: nuevaVia
+        });
+    } catch (err) {
+        return res.status(400).json({ ok: false, error: err.message });
+    }
+});
+
+app.get('/api/catastro/vias', (req, res) => {
+    try {
+        return res.json({ ok: true, data: catastroService.listarVias() });
+    } catch (err) {
+        return res.status(500).json({ ok: false, error: err.message });
+    }
+});
+
+// 11. Delimitar sector comercial con tope eléctrico de 15 kW (Defensa Civil)
+app.post('/api/catastro/sectores', requerirPermiso('FERIAS_CONFIGURAR'), (req, res) => {
+    try {
+        const nuevoSector = catastroService.crearSector(req.body);
+        return res.status(201).json({
+            ok: true,
+            mensaje: `Sector '${nuevoSector.nombre_sector}' zonificado con límite de ${nuevoSector.limite_potencia_kw} kW.`,
+            data: nuevoSector
+        });
+    } catch (err) {
+        return res.status(400).json({ ok: false, error: err.message });
+    }
+});
+
+app.get('/api/catastro/sectores', (req, res) => {
+    try {
+        const idFeria = req.query.id_feria;
+        return res.json({ ok: true, data: catastroService.listarSectores(idFeria) });
+    } catch (err) {
+        return res.status(500).json({ ok: false, error: err.message });
+    }
+});
+
+// 12. Generación masiva de puestos reglamentarios de 2.00 m x 2.00 m (4.00 m²)
+app.post('/api/catastro/puestos/generar-masivo', requerirPermiso('PUESTOS_GENERAR_MASIVO'), (req, res) => {
+    try {
+        const resultado = catastroService.generarPuestosMasivos(req.body);
+        return res.status(201).json({
+            ok: true,
+            mensaje: `Se generaron exitosamente ${resultado.total_generados} puestos reglamentarios (2x2 m) en el sector '${resultado.sector}'.`,
+            data: resultado
+        });
+    } catch (err) {
+        // Si hay conflicto de código duplicado
+        if (err.message.includes('ya se encuentra registrado')) {
+            return res.status(409).json({ ok: false, error: err.message, codigo: 'CODIGO_PUESTO_DUPLICADO' });
+        }
+        return res.status(400).json({ ok: false, error: err.message });
+    }
+});
+
+// 13. Bloqueo de puestos por seguridad (hidrantes / rampas CENEPRED)
+app.put('/api/catastro/puestos/:id/bloquear', requerirPermiso('PUESTOS_BLOQUEAR'), (req, res) => {
+    try {
+        const idPuesto = req.params.id;
+        const { motivo } = req.body;
+        const usuario = req.usuario ? req.usuario.identificador : 'ADMIN_MUNICIPAL';
+        const puestoActualizado = catastroService.bloquearPuesto(idPuesto, motivo, usuario);
+
+        return res.json({
+            ok: true,
+            mensaje: `Puesto '${puestoActualizado.codigo_puesto}' BLOQUEADO exitosamente por seguridad: ${puestoActualizado.motivo_bloqueo}.`,
+            data: puestoActualizado
+        });
+    } catch (err) {
+        return res.status(400).json({ ok: false, error: err.message });
+    }
+});
+
+// 14. Desbloqueo de puesto
+app.put('/api/catastro/puestos/:id/desbloquear', requerirPermiso('PUESTOS_BLOQUEAR'), (req, res) => {
+    try {
+        const idPuesto = req.params.id;
+        const usuario = req.usuario ? req.usuario.identificador : 'ADMIN_MUNICIPAL';
+        const puestoActualizado = catastroService.desbloquearPuesto(idPuesto, usuario);
+
+        return res.json({
+            ok: true,
+            mensaje: `Puesto '${puestoActualizado.codigo_puesto}' desbloqueado y disponible.`,
+            data: puestoActualizado
+        });
+    } catch (err) {
+        return res.status(400).json({ ok: false, error: err.message });
+    }
+});
+
+// 15. Listado de puestos catastrados
+app.get('/api/catastro/puestos', (req, res) => {
+    try {
+        const idSector = req.query.id_sector;
+        return res.json({ ok: true, data: catastroService.listarPuestos(idSector) });
+    } catch (err) {
+        return res.status(500).json({ ok: false, error: err.message });
     }
 });
 

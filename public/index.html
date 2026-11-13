@@ -260,6 +260,151 @@
                 </div>
 
                 <!-- ========================================================== -->
+                <!-- MÓDULO DE CATASTRO MUNICIPAL (HISTORIA FSAH-5)             -->
+                <!-- Responsable: Edson Nain Huaman Huacre                      -->
+                <!-- ========================================================== -->
+                <div id="box-catastro-admin" class="box-catastro-admin hidden">
+                    <div class="catastro-header-section">
+                        <div>
+                            <h3>Catastro y Delimitación de Puestos Reglamentarios (2.00 m × 2.00 m)</h3>
+                            <p class="table-legend">Gestión de vías con corredor de evacuación CENEPRED (mín. 3.00 m), zonificación de sectores (tope 15 kW) y generación de puestos.</p>
+                        </div>
+                        <div class="catastro-toolbar">
+                            <button type="button" id="btn-mostrar-form-puestos-masivos" class="btn-catastro-action">+ Generar Puestos Masivos</button>
+                            <button type="button" id="btn-mostrar-form-sector" class="btn-catastro-action btn-catastro-secondary">+ Delimitar Sector (15 kW)</button>
+                            <button type="button" id="btn-recargar-catastro" class="btn-catastro-action btn-catastro-secondary">Actualizar Plano</button>
+                        </div>
+                    </div>
+
+                    <!-- Métricas del Catastro -->
+                    <div class="catastro-metricas-bar">
+                        <div class="metrica-card">
+                            <div id="metrica-total-puestos" class="metrica-val">0</div>
+                            <div class="metrica-lbl">Total Puestos</div>
+                        </div>
+                        <div class="metrica-card metrica-verde">
+                            <div id="metrica-disponibles" class="metrica-val">0</div>
+                            <div class="metrica-lbl">Disponibles (Verde)</div>
+                        </div>
+                        <div class="metrica-card metrica-amarillo">
+                            <div id="metrica-reservados" class="metrica-val">0</div>
+                            <div class="metrica-lbl">Reservados (Amarillo)</div>
+                        </div>
+                        <div class="metrica-card metrica-rojo">
+                            <div id="metrica-autorizados" class="metrica-val">0</div>
+                            <div class="metrica-lbl">Autorizados (Rojo)</div>
+                        </div>
+                        <div class="metrica-card metrica-gris">
+                            <div id="metrica-bloqueados" class="metrica-val">0</div>
+                            <div class="metrica-lbl">Bloqueados (Gris)</div>
+                        </div>
+                    </div>
+
+                    <!-- Leyenda Oficial de Estados -->
+                    <div class="catastro-leyenda-box">
+                        <span style="font-weight:700; color:var(--muni-primary);">Estados Reglamentarios:</span>
+                        <div class="leyenda-item"><span class="leyenda-dot dot-verde"></span> <strong>DISPONIBLE</strong> (Apto para postulación)</div>
+                        <div class="leyenda-item"><span class="leyenda-dot dot-amarillo"></span> <strong>RESERVADO</strong> (Plazo 24h para pago)</div>
+                        <div class="leyenda-item"><span class="leyenda-dot dot-rojo"></span> <strong>AUTORIZADO</strong> (Adjudicado formalmente)</div>
+                        <div class="leyenda-item"><span class="leyenda-dot dot-gris"></span> <strong>BLOQUEADO</strong> (Seguridad / Hidrantes / Defensa Civil)</div>
+                    </div>
+
+                    <!-- Formulario de Generación Masiva (FSAH-5 - Criterio 1) -->
+                    <div id="box-form-puestos-masivos" class="catastro-form-box hidden">
+                        <h4>Generación Masiva de Puestos Estandarizados (2.00 m × 2.00 m = 4.00 m²)</h4>
+                        <form id="form-generar-puestos-masivos" class="form-inline-grid">
+                            <div class="campo">
+                                <label for="gen-sector">Sector Comercial:</label>
+                                <select id="gen-sector" required></select>
+                            </div>
+                            <div class="campo">
+                                <label for="gen-prefijo">Prefijo Nomenclatura (ej: MC-ART):</label>
+                                <input type="text" id="gen-prefijo" value="MC-ART" required placeholder="MC-ART">
+                            </div>
+                            <div class="campo">
+                                <label for="gen-cantidad">Cantidad de Puestos:</label>
+                                <input type="number" id="gen-cantidad" value="40" min="1" max="200" required>
+                            </div>
+                            <div class="campo">
+                                <label>Dimensiones Oficiales:</label>
+                                <input type="text" value="2.00 m × 2.00 m (4.00 m²)" disabled style="background:#E2E8F0;">
+                            </div>
+                            <div class="form-buttons-alta">
+                                <button type="submit" class="btn-submit-alta">Generar Correlativos</button>
+                                <button type="button" id="btn-cancelar-generacion" class="btn-cancel-alta">Cancelar</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Formulario de Delimitación de Sector -->
+                    <div id="box-form-sector" class="catastro-form-box hidden">
+                        <h4>Delimitación de Sector Comercial con Tope Eléctrico de 15.00 kW</h4>
+                        <form id="form-crear-sector" class="form-inline-grid">
+                            <div class="campo">
+                                <label for="sec-nombre">Nombre del Sector:</label>
+                                <input type="text" id="sec-nombre" required placeholder="Ej: Sector Artesanías Cuadra 3">
+                            </div>
+                            <div class="campo">
+                                <label for="sec-via">Vía / Avenida Asignada:</label>
+                                <select id="sec-via" required></select>
+                            </div>
+                            <div class="campo">
+                                <label for="sec-giro">Giro Comercial Autorizado:</label>
+                                <select id="sec-giro" required>
+                                    <option value="ARTESANIAS">Artesanías y Retablos</option>
+                                    <option value="TEXTILES">Textiles y Telares</option>
+                                    <option value="GASTRONOMIA">Gastronomía Tradicional</option>
+                                    <option value="BAZAR">Bazar y Varios</option>
+                                </select>
+                            </div>
+                            <div class="campo">
+                                <label for="sec-potencia">Límite Eléctrico (Defensa Civil):</label>
+                                <input type="number" id="sec-potencia" value="15.00" max="15.00" step="0.5" required>
+                                <small class="helper-text">Tope estricto CENEPRED: 15.00 kW</small>
+                            </div>
+                            <div class="form-buttons-alta">
+                                <button type="submit" class="btn-submit-alta">Crear Sector</button>
+                                <button type="button" id="btn-cancelar-sector" class="btn-cancel-alta">Cancelar</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Modal / Cuadro de Bloqueo por Seguridad (FSAH-5 - Criterio 3) -->
+                    <div id="box-bloqueo-seguridad" class="catastro-form-box hidden" style="border-left: 4px solid #EF4444;">
+                        <h4>Bloqueo de Puesto por Seguridad / Hidrantes de Defensa Civil</h4>
+                        <form id="form-bloquear-puesto" class="form-inline-grid">
+                            <input type="hidden" id="bloqueo-puesto-id">
+                            <div class="campo">
+                                <label>Puesto Seleccionado:</label>
+                                <input type="text" id="bloqueo-puesto-codigo" readonly style="font-weight:700; color:var(--muni-primary);">
+                            </div>
+                            <div class="campo" style="grid-column: span 2;">
+                                <label for="bloqueo-motivo">Motivo de Seguridad / Justificación CENEPRED:</label>
+                                <input type="text" id="bloqueo-motivo" required placeholder="Ej: Frente a toma de agua de bomberos (Hidrante N° 4) / Rampa de evacuación">
+                            </div>
+                            <div class="form-buttons-alta">
+                                <button type="submit" class="btn-submit-alta" style="background:#EF4444;">Inhabilitar por Seguridad</button>
+                                <button type="button" id="btn-cancelar-bloqueo" class="btn-cancel-alta">Cancelar</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Plano Catastral Visual de Puestos -->
+                    <div class="grilla-puestos-container">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                            <h4 class="grilla-titulo" style="margin-bottom:0;">Plano Catastral de Puestos Reglamentarios (2.00 m × 2.00 m)</h4>
+                            <div style="display:flex; align-items:center; gap:8px;">
+                                <label for="filtro-catastro-sector" style="font-size:0.8rem; font-weight:600; color:var(--muni-dark);">Filtrar Sector:</label>
+                                <select id="filtro-catastro-sector" class="select-formal" style="padding:4px 8px; font-size:0.8rem;">
+                                    <option value="TODOS">Todos los Sectores</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="contenedor-grilla-catastro-admin" class="grilla-puestos-cards"></div>
+                    </div>
+                </div>
+
+                <!-- ========================================================== -->
                 <!-- MÓDULO DE RESERVA CONCURRENTE (HISTORIA FSAH-7)            -->
                 <!-- Responsable: Erik Hernando Ayala Cisneros                  -->
                 <!-- ========================================================== -->
