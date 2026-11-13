@@ -59,7 +59,7 @@ cargarVariablesEntorno();
 // Configuracion segura del pool desde variables de entorno
 const poolConfig = {
     host: process.env.PGHOST || '127.0.0.1',
-    port: parseInt(process.env.PGPORT, 10) || 5433,
+    port: parseInt(process.env.PGPORT, 10) || 5432,
     database: process.env.PGDATABASE || 'feriasegura_test',
     user: process.env.PGUSER || 'postgres',
     password: String(process.env.PGPASSWORD || ''),

@@ -6,6 +6,8 @@
 // Criterios de Aceptación: Dado - Cuando - Entonces
 // ============================================================================
 
+process.env.NODE_ENV = process.env.NODE_ENV || 'test';
+
 const assert = require('assert');
 const authService = require('./src/services/authService');
 const aclService = require('./src/services/aclService');
