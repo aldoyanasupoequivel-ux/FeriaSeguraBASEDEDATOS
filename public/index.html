@@ -259,6 +259,70 @@
                     <div id="op-permisos-lista" class="permisos-grid"></div>
                 </div>
 
+                <!-- ========================================================== -->
+                <!-- MÓDULO DE RESERVA CONCURRENTE (HISTORIA FSAH-7)            -->
+                <!-- Responsable: Erik Hernando Ayala Cisneros                  -->
+                <!-- ========================================================== -->
+                <div id="box-reserva-comerciante" class="box-reserva-comerciante hidden">
+                    <div class="reserva-header-section">
+                        <h3>Módulo de Selección y Reserva de Puestos Feriales (2.00 m x 2.00 m)</h3>
+                        <p class="table-legend">Postulación atómica con control de concurrencia y regla estricta de un (1) puesto por comerciante (DNI).</p>
+                    </div>
+
+                    <!-- Alertas Visuales Requeridas -->
+                    <!-- 1. Alerta de Conflicto de Concurrencia -->
+                    <div id="alerta-concurrencia" class="banner-alerta banner-alerta-rojo hidden">
+                        <span class="icono-alerta">⚠️</span>
+                        <div>
+                            <strong>Conflicto de Concurrencia:</strong> El puesto seleccionado acaba de ser tomado por otro comerciante. Por favor, seleccione otro casillero disponible.
+                        </div>
+                    </div>
+
+                    <!-- 2. Alerta de Regla Anti-Acaparamiento -->
+                    <div id="alerta-antiacaparamiento" class="banner-alerta banner-alerta-amarillo hidden">
+                        <span class="icono-alerta">⛔</span>
+                        <div>
+                            <strong>Regla Anti-Acaparamiento:</strong> Su DNI ya cuenta con un puesto en trámite o autorizado. Solo se permite 1 puesto por ciudadano.
+                        </div>
+                    </div>
+
+                    <!-- 3. Banner Institucional de Éxito con Temporizador de 24 Horas -->
+                    <div id="banner-exito-reserva" class="banner-exito-reserva hidden">
+                        <div class="banner-exito-content">
+                            <span class="icono-exito">✅</span>
+                            <div class="texto-exito-box">
+                                <h4>Reserva Confirmada Exitosamente</h4>
+                                <p id="texto-exito-tupa">
+                                    Reserva confirmada exitosamente. Dispone de un plazo perentorio de 24 horas (vence el <strong id="fecha-vencimiento-texto">-</strong>) para abonar la tasa TUPA en caja municipal.
+                                </p>
+                                <div class="temporizador-24h-box">
+                                    <span>⏳ Plazo perentorio para pago TUPA:</span>
+                                    <strong id="contador-24h-reloj">23:59:59</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Selector y Acción -->
+                    <div class="reserva-accion-panel">
+                        <div class="selector-puesto-wrapper">
+                            <label for="select-puestos-feria" class="label-formal">Seleccione Casillero Ferial Disponible:</label>
+                            <select id="select-puestos-feria" class="select-formal">
+                                <option value="">-- Seleccionar Puesto --</option>
+                            </select>
+                        </div>
+                        <button type="button" id="btn-confirmar-reserva" class="btn-confirmar-puesto">
+                            Confirmar Reserva de Puesto
+                        </button>
+                    </div>
+
+                    <!-- Grilla Visual de Puestos (Tarjetas 2x2m) -->
+                    <div class="grilla-puestos-container">
+                        <h4 class="grilla-titulo">Plano Catastral de Puestos Reglamentarios (Sector Artesanías)</h4>
+                        <div id="contenedor-grilla-puestos" class="grilla-puestos-cards"></div>
+                    </div>
+                </div>
+
                 <div class="box-integracion">
                     <h4>Estado del Módulo en el Sprint 1</h4>
                     <p id="op-sprint-info">-</p>

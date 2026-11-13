@@ -9,6 +9,7 @@ const cors = require('cors');
 const path = require('path');
 const authService = require('./src/services/authService');
 const aclService = require('./src/services/aclService');
+const reservaService = require('./src/services/reservaService');
 const { db, inicializarMatrizACL } = require('./src/db');
 
 const app = express();
@@ -182,6 +183,46 @@ app.get('/api/salud', (req, res) => {
         arquitectura: 'Node.js + Express + ACL Relacional Dinámica',
         timestamp: new Date()
     });
+});
+
+// 8. HISTORIA FSAH-7: RESERVAS CONCURRENTES Y ANTI-ACAPARAMIENTO (Erik Ayala)
+// Ruta protegida por la Matriz Dinámica ACL (Clave: PUESTO_POSTULAR)
+app.post('/api/reservas', requerirPermiso('PUESTO_POSTULAR'), async (req, res) => {
+    try {
+        let { id_puesto, id_comerciante } = req.body;
+
+        // Si no se envía id_comerciante, asociarlo al usuario autenticado
+        if (!id_comerciante && req.usuario) {
+            const com = (db.comerciantes || []).find(c => c.id_usuario === req.usuario.id_usuario);
+            if (com) {
+                id_comerciante = com.id_comerciante;
+            } else if (req.usuario.id_rol === 4) {
+                id_comerciante = 1;
+            }
+        }
+
+        const resultado = await reservaService.reservarPuesto(id_puesto, id_comerciante);
+        return res.status(201).json(resultado);
+    } catch (error) {
+        // Si el puesto ya fue tomado concurrentemente milisegundos antes
+        if (error.message.includes('acaba de ser tomado')) {
+            return res.status(409).json({ error: error.message, codigo: 'CONFLICTO_CONCURRENCIA' });
+        }
+        // Si viola la regla anti-acaparamiento (1 puesto por DNI)
+        if (error.message.includes('Límite alcanzado')) {
+            return res.status(400).json({ error: error.message, codigo: 'LIMITE_PUESTO_EXCEDIDO' });
+        }
+        return res.status(500).json({ error: error.message });
+    }
+});
+
+// Endpoint de consulta de puestos para el selector y grilla del comerciante
+app.get('/api/puestos', (req, res) => {
+    try {
+        return res.json({ ok: true, data: db.puestos || [] });
+    } catch (error) {
+        return res.status(500).json({ ok: false, error: error.message });
+    }
 });
 
 // Iniciar servidor solo si es ejecutado directamente (permite importarlo en pruebas Jest)
