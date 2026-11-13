@@ -123,8 +123,283 @@ const db = {
             ip_origen: '127.0.0.1',
             fecha_hora: new Date()
         }
-    ]
+    ],
+
+    // MÓDULO 2: CATASTRO DE VÍAS, FERIAS, SECTORES Y PUESTOS (HISTORIA FSAH-5 - Edson Huaman)
+    // Alineado con 02_catastro_puestos.sql y Diccionario de Datos Oficial (3FN)
+    ferias: [
+        {
+            id_feria: 1,
+            nombre: 'Feria Huamanga Segura - Navidad 2026',
+            ordenanza_municipal: 'OM-045-2026-MPH',
+            fecha_inicio: '2026-12-15',
+            fecha_fin: '2026-12-31',
+            activa: true
+        }
+    ],
+
+    vias: [
+        {
+            id_via: 1,
+            nombre_via: 'Av. Mariscal Cáceres',
+            tipo_via: 'AVENIDA',
+            ancho_total_m: 14.50,
+            ancho_evacuacion_libre_m: 3.50 // CHECK >= 3.00 (CENEPRED)
+        },
+        {
+            id_via: 2,
+            nombre_via: 'Jr. 28 de Julio',
+            tipo_via: 'JIRON',
+            ancho_total_m: 8.20,
+            ancho_evacuacion_libre_m: 3.00 // CHECK >= 3.00 (CENEPRED)
+        }
+    ],
+
+    sectores: [
+        {
+            id_sector: 1,
+            id_feria: 1,
+            id_via: 1,
+            nombre_sector: 'Sector Artesanías Cuadra 2',
+            giro_comercial: 'ARTESANIAS',
+            limite_potencia_kw: 15.00 // Tope 15 kW por Defensa Civil
+        },
+        {
+            id_sector: 2,
+            id_feria: 1,
+            id_via: 1,
+            nombre_sector: 'Sector Gastronomía Tradicional',
+            giro_comercial: 'GASTRONOMIA',
+            limite_potencia_kw: 15.00
+        },
+        {
+            id_sector: 3,
+            id_feria: 1,
+            id_via: 2,
+            nombre_sector: 'Sector Textiles y Telares',
+            giro_comercial: 'TEXTILES',
+            limite_potencia_kw: 15.00
+        }
+    ],
+
+    // Puestos estandarizados de 2.00 m x 2.00 m (4.00 m²)
+    puestos: [
+        { id_puesto: 1, id_sector: 1, codigo_puesto: 'MC-ART-01', ancho_m: 2.00, largo_m: 2.00, area_m2: 4.00, estado: 'DISPONIBLE', motivo_bloqueo: null },
+        { id_puesto: 2, id_sector: 1, codigo_puesto: 'MC-ART-02', ancho_m: 2.00, largo_m: 2.00, area_m2: 4.00, estado: 'DISPONIBLE', motivo_bloqueo: null },
+        { id_puesto: 3, id_sector: 1, codigo_puesto: 'MC-ART-03', ancho_m: 2.00, largo_m: 2.00, area_m2: 4.00, estado: 'DISPONIBLE', motivo_bloqueo: null },
+        { id_puesto: 4, id_sector: 1, codigo_puesto: 'MC-ART-04', ancho_m: 2.00, largo_m: 2.00, area_m2: 4.00, estado: 'DISPONIBLE', motivo_bloqueo: null },
+        { id_puesto: 5, id_sector: 1, codigo_puesto: 'MC-ART-05', ancho_m: 2.00, largo_m: 2.00, area_m2: 4.00, estado: 'BLOQUEADO', motivo_bloqueo: 'Hidrante de bomberos CENEPRED' }
+    ],
+
+    // MÓDULO 3: EMPADRONAMIENTO DE COMERCIANTES (FSAH-6)
+    comerciantes: [
+        {
+            id_comerciante: 1,
+            id_usuario: 4,
+            dni: '45871234',
+            telefono: '966123456',
+            direccion: 'Jr. 28 de Julio 450, Huamanga',
+            giro_comercial: 'Artesanías y Retablos',
+            condicion_sisfoh: 'POBRE',
+            fecha_empadronamiento: new Date('2026-11-04')
+        },
+        {
+            id_comerciante: 2,
+            id_usuario: 5,
+            dni: '70891234',
+            telefono: '966789123',
+            direccion: 'Av. Mariscal Cáceres 120, Huamanga',
+            giro_comercial: 'Textiles y Telares',
+            condicion_sisfoh: 'NO POBRE',
+            fecha_empadronamiento: new Date('2026-11-05')
+        },
+        {
+            id_comerciante: 3,
+            id_usuario: 6,
+            dni: '41239876',
+            telefono: '966333444',
+            direccion: 'Jr. Bellido 210, Huamanga',
+            giro_comercial: 'Cerámica Tradicional',
+            condicion_sisfoh: 'POBRE EXTREMO',
+            fecha_empadronamiento: new Date('2026-11-06')
+        }
+    ],
+
+    // MÓDULO 4: TABLA TRANSACCIONAL DE RESERVAS (FSAH-7)
+    reservas: []
 };
+
+// Mutex en memoria para emular 'SELECT ... FOR UPDATE' en PostgreSQL
+const mutexPuestos = new Map();
+
+const pool = {
+    async connect() {
+        let locksHeld = [];
+
+        return {
+            async query(sqlText, params = []) {
+                const sql = sqlText.trim();
+
+                if (sql.startsWith('BEGIN')) {
+                    return { rows: [] };
+                }
+
+                if (sql.startsWith('COMMIT') || sql.startsWith('ROLLBACK')) {
+                    locksHeld.forEach(unlock => unlock());
+                    locksHeld = [];
+                    return { rows: [] };
+                }
+
+                // 1. Bloqueo pesimista: SELECT ... FROM puestos WHERE id_puesto = $1 FOR UPDATE
+                if (sql.includes('puestos') && sql.includes('FOR UPDATE')) {
+                    const idPuesto = parseInt(params[0], 10);
+
+                    // Esperar si otro cliente tiene bloqueado el mismo puesto
+                    while (mutexPuestos.has(idPuesto)) {
+                        await mutexPuestos.get(idPuesto);
+                    }
+
+                    let resolver;
+                    const lockPromise = new Promise(resolve => { resolver = resolve; });
+                    mutexPuestos.set(idPuesto, lockPromise);
+
+                    const unlock = () => {
+                        if (mutexPuestos.get(idPuesto) === lockPromise) {
+                            mutexPuestos.delete(idPuesto);
+                        }
+                        resolver();
+                    };
+                    locksHeld.push(unlock);
+
+                    const puesto = db.puestos.find(p => p.id_puesto === idPuesto);
+                    if (!puesto) {
+                        return { rows: [] };
+                    }
+                    return { rows: [{ ...puesto }] };
+                }
+
+                // 2. Inserción en tabla reservas (3FN) con verificación de índice único uq_un_puesto_activo_por_comerciante
+                if (sql.startsWith('INSERT INTO reservas')) {
+                    const idComerciante = parseInt(params[0], 10);
+                    const idPuesto = parseInt(params[1], 10);
+
+                    // Regla Anti-Acaparamiento: WHERE estado_reserva IN ('PENDIENTE_PAGO', 'PAGO_EN_REVISION', 'AUTORIZADA')
+                    const reservaActiva = db.reservas.find(r => 
+                        r.id_comerciante === idComerciante && 
+                        ['PENDIENTE_PAGO', 'PAGO_EN_REVISION', 'AUTORIZADA'].includes(r.estado_reserva)
+                    );
+
+                    if (reservaActiva) {
+                        const err = new Error('duplicate key value violates unique constraint "uq_un_puesto_activo_por_comerciante"');
+                        err.code = '23505';
+                        throw err;
+                    }
+
+                    const nuevaReserva = {
+                        id_reserva: db.reservas.length + 1,
+                        id_comerciante: idComerciante,
+                        id_puesto: idPuesto,
+                        fecha_reserva: new Date(),
+                        fecha_vencimiento_24h: new Date(Date.now() + 24 * 60 * 60 * 1000),
+                        estado_reserva: 'PENDIENTE_PAGO',
+                        total_potencia_w: 0
+                    };
+                    db.reservas.push(nuevaReserva);
+                    return { rows: [nuevaReserva] };
+                }
+
+                // 3. Actualizar estado del puesto en la tabla puestos (3FN)
+                if (sql.includes('UPDATE puestos') && sql.includes('RESERVADO')) {
+                    const idPuesto = parseInt(params[0], 10);
+                    const puesto = db.puestos.find(p => p.id_puesto === idPuesto);
+                    if (puesto) {
+                        puesto.estado = 'RESERVADO';
+                    }
+                    return { rows: [] };
+                }
+
+                return { rows: [] };
+            },
+
+            release() {
+                locksHeld.forEach(unlock => unlock());
+                locksHeld = [];
+            }
+        };
+    }
+};
+
+function reiniciarCatastro() {
+    db.ferias = [
+        {
+            id_feria: 1,
+            nombre: 'Feria Huamanga Segura - Navidad 2026',
+            ordenanza_municipal: 'OM-045-2026-MPH',
+            fecha_inicio: '2026-12-15',
+            fecha_fin: '2026-12-31',
+            activa: true
+        }
+    ];
+
+    db.vias = [
+        {
+            id_via: 1,
+            nombre_via: 'Av. Mariscal Cáceres',
+            tipo_via: 'AVENIDA',
+            ancho_total_m: 14.50,
+            ancho_evacuacion_libre_m: 3.50
+        },
+        {
+            id_via: 2,
+            nombre_via: 'Jr. 28 de Julio',
+            tipo_via: 'JIRON',
+            ancho_total_m: 8.20,
+            ancho_evacuacion_libre_m: 3.00
+        }
+    ];
+
+    db.sectores = [
+        {
+            id_sector: 1,
+            id_feria: 1,
+            id_via: 1,
+            nombre_sector: 'Sector Artesanías Cuadra 2',
+            giro_comercial: 'ARTESANIAS',
+            limite_potencia_kw: 15.00
+        },
+        {
+            id_sector: 2,
+            id_feria: 1,
+            id_via: 1,
+            nombre_sector: 'Sector Gastronomía Tradicional',
+            giro_comercial: 'GASTRONOMIA',
+            limite_potencia_kw: 15.00
+        },
+        {
+            id_sector: 3,
+            id_feria: 1,
+            id_via: 2,
+            nombre_sector: 'Sector Textiles y Telares',
+            giro_comercial: 'TEXTILES',
+            limite_potencia_kw: 15.00
+        }
+    ];
+
+    db.puestos = [
+        { id_puesto: 1, id_sector: 1, codigo_puesto: 'MC-ART-01', ancho_m: 2.00, largo_m: 2.00, area_m2: 4.00, estado: 'DISPONIBLE', motivo_bloqueo: null },
+        { id_puesto: 2, id_sector: 1, codigo_puesto: 'MC-ART-02', ancho_m: 2.00, largo_m: 2.00, area_m2: 4.00, estado: 'DISPONIBLE', motivo_bloqueo: null },
+        { id_puesto: 3, id_sector: 1, codigo_puesto: 'MC-ART-03', ancho_m: 2.00, largo_m: 2.00, area_m2: 4.00, estado: 'DISPONIBLE', motivo_bloqueo: null },
+        { id_puesto: 4, id_sector: 1, codigo_puesto: 'MC-ART-04', ancho_m: 2.00, largo_m: 2.00, area_m2: 4.00, estado: 'DISPONIBLE', motivo_bloqueo: null },
+        { id_puesto: 5, id_sector: 1, codigo_puesto: 'MC-ART-05', ancho_m: 2.00, largo_m: 2.00, area_m2: 4.00, estado: 'BLOQUEADO', motivo_bloqueo: 'Hidrante de bomberos CENEPRED' }
+    ];
+
+    db.reservas = [];
+    mutexPuestos.clear();
+}
+
+function reiniciarReservasYPuestos() {
+    reiniciarCatastro();
+}
 
 // Inicializar la Matriz ACL completa (4 roles x 15 permisos)
 function inicializarMatrizACL() {
@@ -182,5 +457,8 @@ inicializarMatrizACL();
 
 module.exports = {
     db,
-    inicializarMatrizACL
+    pool,
+    inicializarMatrizACL,
+    reiniciarCatastro,
+    reiniciarReservasYPuestos
 };
