@@ -235,4 +235,3 @@ router.post('/registro', rateLimiterRegistro, async (req, res) => {
 });
 
 module.exports = router;
-

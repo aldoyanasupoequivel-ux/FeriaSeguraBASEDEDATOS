@@ -60,8 +60,8 @@ async function correrSuite() {
     // ----------------------------------------------------------------------------
     console.log('📌 CRITERIO 1: Acceso de Funcionarios por Código Institucional');
 
-    await test('Dado un Administrador con código ADM-2026-01, Cuando inicia sesión con su clave, Entonces el sistema lo autentica y retorna rol ADMIN_MUNICIPAL', () => {
-        const res = authService.login('ADM-2026-01', 'Muni2026#');
+    await test('Dado un Administrador con código ADM-2026-01, Cuando inicia sesión con su clave, Entonces el sistema lo autentica y retorna rol ADMIN_MUNICIPAL', async () => {
+        const res = await authService.login('ADM-2026-01', 'Muni2026#');
         assert.strictEqual(res.usuario.identificador, 'ADM-2026-01');
         assert.strictEqual(res.usuario.rol, 'ADMIN_MUNICIPAL');
         assert.strictEqual(res.usuario.tipo_identificador, 'CODIGO_INSTITUCIONAL');
@@ -69,8 +69,8 @@ async function correrSuite() {
         assert.ok(res.permisos.includes('FERIAS_CONFIGURAR'), 'Debe tener permiso de configurar ferias');
     });
 
-    await test('Dado un Fiscalizador con código FIS-2026-05, Cuando inicia sesión, Entonces el sistema valida su rol y datos de Serenazgo', () => {
-        const res = authService.login('FIS-2026-05', 'Muni2026#');
+    await test('Dado un Fiscalizador con código FIS-2026-05, Cuando inicia sesión, Entonces el sistema valida su rol y datos de Serenazgo', async () => {
+        const res = await authService.login('FIS-2026-05', 'Muni2026#');
         assert.strictEqual(res.usuario.identificador, 'FIS-2026-05');
         assert.strictEqual(res.usuario.rol, 'FISCALIZADOR');
         assert.ok(res.permisos.includes('QR_ESCANEAR_MOVIL'), 'Debe tener permiso de escanear QR móvil');
@@ -81,8 +81,8 @@ async function correrSuite() {
     // ----------------------------------------------------------------------------
     console.log('\n📌 CRITERIO 2: Acceso de Comerciantes por DNI (8 Dígitos)');
 
-    await test('Dado un Comerciante con DNI 45871234, Cuando inicia sesión, Entonces el sistema reconoce su identidad ciudadana y permisos de postulación', () => {
-        const res = authService.login('45871234', 'Muni2026#');
+    await test('Dado un Comerciante con DNI 45871234, Cuando inicia sesión, Entonces el sistema reconoce su identidad ciudadana y permisos de postulación', async () => {
+        const res = await authService.login('45871234', 'Muni2026#');
         assert.strictEqual(res.usuario.identificador, '45871234');
         assert.strictEqual(res.usuario.rol, 'COMERCIANTE');
         assert.strictEqual(res.usuario.tipo_identificador, 'DNI_CIUDADANO');
@@ -117,33 +117,33 @@ async function correrSuite() {
     // ----------------------------------------------------------------------------
     console.log('\n📌 CRITERIO 4: Casos Borde y Reglas de Seguridad');
 
-    await test('Dado credenciales erróneas, Cuando intenta hacer login, Entonces el sistema rechaza la petición con error claro', () => {
-        assert.throws(() => {
-            authService.login('superadmin', 'PasswordEquivocada123');
+    await test('Dado credenciales erróneas, Cuando intenta hacer login, Entonces el sistema rechaza la petición con error claro', async () => {
+        await assert.rejects(async () => {
+            await authService.login('superadmin', 'PasswordEquivocada123');
         }, /Credenciales incorrectas/);
     });
 
-    await test('Dado un identificador no registrado, Cuando intenta hacer login, Entonces el sistema rechaza y no crea cuentas fantasmas', () => {
-        assert.throws(() => {
-            authService.login('ADM-9999-99', 'Cualquiera#');
+    await test('Dado un identificador no registrado, Cuando intenta hacer login, Entonces el sistema rechaza y no crea cuentas fantasmas', async () => {
+        await assert.rejects(async () => {
+            await authService.login('ADM-9999-99', 'Cualquiera#');
         }, /Credenciales incorrectas/);
     });
 
-    await test('Dado un identificador con longitud excesiva o basura (>15 caracteres), Cuando intenta ingresar, Entonces el backend rechaza por validación de seguridad', () => {
-        assert.throws(() => {
-            authService.login('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'Password123#');
+    await test('Dado un identificador con longitud excesiva o basura (>15 caracteres), Cuando intenta ingresar, Entonces el backend rechaza por validación de seguridad', async () => {
+        await assert.rejects(async () => {
+            await authService.login('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'Password123#');
         }, /Identificador no válido/);
     });
 
-    await test('Dado un DNI con longitud incorrecta (ej: 5 dígitos), Cuando intenta ingresar, Entonces el backend rechaza exigiendo exactamente 8 números', () => {
-        assert.throws(() => {
-            authService.login('12345', 'Password123#');
+    await test('Dado un DNI con longitud incorrecta (ej: 5 dígitos), Cuando intenta ingresar, Entonces el backend rechaza exigiendo exactamente 8 números', async () => {
+        await assert.rejects(async () => {
+            await authService.login('12345', 'Password123#');
         }, /Debe tener exactamente 8 dígitos/);
     });
 
-    await test('Dado un intento de inyección de caracteres especiales o SQL, Cuando se envía, Entonces el backend rechaza por caracteres no permitidos', () => {
-        assert.throws(() => {
-            authService.login("adm' OR 1=1", 'Password123#');
+    await test('Dado un intento de inyección de caracteres especiales o SQL, Cuando se envía, Entonces el backend rechaza por caracteres no permitidos', async () => {
+        await assert.rejects(async () => {
+            await authService.login("adm' OR 1=1", 'Password123#');
         }, /caracteres válidos|caracteres inv/);
     });
 
@@ -158,7 +158,7 @@ async function correrSuite() {
     // ----------------------------------------------------------------------------
     console.log('\n📌 CRITERIO 5: Alta de Funcionarios con Código Institucional Único');
 
-    await test('Dado un nuevo trabajador para Fiscalización, Cuando el Superadmin lo registra, Entonces genera automáticamente su código FIS-2026-XX', () => {
+    await test('Dado un nuevo trabajador para Fiscalización, Cuando el Superadmin lo registra, Entonces genera automáticamente su código FIS-2026-XX', async () => {
         const nuevo = aclService.crearFuncionario({
             nombres: 'Edgar',
             apellidos: 'Bendezú Rojas',
@@ -170,7 +170,7 @@ async function correrSuite() {
         assert.ok(nuevo.codigo_institucional.startsWith('FIS-'), 'El código debe iniciar con FIS-');
         assert.strictEqual(nuevo.rol, 'FISCALIZADOR');
 
-        const loginRes = authService.login(nuevo.codigo_institucional, 'Muni2026#');
+        const loginRes = await authService.login(nuevo.codigo_institucional, 'Muni2026#');
         assert.strictEqual(loginRes.usuario.identificador, nuevo.codigo_institucional);
     });
 

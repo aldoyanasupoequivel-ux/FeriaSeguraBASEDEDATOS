@@ -84,10 +84,10 @@ function requerirPermiso(clavePermiso) {
 app.use('/api/comerciantes', comerciantesRouter);
 
 // 1. Login Unificado (DNI o Código Institucional)
-app.post('/api/auth/login', (req, res) => {
+app.post('/api/auth/login', async (req, res) => {
     try {
         const { identificador, password } = req.body;
-        const resultado = authService.login(identificador, password);
+        const resultado = await authService.login(identificador, password);
         return res.json({
             ok: true,
             mensaje: 'Inicio de sesión exitoso.',
@@ -198,11 +198,15 @@ app.post('/api/reservas', requerirPermiso('PUESTO_POSTULAR'), async (req, res) =
 
         // Si no se envía id_comerciante, asociarlo al usuario autenticado
         if (!id_comerciante && req.usuario) {
-            const com = (db.comerciantes || []).find(c => c.id_usuario === req.usuario.id_usuario);
-            if (com) {
-                id_comerciante = com.id_comerciante;
-            } else if (req.usuario.id_rol === 4) {
-                id_comerciante = 1;
+            if (req.usuario.id_comerciante) {
+                id_comerciante = req.usuario.id_comerciante;
+            } else {
+                const com = (db.comerciantes || []).find(c => c.id_usuario === req.usuario.id_usuario);
+                if (com) {
+                    id_comerciante = com.id_comerciante;
+                } else if (req.usuario.id_rol === 4) {
+                    id_comerciante = 1;
+                }
             }
         }
 
