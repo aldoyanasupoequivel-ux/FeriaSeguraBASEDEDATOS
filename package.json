@@ -4,12 +4,17 @@
   "description": "Sistema FeriaSegura Huamanga (FSH)",
   "scripts": {
     "start": "node server.js",
-    "test": "node pruebas.js"
+    "test": "node pruebas.js && jest --coverage",
+    "test:legacy": "node pruebas.js",
+    "test:jest": "jest --coverage"
   },
   "author": "Equipo 01",
   "license": "ISC",
   "dependencies": {
     "cors": "^2.8.6",
     "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "jest": "^30.5.2"
   }
 }
