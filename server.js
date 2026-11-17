@@ -225,6 +225,44 @@ app.post('/api/reservas', requerirPermiso('PUESTO_POSTULAR'), async (req, res) =
     }
 });
 
+// 8.b Consultar si el comerciante actual tiene una reserva activa
+app.get('/api/reservas/mi-reserva', requerirPermiso('PUESTO_POSTULAR'), async (req, res) => {
+    try {
+        let id_comerciante = 1;
+        if (req.usuario) {
+            if (req.usuario.id_comerciante) {
+                id_comerciante = req.usuario.id_comerciante;
+            } else {
+                const com = (db.comerciantes || []).find(c => c.id_usuario === req.usuario.id_usuario);
+                if (com) id_comerciante = com.id_comerciante;
+            }
+        }
+        const reserva = await reservaService.obtenerMiReserva(id_comerciante);
+        return res.json({ ok: true, data: reserva });
+    } catch (error) {
+        return res.status(500).json({ ok: false, error: error.message });
+    }
+});
+
+// 8.c Cancelar / liberar reserva activa para permitir postular a otro puesto
+app.delete('/api/reservas/mi-reserva', requerirPermiso('PUESTO_POSTULAR'), async (req, res) => {
+    try {
+        let id_comerciante = 1;
+        if (req.usuario) {
+            if (req.usuario.id_comerciante) {
+                id_comerciante = req.usuario.id_comerciante;
+            } else {
+                const com = (db.comerciantes || []).find(c => c.id_usuario === req.usuario.id_usuario);
+                if (com) id_comerciante = com.id_comerciante;
+            }
+        }
+        const resultado = await reservaService.cancelarReserva(id_comerciante);
+        return res.json(resultado);
+    } catch (error) {
+        return res.status(400).json({ ok: false, error: error.message });
+    }
+});
+
 // Endpoint de consulta de puestos para el selector y grilla del comerciante
 app.get('/api/puestos', (req, res) => {
     try {
@@ -253,9 +291,62 @@ app.post('/api/catastro/ferias', requerirPermiso('FERIAS_CONFIGURAR'), (req, res
     }
 });
 
+app.put('/api/catastro/ferias/:id', requerirPermiso('FERIAS_CONFIGURAR'), (req, res) => {
+    try {
+        const feriaActualizada = catastroService.actualizarFeria(req.params.id, req.body);
+        return res.json({
+            ok: true,
+            mensaje: `Feria '${feriaActualizada.nombre}' actualizada exitosamente.`,
+            data: feriaActualizada
+        });
+    } catch (err) {
+        return res.status(400).json({ ok: false, error: err.message });
+    }
+});
+
+app.delete('/api/catastro/ferias/:id', requerirPermiso('FERIAS_CONFIGURAR'), (req, res) => {
+    try {
+        const resultado = catastroService.eliminarFeria(req.params.id);
+        return res.json({
+            ok: true,
+            mensaje: resultado.mensaje
+        });
+    } catch (err) {
+        return res.status(400).json({ ok: false, error: err.message });
+    }
+});
+
+app.post('/api/catastro/ferias/:id/plano', requerirPermiso('FERIAS_CONFIGURAR'), (req, res) => {
+    try {
+        const usuario = req.usuario ? req.usuario.identificador : 'ADMIN_MUNICIPAL';
+        const resultado = catastroService.guardarPlanoFeria(req.params.id, req.body, usuario);
+        return res.json({
+            ok: true,
+            mensaje: resultado.mensaje,
+            data: resultado
+        });
+    } catch (err) {
+        return res.status(400).json({ ok: false, error: err.message });
+    }
+});
+
 app.get('/api/catastro/ferias', (req, res) => {
     try {
-        return res.json({ ok: true, data: catastroService.listarFerias() });
+        const soloPublicadas = req.query.solo_publicadas === 'true' || (req.usuario && req.usuario.id_rol === 4);
+        return res.json({ ok: true, data: catastroService.listarFerias(soloPublicadas) });
+    } catch (err) {
+        return res.status(500).json({ ok: false, error: err.message });
+    }
+});
+
+// 9.b Obtener datos y plano detallado de una feria individual
+app.get('/api/catastro/ferias/:id', (req, res) => {
+    try {
+        const feria = catastroService.obtenerFeria(req.params.id);
+        if (!feria) {
+            return res.status(404).json({ ok: false, error: `Feria con ID ${req.params.id} no encontrada.` });
+        }
+        return res.json({ ok: true, data: feria });
     } catch (err) {
         return res.status(500).json({ ok: false, error: err.message });
     }
@@ -359,6 +450,21 @@ app.put('/api/catastro/puestos/:id/desbloquear', requerirPermiso('PUESTOS_BLOQUE
     }
 });
 
+// 14.b Crear puesto individual en coordenadas específicas
+app.post('/api/catastro/puestos', requerirPermiso('PUESTOS_GENERAR_MASIVO'), (req, res) => {
+    try {
+        const usuario = req.usuario ? req.usuario.identificador : 'ADMIN_MUNICIPAL';
+        const puesto = catastroService.crearPuesto(req.body, usuario);
+        return res.status(201).json({
+            ok: true,
+            mensaje: `Puesto '${puesto.codigo_puesto}' registrado en el catastro.`,
+            data: puesto
+        });
+    } catch (err) {
+        return res.status(400).json({ ok: false, error: err.message });
+    }
+});
+
 // 15. Listado de puestos catastrados
 app.get('/api/catastro/puestos', (req, res) => {
     try {
@@ -366,6 +472,37 @@ app.get('/api/catastro/puestos', (req, res) => {
         return res.json({ ok: true, data: catastroService.listarPuestos(idSector) });
     } catch (err) {
         return res.status(500).json({ ok: false, error: err.message });
+    }
+});
+
+// 16. Actualizar datos de puesto (precio TUPA, descripción, coordenadas)
+app.put('/api/catastro/puestos/:id', requerirPermiso('PUESTOS_GENERAR_MASIVO'), async (req, res) => {
+    try {
+        const idPuesto = req.params.id;
+        const usuario = req.usuario ? req.usuario.identificador : 'ADMIN_MUNICIPAL';
+        const puestoActualizado = await catastroService.actualizarPuesto(idPuesto, req.body, usuario);
+        return res.json({
+            ok: true,
+            mensaje: `Puesto '${puestoActualizado.codigo_puesto}' actualizado con tarifa S/ ${puestoActualizado.precio_tupa}.`,
+            data: puestoActualizado
+        });
+    } catch (err) {
+        return res.status(400).json({ ok: false, error: err.message });
+    }
+});
+
+// 17. Eliminar puesto catastral (si no está reservado/autorizado)
+app.delete('/api/catastro/puestos/:id', requerirPermiso('PUESTOS_GENERAR_MASIVO'), async (req, res) => {
+    try {
+        const idPuesto = req.params.id;
+        const usuario = req.usuario ? req.usuario.identificador : 'ADMIN_MUNICIPAL';
+        const resultado = await catastroService.eliminarPuesto(idPuesto, usuario);
+        return res.json({
+            ok: true,
+            mensaje: resultado.mensaje
+        });
+    } catch (err) {
+        return res.status(400).json({ ok: false, error: err.message });
     }
 });
 

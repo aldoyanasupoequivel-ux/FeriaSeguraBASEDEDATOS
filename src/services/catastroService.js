@@ -10,7 +10,18 @@ const { db } = require('../db');
  * Validar y registrar una nueva feria municipal autorizada por ordenanza.
  */
 function crearFeria(datos) {
-    const { nombre, ordenanza_municipal, fecha_inicio, fecha_fin, activa = true } = datos;
+    const {
+        nombre,
+        ordenanza_municipal,
+        fecha_inicio,
+        fecha_fin,
+        activa = true,
+        descripcion = '',
+        giro_comercial = 'ARTESANIAS',
+        imagen_url = '',
+        ubicacion_calle = 'Vía Pública Municipal',
+        trazado_linea = null
+    } = datos;
 
     if (!nombre || !nombre.trim()) {
         throw new Error('El nombre de la feria es obligatorio.');
@@ -28,12 +39,209 @@ function crearFeria(datos) {
         ordenanza_municipal: ordenanza_municipal.trim().toUpperCase(),
         fecha_inicio,
         fecha_fin,
-        activa: Boolean(activa)
+        descripcion: descripcion.trim(),
+        giro_comercial: String(giro_comercial).trim().toUpperCase(),
+        imagen_url: imagen_url.trim() || 'https://images.unsplash.com/photo-1513151233558-d860c5398176?w=600&auto=format&fit=crop&q=80',
+        ubicacion_calle: ubicacion_calle.trim(),
+        trazado_linea: trazado_linea || null,
+        lineas: datos.lineas || [],
+        activa: Boolean(activa),
+        publicada: Boolean(datos.publicada || false)
     };
 
     if (!db.ferias) db.ferias = [];
     db.ferias.push(nuevaFeria);
+
+    // Crear un sector comercial por defecto para albergar los puestos de esta feria
+    if (!db.sectores) db.sectores = [];
+    const nuevoSectorId = db.sectores.length > 0 ? Math.max(...db.sectores.map(s => s.id_sector)) + 1 : 1;
+    const sectorDefecto = {
+        id_sector: nuevoSectorId,
+        id_feria: nuevaFeria.id_feria,
+        id_via: 1,
+        nombre_sector: `Sector Principal - ${nuevaFeria.nombre}`,
+        giro_comercial: nuevaFeria.giro_comercial,
+        limite_potencia_kw: 15.00
+    };
+    db.sectores.push(sectorDefecto);
+
+    try {
+        const connection = require('../db/connection');
+        connection.query(
+            `INSERT INTO ferias (id_feria, nombre, ordenanza_municipal, fecha_inicio, fecha_fin, activa)
+             VALUES ($1, $2, $3, $4, $5, $6)
+             ON CONFLICT (id_feria) DO NOTHING`,
+            [nuevaFeria.id_feria, nuevaFeria.nombre, nuevaFeria.ordenanza_municipal, nuevaFeria.fecha_inicio, nuevaFeria.fecha_fin, nuevaFeria.activa]
+        ).catch(() => {});
+    } catch (_) {}
+
     return nuevaFeria;
+}
+
+/**
+ * Actualizar datos de una feria existente.
+ */
+function actualizarFeria(idFeria, datos) {
+    const id = parseInt(idFeria, 10);
+    const feria = (db.ferias || []).find(f => f.id_feria === id);
+    if (!feria) {
+        throw new Error(`Feria con ID ${id} no encontrada.`);
+    }
+
+    if (datos.nombre) feria.nombre = datos.nombre.trim();
+    if (datos.ordenanza_municipal) feria.ordenanza_municipal = datos.ordenanza_municipal.trim().toUpperCase();
+    if (datos.fecha_inicio) feria.fecha_inicio = datos.fecha_inicio;
+    if (datos.fecha_fin) feria.fecha_fin = datos.fecha_fin;
+    if (datos.descripcion !== undefined) feria.descripcion = datos.descripcion.trim();
+    if (datos.giro_comercial) feria.giro_comercial = datos.giro_comercial.trim().toUpperCase();
+    if (datos.imagen_url) feria.imagen_url = datos.imagen_url.trim();
+    if (datos.ubicacion_calle) feria.ubicacion_calle = datos.ubicacion_calle.trim();
+    if (datos.trazado_linea !== undefined) feria.trazado_linea = datos.trazado_linea;
+    if (datos.activa !== undefined) feria.activa = Boolean(datos.activa);
+
+    return feria;
+}
+
+/**
+ * Eliminar una feria si no tiene reservas activas.
+ */
+function eliminarFeria(idFeria) {
+    const id = parseInt(idFeria, 10);
+    const idx = (db.ferias || []).findIndex(f => f.id_feria === id);
+    if (idx === -1) {
+        throw new Error(`Feria con ID ${id} no encontrada.`);
+    }
+
+    // Obtener sectores vinculados
+    const sectoresIds = (db.sectores || []).filter(s => s.id_feria === id).map(s => s.id_sector);
+    const puestosVinculados = (db.puestos || []).filter(p => sectoresIds.includes(p.id_sector));
+
+    const tieneReservas = puestosVinculados.some(p => p.estado === 'RESERVADO' || p.estado === 'AUTORIZADO');
+    if (tieneReservas) {
+        throw new Error('No se puede eliminar la feria porque cuenta con puestos reservados o autorizados.');
+    }
+
+    // Eliminar puestos
+    db.puestos = (db.puestos || []).filter(p => !sectoresIds.includes(p.id_sector));
+    // Eliminar sectores
+    db.sectores = (db.sectores || []).filter(s => s.id_feria !== id);
+    // Eliminar feria
+    const feriaEliminada = db.ferias.splice(idx, 1)[0];
+
+    try {
+        const connection = require('../db/connection');
+        connection.query('DELETE FROM ferias WHERE id_feria = $1', [id]).catch(() => {});
+    } catch (_) {}
+
+    return { exito: true, mensaje: `Feria '${feriaEliminada.nombre}' eliminada correctamente.` };
+}
+
+/**
+ * Guardar de forma completa e interactiva el plano de una feria:
+ * Guarda su trazado de calle y reemplaza/sincroniza los puestos 2x2m con snap magnético.
+ */
+function guardarPlanoFeria(idFeria, datos, usuarioResponsable = 'ADMIN_MUNICIPAL') {
+    const id = parseInt(idFeria, 10);
+    const feria = (db.ferias || []).find(f => f.id_feria === id);
+    if (!feria) {
+        throw new Error(`Feria con ID ${id} no encontrada.`);
+    }
+
+    const { trazado_linea, lineas, puestos = [] } = datos;
+
+    if (trazado_linea) {
+        feria.trazado_linea = trazado_linea;
+    }
+    if (lineas) {
+        feria.lineas = lineas;
+    }
+    feria.publicada = true;
+
+    // Obtener o crear sector para esta feria
+    let sector = (db.sectores || []).find(s => s.id_feria === id);
+    if (!sector) {
+        const nuevoSectorId = (db.sectores && db.sectores.length > 0) ? Math.max(...db.sectores.map(s => s.id_sector)) + 1 : 1;
+        sector = {
+            id_sector: nuevoSectorId,
+            id_feria: id,
+            id_via: 1,
+            nombre_sector: `Sector Principal - ${feria.nombre}`,
+            giro_comercial: feria.giro_comercial || 'ARTESANIAS',
+            limite_potencia_kw: 15.00
+        };
+        db.sectores.push(sector);
+    }
+
+    // Reemplazar puestos no reservados/no autorizados
+    const puestosActuales = (db.puestos || []).filter(p => p.id_sector === sector.id_sector);
+    const puestosBloqueadosOcupados = puestosActuales.filter(p => p.estado === 'RESERVADO' || p.estado === 'AUTORIZADO');
+
+    // Preservar los que están ocupados por reservas
+    const nuevosPuestos = [...puestosBloqueadosOcupados];
+    let nextId = (db.puestos && db.puestos.length > 0) ? Math.max(...db.puestos.map(p => p.id_puesto)) + 1 : 1;
+
+    puestos.forEach((p, idx) => {
+        // Si ya existe y está reservado, mantenerlo
+        const existente = puestosBloqueadosOcupados.find(e => e.codigo_puesto === p.codigo_puesto);
+        if (existente) return;
+
+        const tipoEspacio = p.tipo_espacio || 'COMERCIAL';
+        let estadoCalculado = 'DISPONIBLE';
+        let motivo = null;
+
+        if (tipoEspacio === 'INTERSECCION') {
+            estadoCalculado = 'BLOQUEADO';
+            motivo = 'Paso Peatonal / Intersección de Vía Libre';
+        } else if (tipoEspacio === 'DEFENSA_CIVIL') {
+            estadoCalculado = 'BLOQUEADO';
+            motivo = 'Espacio de Seguridad Defensa Civil / CENEPRED';
+        } else if (p.estado === 'BLOQUEADO') {
+            estadoCalculado = 'BLOQUEADO';
+            motivo = p.motivo_bloqueo || 'Inhabilitado por seguridad';
+        }
+
+        const puestoObj = {
+            id_puesto: p.id_puesto || nextId++,
+            id_sector: sector.id_sector,
+            codigo_puesto: p.codigo_puesto || `FSAH-${String(idx + 1).padStart(2, '0')}`,
+            ancho_m: 2.00,
+            largo_m: 2.00,
+            area_m2: 4.00,
+            precio_tupa: parseFloat(p.precio_tupa) || 45.00,
+            descripcion: p.descripcion || 'Puesto ferial estandarizado 2.00 m x 2.00 m',
+            latitud: p.latitud !== undefined ? Number(p.latitud) : null,
+            longitud: p.longitud !== undefined ? Number(p.longitud) : null,
+            tipo_espacio: tipoEspacio,
+            acera: p.acera || 'IZQUIERDA',
+            poligono: p.poligono || null,
+            orden_secuencia: idx + 1,
+            estado: estadoCalculado,
+            motivo_bloqueo: motivo
+        };
+        nuevosPuestos.push(puestoObj);
+    });
+
+    // Actualizar puestos del sector en db
+    db.puestos = (db.puestos || []).filter(p => p.id_sector !== sector.id_sector).concat(nuevosPuestos);
+
+    // Auditoría
+    if (!db.auditoria_seguridad) db.auditoria_seguridad = [];
+    db.auditoria_seguridad.push({
+        id_auditoria: db.auditoria_seguridad.length + 1,
+        usuario_responsable: usuarioResponsable,
+        accion: 'PLANO_FERIA_ACTUALIZADO',
+        detalle: `Plano de la feria '${feria.nombre}' actualizado con ${nuevosPuestos.length} casilleros georreferenciados.`,
+        ip_origen: '127.0.0.1',
+        fecha_hora: new Date()
+    });
+
+    return {
+        exito: true,
+        mensaje: `Plano de la feria '${feria.nombre}' guardado exitosamente con ${nuevosPuestos.length} casilleros.`,
+        feria,
+        total_puestos: nuevosPuestos.length,
+        puestos: nuevosPuestos
+    };
 }
 
 /**
@@ -175,9 +383,29 @@ function generarPuestosMasivos(parametros) {
     if (!db.puestos) db.puestos = [];
     let idBase = db.puestos.length > 0 ? Math.max(...db.puestos.map(p => p.id_puesto)) : 0;
 
+    const baseLat = parseFloat(parametros.latitud_inicio) || -13.162850;
+    const baseLng = parseFloat(parametros.longitud_inicio) || -74.223400;
+    const hasEnd = (parametros.latitud_fin !== undefined && parametros.longitud_fin !== undefined);
+    const endLat = parseFloat(parametros.latitud_fin);
+    const endLng = parseFloat(parametros.longitud_fin);
+    const precioBase = parseFloat(parametros.precio_tupa) || 45.00;
+    const descBase = parametros.descripcion ? String(parametros.descripcion).trim() : 'Puesto ferial estandarizado 2.00 m x 2.00 m';
+
     const puestosCreados = [];
-    for (const codigo of codigosAGenerar) {
+    for (let i = 0; i < codigosAGenerar.length; i++) {
+        const codigo = codigosAGenerar[i];
         idBase++;
+        // Proyección de coordenadas a lo largo del tramo de calle seleccionado
+        let lat, lng;
+        if (hasEnd && codigosAGenerar.length > 1) {
+            const fraction = i / (codigosAGenerar.length - 1);
+            lat = Number((baseLat + fraction * (endLat - baseLat)).toFixed(8));
+            lng = Number((baseLng + fraction * (endLng - baseLng)).toFixed(8));
+        } else {
+            lat = Number((baseLat - (i * 0.000085)).toFixed(8));
+            lng = Number((baseLng - (i * 0.000080)).toFixed(8));
+        }
+
         const nuevoPuesto = {
             id_puesto: idBase,
             id_sector: sectorId,
@@ -185,11 +413,26 @@ function generarPuestosMasivos(parametros) {
             ancho_m: 2.00,
             largo_m: 2.00,
             area_m2: 4.00,
+            precio_tupa: precioBase,
+            descripcion: `${descBase} - Casillero ${codigo}`,
+            latitud: lat,
+            longitud: lng,
             estado: 'DISPONIBLE',
             motivo_bloqueo: null
         };
         db.puestos.push(nuevoPuesto);
         puestosCreados.push(nuevoPuesto);
+
+        // Si PostgreSQL está activo, insertar también en PostgreSQL
+        try {
+            const connection = require('../db/connection');
+            connection.query(
+                `INSERT INTO puestos (id_puesto, id_sector, codigo_puesto, ancho_m, largo_m, area_m2, precio_tupa, descripcion, latitud, longitud, estado)
+                 VALUES ($1, $2, $3, 2.00, 2.00, 4.00, $4, $5, $6, $7, 'DISPONIBLE')
+                 ON CONFLICT (codigo_puesto) DO NOTHING`,
+                [nuevoPuesto.id_puesto, nuevoPuesto.id_sector, nuevoPuesto.codigo_puesto, nuevoPuesto.precio_tupa, nuevoPuesto.descripcion, nuevoPuesto.latitud, nuevoPuesto.longitud]
+            ).catch(() => {});
+        } catch (_) {}
     }
 
     return {
@@ -290,21 +533,219 @@ function listarVias() {
 }
 
 /**
- * Consultar ferias municipales.
+ * Consultar ferias municipales con estadísticas calculadas en tiempo real.
+ * @param {boolean} soloPublicadas - Si es true, solo retorna ferias con estado publicada !== false y activas
  */
-function listarFerias() {
-    return db.ferias || [];
+function listarFerias(soloPublicadas = false) {
+    let ferias = db.ferias || [];
+    if (soloPublicadas) {
+        ferias = ferias.filter(f => f.publicada !== false && f.activa);
+    }
+    return ferias.map(f => {
+        const sectoresFeria = (db.sectores || []).filter(s => s.id_feria === f.id_feria);
+        const sectorIds = sectoresFeria.map(s => s.id_sector);
+        const puestosFeria = (db.puestos || []).filter(p => sectorIds.includes(p.id_sector));
+
+        const disponibles = puestosFeria.filter(p => p.estado === 'DISPONIBLE' && p.tipo_espacio !== 'INTERSECCION' && p.tipo_espacio !== 'DEFENSA_CIVIL').length;
+        const reservados = puestosFeria.filter(p => p.estado === 'RESERVADO').length;
+        const autorizados = puestosFeria.filter(p => p.estado === 'AUTORIZADO').length;
+        const bloqueados = puestosFeria.filter(p => p.estado === 'BLOQUEADO').length;
+
+        return {
+            ...f,
+            total_puestos: puestosFeria.length,
+            puestos_disponibles: disponibles,
+            puestos_reservados: reservados,
+            puestos_autorizados: autorizados,
+            puestos_bloqueados: bloqueados,
+            puestos: puestosFeria
+        };
+    });
+}
+
+/**
+ * Obtener los datos y puestos georreferenciados de una feria por su ID.
+ */
+function obtenerFeria(idFeria) {
+    const id = parseInt(idFeria, 10);
+    const feria = (db.ferias || []).find(f => f.id_feria === id);
+    if (!feria) return null;
+
+    const sectoresFeria = (db.sectores || []).filter(s => s.id_feria === feria.id_feria);
+    const sectorIds = sectoresFeria.map(s => s.id_sector);
+    const puestosFeria = (db.puestos || []).filter(p => sectorIds.includes(p.id_sector));
+
+    const disponibles = puestosFeria.filter(p => p.estado === 'DISPONIBLE' && p.tipo_espacio !== 'INTERSECCION' && p.tipo_espacio !== 'DEFENSA_CIVIL').length;
+    const reservados = puestosFeria.filter(p => p.estado === 'RESERVADO').length;
+    const autorizados = puestosFeria.filter(p => p.estado === 'AUTORIZADO').length;
+    const bloqueados = puestosFeria.filter(p => p.estado === 'BLOQUEADO').length;
+
+    return {
+        ...feria,
+        total_puestos: puestosFeria.length,
+        puestos_disponibles: disponibles,
+        puestos_reservados: reservados,
+        puestos_autorizados: autorizados,
+        puestos_bloqueados: bloqueados,
+        puestos: puestosFeria
+    };
+}
+
+/**
+ * Eliminar un puesto del catastro.
+ * Solo permitido si el puesto no tiene reservas o autorizaciones activas.
+ */
+async function eliminarPuesto(idPuesto, usuarioResponsable = 'ADMIN_MUNICIPAL') {
+    const id = parseInt(idPuesto, 10);
+    const puesto = (db.puestos || []).find(p => p.id_puesto === id);
+
+    if (!puesto) {
+        throw new Error(`El puesto con ID ${idPuesto} no existe.`);
+    }
+
+    if (puesto.estado === 'RESERVADO' || puesto.estado === 'AUTORIZADO') {
+        throw new Error(`No se puede eliminar el puesto ${puesto.codigo_puesto} porque tiene una reserva activa o autorización.`);
+    }
+
+    // Intentar borrar en PostgreSQL
+    try {
+        const connection = require('../db/connection');
+        await connection.query('DELETE FROM puestos WHERE id_puesto = $1', [id]);
+    } catch (_) {}
+
+    const idx = db.puestos.findIndex(p => p.id_puesto === id);
+    if (idx !== -1) {
+        db.puestos.splice(idx, 1);
+    }
+
+    // Auditoría
+    if (!db.auditoria_seguridad) db.auditoria_seguridad = [];
+    db.auditoria_seguridad.push({
+        id_auditoria: db.auditoria_seguridad.length + 1,
+        usuario_responsable: usuarioResponsable,
+        accion: 'PUESTO_ELIMINADO_CATASTRO',
+        detalle: `Puesto ${puesto.codigo_puesto} eliminado del plano catastral municipal.`,
+        ip_origen: '127.0.0.1',
+        fecha_hora: new Date()
+    });
+
+    return { exito: true, mensaje: `Puesto '${puesto.codigo_puesto}' eliminado exitosamente.` };
+}
+
+/**
+ * Actualizar datos de un puesto (precio TUPA, descripción, coordenadas).
+ */
+async function actualizarPuesto(idPuesto, datos, usuarioResponsable = 'ADMIN_MUNICIPAL') {
+    const id = parseInt(idPuesto, 10);
+    const puesto = (db.puestos || []).find(p => p.id_puesto === id);
+
+    if (!puesto) {
+        throw new Error(`El puesto con ID ${idPuesto} no existe.`);
+    }
+
+    const { precio_tupa, descripcion, latitud, longitud } = datos;
+
+    if (precio_tupa !== undefined) {
+        const precioNum = parseFloat(precio_tupa);
+        if (isNaN(precioNum) || precioNum <= 0) {
+            throw new Error('La tasa TUPA debe ser un número positivo.');
+        }
+        puesto.precio_tupa = Number(precioNum.toFixed(2));
+    }
+
+    if (descripcion !== undefined) {
+        puesto.descripcion = String(descripcion).trim();
+    }
+
+    if (latitud !== undefined) puesto.latitud = Number(latitud);
+    if (longitud !== undefined) puesto.longitud = Number(longitud);
+
+    // Intentar actualizar en PostgreSQL
+    try {
+        const connection = require('../db/connection');
+        await connection.query(
+            'UPDATE puestos SET precio_tupa = $1, descripcion = $2, latitud = $3, longitud = $4 WHERE id_puesto = $5',
+            [puesto.precio_tupa || 45.00, puesto.descripcion || '', puesto.latitud || null, puesto.longitud || null, id]
+        );
+    } catch (_) {}
+
+    // Auditoría
+    if (!db.auditoria_seguridad) db.auditoria_seguridad = [];
+    db.auditoria_seguridad.push({
+        id_auditoria: db.auditoria_seguridad.length + 1,
+        usuario_responsable: usuarioResponsable,
+        accion: 'PUESTO_ACTUALIZADO_CATASTRO',
+        detalle: `Puesto ${puesto.codigo_puesto} actualizado: Tarifa S/ ${puesto.precio_tupa}, Descripción: ${puesto.descripcion}`,
+        ip_origen: '127.0.0.1',
+        fecha_hora: new Date()
+    });
+
+    return puesto;
+}
+
+/**
+ * Registrar un puesto individual de 2.00 m x 2.00 m en una coordenada específica.
+ */
+function crearPuesto(datos, usuarioResponsable = 'ADMIN_MUNICIPAL') {
+    const { id_sector = 1, codigo_puesto, precio_tupa = 45.00, descripcion = 'Puesto reglamentario 2.00 m x 2.00 m', latitud, longitud } = datos;
+
+    if (!codigo_puesto || !codigo_puesto.trim()) {
+        throw new Error('El código de puesto es obligatorio.');
+    }
+    const codigo = String(codigo_puesto).trim().toUpperCase();
+    if ((db.puestos || []).some(p => p.codigo_puesto === codigo)) {
+        throw new Error(`El código de puesto ya se encuentra registrado: '${codigo}'.`);
+    }
+
+    if (!db.puestos) db.puestos = [];
+    const nuevoId = db.puestos.length > 0 ? Math.max(...db.puestos.map(p => p.id_puesto)) + 1 : 1;
+
+    const nuevoPuesto = {
+        id_puesto: nuevoId,
+        id_sector: parseInt(id_sector, 10) || 1,
+        codigo_puesto: codigo,
+        ancho_m: 2.00,
+        largo_m: 2.00,
+        area_m2: 4.00,
+        precio_tupa: parseFloat(precio_tupa) || 45.00,
+        descripcion: String(descripcion).trim(),
+        latitud: latitud ? Number(latitud) : null,
+        longitud: longitud ? Number(longitud) : null,
+        estado: 'DISPONIBLE',
+        motivo_bloqueo: null
+    };
+
+    db.puestos.push(nuevoPuesto);
+
+    try {
+        const connection = require('../db/connection');
+        connection.query(
+            `INSERT INTO puestos (id_puesto, id_sector, codigo_puesto, ancho_m, largo_m, area_m2, precio_tupa, descripcion, latitud, longitud, estado)
+             VALUES ($1, $2, $3, 2.00, 2.00, 4.00, $4, $5, $6, $7, 'DISPONIBLE')
+             ON CONFLICT (codigo_puesto) DO NOTHING`,
+            [nuevoPuesto.id_puesto, nuevoPuesto.id_sector, nuevoPuesto.codigo_puesto, nuevoPuesto.precio_tupa, nuevoPuesto.descripcion, nuevoPuesto.latitud, nuevoPuesto.longitud]
+        ).catch(() => {});
+    } catch (_) {}
+
+    return nuevoPuesto;
 }
 
 module.exports = {
     crearFeria,
+    actualizarFeria,
+    eliminarFeria,
+    guardarPlanoFeria,
     crearVia,
     crearSector,
+    crearPuesto,
     generarPuestosMasivos,
     bloquearPuesto,
     desbloquearPuesto,
+    eliminarPuesto,
+    actualizarPuesto,
     listarPuestos,
     listarSectores,
     listarVias,
-    listarFerias
+    listarFerias,
+    obtenerFeria
 };

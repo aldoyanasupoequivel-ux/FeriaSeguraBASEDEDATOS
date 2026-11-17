@@ -127,16 +127,7 @@ const db = {
 
     // MÓDULO 2: CATASTRO DE VÍAS, FERIAS, SECTORES Y PUESTOS (HISTORIA FSAH-5 - Edson Huaman)
     // Alineado con 02_catastro_puestos.sql y Diccionario de Datos Oficial (3FN)
-    ferias: [
-        {
-            id_feria: 1,
-            nombre: 'Feria Huamanga Segura - Navidad 2026',
-            ordenanza_municipal: 'OM-045-2026-MPH',
-            fecha_inicio: '2026-12-15',
-            fecha_fin: '2026-12-31',
-            activa: true
-        }
-    ],
+    ferias: [],
 
     vias: [
         {
@@ -155,41 +146,10 @@ const db = {
         }
     ],
 
-    sectores: [
-        {
-            id_sector: 1,
-            id_feria: 1,
-            id_via: 1,
-            nombre_sector: 'Sector Artesanías Cuadra 2',
-            giro_comercial: 'ARTESANIAS',
-            limite_potencia_kw: 15.00 // Tope 15 kW por Defensa Civil
-        },
-        {
-            id_sector: 2,
-            id_feria: 1,
-            id_via: 1,
-            nombre_sector: 'Sector Gastronomía Tradicional',
-            giro_comercial: 'GASTRONOMIA',
-            limite_potencia_kw: 15.00
-        },
-        {
-            id_sector: 3,
-            id_feria: 1,
-            id_via: 2,
-            nombre_sector: 'Sector Textiles y Telares',
-            giro_comercial: 'TEXTILES',
-            limite_potencia_kw: 15.00
-        }
-    ],
+    sectores: [],
 
     // Puestos estandarizados de 2.00 m x 2.00 m (4.00 m²)
-    puestos: [
-        { id_puesto: 1, id_sector: 1, codigo_puesto: 'MC-ART-01', ancho_m: 2.00, largo_m: 2.00, area_m2: 4.00, estado: 'DISPONIBLE', motivo_bloqueo: null },
-        { id_puesto: 2, id_sector: 1, codigo_puesto: 'MC-ART-02', ancho_m: 2.00, largo_m: 2.00, area_m2: 4.00, estado: 'DISPONIBLE', motivo_bloqueo: null },
-        { id_puesto: 3, id_sector: 1, codigo_puesto: 'MC-ART-03', ancho_m: 2.00, largo_m: 2.00, area_m2: 4.00, estado: 'DISPONIBLE', motivo_bloqueo: null },
-        { id_puesto: 4, id_sector: 1, codigo_puesto: 'MC-ART-04', ancho_m: 2.00, largo_m: 2.00, area_m2: 4.00, estado: 'DISPONIBLE', motivo_bloqueo: null },
-        { id_puesto: 5, id_sector: 1, codigo_puesto: 'MC-ART-05', ancho_m: 2.00, largo_m: 2.00, area_m2: 4.00, estado: 'BLOQUEADO', motivo_bloqueo: 'Hidrante de bomberos CENEPRED' }
-    ],
+    puestos: [],
 
     // MÓDULO 3: EMPADRONAMIENTO DE COMERCIANTES (FSAH-6)
     comerciantes: [
@@ -284,8 +244,8 @@ const pool = {
                     const idPuesto = parseInt(params[1], 10);
 
                     // Regla Anti-Acaparamiento: WHERE estado_reserva IN ('PENDIENTE_PAGO', 'PAGO_EN_REVISION', 'AUTORIZADA')
-                    const reservaActiva = db.reservas.find(r => 
-                        r.id_comerciante === idComerciante && 
+                    const reservaActiva = db.reservas.find(r =>
+                        r.id_comerciante === idComerciante &&
                         ['PENDIENTE_PAGO', 'PAGO_EN_REVISION', 'AUTORIZADA'].includes(r.estado_reserva)
                     );
 
@@ -318,6 +278,35 @@ const pool = {
                     return { rows: [] };
                 }
 
+                if (sql.includes('UPDATE puestos') && sql.includes('DISPONIBLE')) {
+                    const idPuesto = parseInt(params[0], 10);
+                    const puesto = db.puestos.find(p => p.id_puesto === idPuesto);
+                    if (puesto) {
+                        puesto.estado = 'DISPONIBLE';
+                    }
+                    return { rows: [] };
+                }
+
+                // 4. Consultar reserva activa de comerciante
+                if (sql.includes('reservas') && sql.includes('id_comerciante') && sql.includes('SELECT')) {
+                    const idComerciante = parseInt(params[0], 10);
+                    const reservaActiva = db.reservas.find(r =>
+                        r.id_comerciante === idComerciante &&
+                        ['PENDIENTE_PAGO', 'PAGO_EN_REVISION', 'AUTORIZADA'].includes(r.estado_reserva)
+                    );
+                    return { rows: reservaActiva ? [{ ...reservaActiva }] : [] };
+                }
+
+                // 5. Cancelar reserva existente
+                if (sql.includes('UPDATE reservas') && sql.includes('CANCELADA')) {
+                    const idReserva = parseInt(params[0], 10);
+                    const res = db.reservas.find(r => r.id_reserva === idReserva);
+                    if (res) {
+                        res.estado_reserva = 'CANCELADA';
+                    }
+                    return { rows: [] };
+                }
+
                 return { rows: [] };
             },
 
@@ -337,7 +326,41 @@ function reiniciarCatastro() {
             ordenanza_municipal: 'OM-045-2026-MPH',
             fecha_inicio: '2026-12-15',
             fecha_fin: '2026-12-31',
-            activa: true
+            descripcion: 'Feria tradicional navideña de artesanías, nacimientos y textiles en aceras de Av. Mariscal Cáceres.',
+            giro_comercial: 'ARTESANIAS',
+            imagen_url: 'https://images.unsplash.com/photo-1513151233558-d860c5398176?w=600&auto=format&fit=crop&q=80',
+            ubicacion_calle: 'Av. Mariscal Cáceres (Cuadra 2)',
+            trazado_linea: [[-13.162700, -74.223250], [-13.163450, -74.223850]],
+            activa: true,
+            publicada: true
+        },
+        {
+            id_feria: 2,
+            nombre: 'Feria Gastronómica Tradicional Huamanga',
+            ordenanza_municipal: 'OM-018-2026-MPH',
+            fecha_inicio: '2026-11-20',
+            fecha_fin: '2026-11-30',
+            descripcion: 'Feria de platos típicos, puca picante, qapchi y dulces tradicionales ayacuchanos en Jr. 28 de Julio.',
+            giro_comercial: 'GASTRONOMIA',
+            imagen_url: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=600&auto=format&fit=crop&q=80',
+            ubicacion_calle: 'Jr. 28 de Julio (Cuadra 3)',
+            trazado_linea: [[-13.160800, -74.225900], [-13.161400, -74.225400]],
+            activa: true,
+            publicada: true
+        },
+        {
+            id_feria: 3,
+            nombre: 'Feria de Arte y Escultura en Piedra de Huamanga',
+            ordenanza_municipal: 'OM-022-2026-MPH',
+            fecha_inicio: '2026-12-01',
+            fecha_fin: '2026-12-14',
+            descripcion: 'Exposición y venta exclusiva de maestros artesanos, retablistas y talladores de piedra en Jr. Bellido.',
+            giro_comercial: 'ARTESANIAS',
+            imagen_url: 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?w=600&auto=format&fit=crop&q=80',
+            ubicacion_calle: 'Jr. Bellido (Cuadra 1)',
+            trazado_linea: [[-13.164100, -74.222700], [-13.164700, -74.222200]],
+            activa: true,
+            publicada: true
         }
     ];
 
@@ -386,11 +409,11 @@ function reiniciarCatastro() {
     ];
 
     db.puestos = [
-        { id_puesto: 1, id_sector: 1, codigo_puesto: 'MC-ART-01', ancho_m: 2.00, largo_m: 2.00, area_m2: 4.00, estado: 'DISPONIBLE', motivo_bloqueo: null },
-        { id_puesto: 2, id_sector: 1, codigo_puesto: 'MC-ART-02', ancho_m: 2.00, largo_m: 2.00, area_m2: 4.00, estado: 'DISPONIBLE', motivo_bloqueo: null },
-        { id_puesto: 3, id_sector: 1, codigo_puesto: 'MC-ART-03', ancho_m: 2.00, largo_m: 2.00, area_m2: 4.00, estado: 'DISPONIBLE', motivo_bloqueo: null },
-        { id_puesto: 4, id_sector: 1, codigo_puesto: 'MC-ART-04', ancho_m: 2.00, largo_m: 2.00, area_m2: 4.00, estado: 'DISPONIBLE', motivo_bloqueo: null },
-        { id_puesto: 5, id_sector: 1, codigo_puesto: 'MC-ART-05', ancho_m: 2.00, largo_m: 2.00, area_m2: 4.00, estado: 'BLOQUEADO', motivo_bloqueo: 'Hidrante de bomberos CENEPRED' }
+        { id_puesto: 1, id_sector: 1, codigo_puesto: 'MC-ART-01', ancho_m: 2.00, largo_m: 2.00, area_m2: 4.00, precio_tupa: 45.00, descripcion: 'Puesto preferencial acceso norte - Cuadra 2', latitud: -13.162850, longitud: -74.223400, estado: 'DISPONIBLE', motivo_bloqueo: null },
+        { id_puesto: 2, id_sector: 1, codigo_puesto: 'MC-ART-02', ancho_m: 2.00, largo_m: 2.00, area_m2: 4.00, precio_tupa: 45.00, descripcion: 'Puesto artesanal estándar - Acera este', latitud: -13.162950, longitud: -74.223480, estado: 'DISPONIBLE', motivo_bloqueo: null },
+        { id_puesto: 3, id_sector: 1, codigo_puesto: 'MC-ART-03', ancho_m: 2.00, largo_m: 2.00, area_m2: 4.00, precio_tupa: 50.00, descripcion: 'Puesto céntrico con punto de energía', latitud: -13.163050, longitud: -74.223560, estado: 'DISPONIBLE', motivo_bloqueo: null },
+        { id_puesto: 4, id_sector: 1, codigo_puesto: 'MC-ART-04', ancho_m: 2.00, largo_m: 2.00, area_m2: 4.00, precio_tupa: 45.00, descripcion: 'Puesto artesanal estándar - Acera este', latitud: -13.163150, longitud: -74.223640, estado: 'DISPONIBLE', motivo_bloqueo: null },
+        { id_puesto: 5, id_sector: 1, codigo_puesto: 'MC-ART-05', ancho_m: 2.00, largo_m: 2.00, area_m2: 4.00, precio_tupa: 45.00, descripcion: 'Casillero inhabilitado por hidrante de bomberos', latitud: -13.163250, longitud: -74.223720, estado: 'BLOQUEADO', motivo_bloqueo: 'Hidrante de bomberos CENEPRED' }
     ];
 
     db.reservas = [];

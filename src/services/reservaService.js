@@ -89,6 +89,80 @@ const reservarPuesto = async (id_puesto, id_comerciante) => {
     }
 };
 
+/**
+ * Consulta la reserva activa de un comerciante
+ * @param {number|string} id_comerciante 
+ */
+const obtenerMiReserva = async (id_comerciante) => {
+    const idComercianteNum = parseInt(id_comerciante, 10);
+    if (isNaN(idComercianteNum)) return null;
+
+    const client = await pool.connect();
+    try {
+        const res = await client.query(
+            "SELECT * FROM reservas WHERE id_comerciante = $1",
+            [idComercianteNum]
+        );
+        return res.rows.length > 0 ? res.rows[0] : null;
+    } finally {
+        client.release();
+    }
+};
+
+/**
+ * Libera/cancela una reserva activa de un comerciante y devuelve el puesto a DISPONIBLE
+ * @param {number|string} id_comerciante 
+ */
+const cancelarReserva = async (id_comerciante) => {
+    const idComercianteNum = parseInt(id_comerciante, 10);
+    if (isNaN(idComercianteNum)) {
+        throw new Error('Identificador de comerciante inválido.');
+    }
+
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+        const resRes = await client.query(
+            "SELECT * FROM reservas WHERE id_comerciante = $1",
+            [idComercianteNum]
+        );
+
+        if (resRes.rows.length === 0) {
+            await client.query('ROLLBACK');
+            return { exito: false, mensaje: 'No cuenta con ninguna reserva activa para cancelar.' };
+        }
+
+        const reserva = resRes.rows[0];
+
+        // 1. Cancelar reserva
+        await client.query(
+            "UPDATE reservas SET estado_reserva = 'CANCELADA' WHERE id_reserva = $1",
+            [reserva.id_reserva]
+        );
+
+        // 2. Liberar puesto a DISPONIBLE
+        await client.query(
+            "UPDATE puestos SET estado = 'DISPONIBLE' WHERE id_puesto = $1",
+            [reserva.id_puesto]
+        );
+
+        await client.query('COMMIT');
+
+        return {
+            exito: true,
+            mensaje: 'Reserva cancelada correctamente. El puesto ha sido liberado.',
+            id_puesto_liberado: reserva.id_puesto
+        };
+    } catch (err) {
+        await client.query('ROLLBACK');
+        throw err;
+    } finally {
+        client.release();
+    }
+};
+
 module.exports = {
-    reservarPuesto
+    reservarPuesto,
+    obtenerMiReserva,
+    cancelarReserva
 };

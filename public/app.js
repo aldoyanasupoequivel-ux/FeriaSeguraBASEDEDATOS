@@ -842,483 +842,1786 @@ function renderizarVistaOperativa(usuario, permisos) {
 }
 
 // ============================================================================
-// HISTORIA FSAH-5: CATASTRO DE VÍAS, SECTORES Y PUESTOS (Edson Huaman)
+// HISTORIA FSAH-5 Y FSAH-7: GESTIÓN DE FERIAS, TRAZADO VIAL Y CATÁLOGO
+// Responsables: Edson Huaman (Catastro) & Erik Ayala (Reservas Concurrencia)
 // ============================================================================
-let puestosCatastroCache = [];
 
-async function inicializarModuloCatastro() {
-    if (!boxCatastroAdmin) return;
-    boxCatastroAdmin.classList.remove('hidden');
+let feriasCache = [];
+let feriaEnEdicion = null;
+let feriaSeleccionadaComerciante = null;
+let puestosFeriaActual = [];
 
-    // Botones de formularios
-    if (btnMostrarFormPuestosMasivos) {
-        btnMostrarFormPuestosMasivos.onclick = () => {
-            boxFormPuestosMasivos.classList.toggle('hidden');
-            boxFormSector.classList.add('hidden');
-            boxBloqueoSeguridad.classList.add('hidden');
-        };
+// Mapas Leaflet y capas
+let adminMap = null;
+let adminMarkersLayer = null;
+let adminPolylineLayer = null;
+let comercianteMap = null;
+let comercianteMarkersLayer = null;
+let comerciantePolylineLayer = null;
+
+// Estados del Editor de Plano (Admin) con Soporte de Múltiples Líneas y Ajuste tipo Word
+let modoEditorActual = 'TRAZAR_CALLE'; // 'TRAZAR_CALLE' | 'EDITAR_LINEA' | 'ESTAMPAR_PUESTO'
+let lineasFeria = []; // Array de { id_linea, nombre, pA, pB, cantidadPuestos, longitudMetros }
+let idLineaSeleccionada = null;
+let trazadoTemporal = []; // Puntos temporales A y B durante trazado
+let puestosAdminEditando = []; // Array de puestos en memoria
+let puestoEditandoAdmin = null;
+let adminElasticLine = null;
+let ghostPolygonStamp = null;
+let lineaEnCreacionTemporal = null;
+
+// Referencias del DOM - Admin Tablero y Editor
+const adminViewTablero = document.getElementById('admin-view-tablero');
+const adminViewEditor = document.getElementById('admin-view-editor');
+const adminFeriasGrid = document.getElementById('admin-ferias-grid');
+const btnCrearFeriaGrande = document.getElementById('btn-crear-feria-grande');
+const btnVolverTableroAdmin = document.getElementById('btn-volver-tablero-admin');
+const btnGuardarPlanoFeria = document.getElementById('btn-guardar-plano-feria');
+const editorFeriaOrdenanza = document.getElementById('editor-feria-ordenanza');
+const editorFeriaNombre = document.getElementById('editor-feria-nombre');
+
+// Modos y Herramientas Nuevas del Editor Multi-Línea
+const btnTrazarNuevaLinea = document.getElementById('btn-trazar-nueva-linea');
+const btnModoEstamparPuesto = document.getElementById('btn-modo-estampar-puesto');
+const toolbarSelectorLineas = document.getElementById('toolbar-selector-lineas');
+const selectLineaActiva = document.getElementById('select-linea-activa');
+const toolbarControlesCantidad = document.getElementById('toolbar-controles-cantidad');
+const btnDecrementarPuestos = document.getElementById('btn-decrementar-puestos');
+const inputCantidadPuestosLinea = document.getElementById('input-cantidad-puestos-linea');
+const btnIncrementarPuestos = document.getElementById('btn-incrementar-puestos');
+const btnEliminarLineaActiva = document.getElementById('btn-eliminar-linea-activa');
+const toolbarEstamparAviso = document.getElementById('toolbar-estampar-aviso');
+const btnCancelarEstampar = document.getElementById('btn-cancelar-estampar');
+const infoTrazadoMetros = document.getElementById('info-trazado-metros');
+const editorBannerInstruccion = document.getElementById('editor-banner-instruccion');
+const editorTextoInstruccion = document.getElementById('editor-texto-instruccion');
+
+// Modal Popup para preguntar cantidad de puestos al terminar trazado
+const modalPreguntarPuestos = document.getElementById('modal-preguntar-puestos');
+const formPreguntarPuestos = document.getElementById('form-preguntar-puestos');
+const btnCerrarModalPreguntar = document.getElementById('btn-cerrar-modal-preguntar');
+const btnCancelarPopupPuestos = document.getElementById('btn-cancelar-popup-puestos');
+const preguntarMetrosTexto = document.getElementById('preguntar-metros-texto');
+const numPuestosAGenerar = document.getElementById('num-puestos-a-generar');
+const btnPopupDec = document.getElementById('btn-popup-dec');
+const btnPopupInc = document.getElementById('btn-popup-inc');
+
+// Referencias del DOM - Comerciante Catálogo y Plano
+const comercianteViewCatalogo = document.getElementById('comerciante-view-catalogo');
+const comercianteViewPlano = document.getElementById('comerciante-view-plano');
+const comercianteCatalogoGrid = document.getElementById('comerciante-catalogo-grid');
+const btnVolverCatalogoComerciante = document.getElementById('btn-volver-catalogo-comerciante');
+const comerciantePlanoOrdenanza = document.getElementById('comerciante-plano-ordenanza');
+const comerciantePlanoNombre = document.getElementById('comerciante-plano-nombre');
+const comerciantePlanoGiro = document.getElementById('comerciante-plano-giro');
+
+// Modal Wizard Feria
+const modalWizardFeria = document.getElementById('modal-wizard-feria');
+const formCrearFeriaModal = document.getElementById('form-crear-feria-modal');
+const btnCerrarWizard = document.getElementById('btn-cerrar-wizard');
+const btnCancelarWizard1 = document.getElementById('btn-cancelar-wizard-1');
+const wizFeriaNombre = document.getElementById('wiz-feria-nombre');
+const wizFeriaOrdenanza = document.getElementById('wiz-feria-ordenanza');
+const wizFechaInicio = document.getElementById('wiz-fecha-inicio');
+const wizFechaFin = document.getElementById('wiz-fecha-fin');
+const wizFeriaGiro = document.getElementById('wiz-feria-giro');
+const wizFeriaUbicacion = document.getElementById('wiz-feria-ubicacion');
+const wizFeriaDesc = document.getElementById('wiz-feria-desc');
+const wizImagenCustom = document.getElementById('wiz-imagen-custom');
+
+// Modal Ficha Casillero (Admin)
+const modalFichaAdmin = document.getElementById('modal-ficha-admin');
+const btnCerrarFichaAdmin = document.getElementById('btn-cerrar-ficha-admin');
+const fichaAdminCodigo = document.getElementById('ficha-admin-codigo');
+const fichaAdminEstado = document.getElementById('ficha-admin-estado');
+const fichaAdminTipoEspacio = document.getElementById('ficha-admin-tipo-espacio');
+const fichaBoxComercial = document.getElementById('ficha-box-comercial');
+const fichaAdminInputCodigo = document.getElementById('ficha-admin-input-codigo');
+const fichaAdminInputPrecio = document.getElementById('ficha-admin-input-precio');
+const fichaAdminInputDesc = document.getElementById('ficha-admin-input-desc');
+const btnFichaAdminGuardar = document.getElementById('btn-ficha-admin-guardar');
+const btnFichaAdminEliminar = document.getElementById('btn-ficha-admin-eliminar');
+
+// Modal Reserva Comerciante
+const modalReservaComerciante = document.getElementById('modal-reserva-comerciante');
+const btnCerrarReservaModal = document.getElementById('btn-cerrar-reserva-modal');
+const btnCancelarModalReserva = document.getElementById('btn-cancelar-modal-reserva');
+const btnConfirmarModalReserva = document.getElementById('btn-confirmar-modal-reserva');
+const reservaModalCodigo = document.getElementById('reserva-modal-codigo');
+const reservaModalDesc = document.getElementById('reserva-modal-desc');
+const reservaModalGiro = document.getElementById('reserva-modal-giro');
+const reservaModalPrecio = document.getElementById('reserva-modal-precio');
+let puestoSeleccionadoParaReserva = null;
+
+/**
+ * Inicializar un mapa Leaflet con soporte de Google Maps Calles, Satélite y OpenStreetMap.
+ */
+function crearMapaLeaflet(containerId) {
+    if (!window.L) {
+        console.warn('Leaflet no está cargado en el navegador.');
+        return null;
     }
 
-    if (btnCancelarGeneracion) {
-        btnCancelarGeneracion.onclick = () => boxFormPuestosMasivos.classList.add('hidden');
-    }
+    const container = document.getElementById(containerId);
+    if (!container) return null;
 
-    if (btnMostrarFormSector) {
-        btnMostrarFormSector.onclick = () => {
-            boxFormSector.classList.toggle('hidden');
-            boxFormPuestosMasivos.classList.add('hidden');
-            boxBloqueoSeguridad.classList.add('hidden');
-        };
-    }
+    const centroHuamanga = [-13.1631, -74.2236];
 
-    if (btnCancelarSector) {
-        btnCancelarSector.onclick = () => boxFormSector.classList.add('hidden');
-    }
-
-    if (btnCancelarBloqueo) {
-        btnCancelarBloqueo.onclick = () => boxBloqueoSeguridad.classList.add('hidden');
-    }
-
-    if (btnRecargarCatastro) {
-        btnRecargarCatastro.onclick = () => cargarCatastroCompleto();
-    }
-
-    if (filtroCatastroSector) {
-        filtroCatastroSector.onchange = () => renderizarPlanoCatastro();
-    }
-
-    // Envío del formulario de Generación Masiva (Criterio 1 y 2)
-    if (formGenerarPuestosMasivos) {
-        formGenerarPuestosMasivos.onsubmit = async (e) => {
-            e.preventDefault();
-            try {
-                const id_sector = genSector.value;
-                const prefijo = genPrefijo.value.trim();
-                const cantidad = parseInt(genCantidad.value, 10);
-
-                const res = await fetch('/api/catastro/puestos/generar-masivo', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${sesionActiva.token}`
-                    },
-                    body: JSON.stringify({ id_sector, prefijo, cantidad, ancho_m: 2.00, largo_m: 2.00 })
-                });
-
-                const json = await res.json();
-                if (!res.ok || !json.ok) {
-                    throw new Error(json.error || 'Error al generar puestos.');
-                }
-
-                mostrarNotificacion(`✅ ${json.mensaje}`);
-                boxFormPuestosMasivos.classList.add('hidden');
-                formGenerarPuestosMasivos.reset();
-                genCantidad.value = 40;
-                genPrefijo.value = 'MC-ART';
-                await cargarCatastroCompleto();
-            } catch (err) {
-                mostrarNotificacion(err.message, true);
-            }
-        };
-    }
-
-    // Envío del formulario de Delimitación de Sector
-    if (formCrearSector) {
-        formCrearSector.onsubmit = async (e) => {
-            e.preventDefault();
-            try {
-                const nombre_sector = secNombre.value.trim();
-                const id_via = secVia.value;
-                const giro_comercial = secGiro.value;
-                const limite_potencia_kw = parseFloat(secPotencia.value);
-
-                const res = await fetch('/api/catastro/sectores', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${sesionActiva.token}`
-                    },
-                    body: JSON.stringify({
-                        id_feria: 1,
-                        id_via,
-                        nombre_sector,
-                        giro_comercial,
-                        limite_potencia_kw
-                    })
-                });
-
-                const json = await res.json();
-                if (!res.ok || !json.ok) {
-                    throw new Error(json.error || 'Error al crear sector.');
-                }
-
-                mostrarNotificacion(`✅ ${json.mensaje}`);
-                boxFormSector.classList.add('hidden');
-                formCrearSector.reset();
-                secPotencia.value = '15.00';
-                await cargarSectoresYVias();
-            } catch (err) {
-                mostrarNotificacion(err.message, true);
-            }
-        };
-    }
-
-    // Envío del formulario de Bloqueo por Seguridad (Criterio 3)
-    if (formBloquearPuesto) {
-        formBloquearPuesto.onsubmit = async (e) => {
-            e.preventDefault();
-            const idPuesto = bloqueoPuestoId.value;
-            const motivo = bloqueoMotivo.value.trim();
-
-            try {
-                const res = await fetch(`/api/catastro/puestos/${idPuesto}/bloquear`, {
-                    method: 'PUT',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${sesionActiva.token}`
-                    },
-                    body: JSON.stringify({ motivo })
-                });
-
-                const json = await res.json();
-                if (!res.ok || !json.ok) {
-                    throw new Error(json.error || 'Error al bloquear puesto.');
-                }
-
-                mostrarNotificacion(`⛔ ${json.mensaje}`);
-                boxBloqueoSeguridad.classList.add('hidden');
-                formBloquearPuesto.reset();
-                await cargarCatastroCompleto();
-            } catch (err) {
-                mostrarNotificacion(err.message, true);
-            }
-        };
-    }
-
-    await cargarSectoresYVias();
-    await cargarCatastroCompleto();
-}
-
-async function cargarSectoresYVias() {
-    try {
-        const [resSec, resVias] = await Promise.all([
-            fetch('/api/catastro/sectores'),
-            fetch('/api/catastro/vias')
-        ]);
-
-        const jsonSec = await resSec.json();
-        const jsonVias = await resVias.json();
-
-        // 1. Llenar combo de sectores para generación
-        if (genSector && jsonSec.ok && jsonSec.data) {
-            genSector.innerHTML = '';
-            jsonSec.data.forEach(s => {
-                const opt = document.createElement('option');
-                opt.value = s.id_sector;
-                opt.innerText = `${s.nombre_sector} (${s.giro_comercial}) - Tope: ${s.limite_potencia_kw} kW`;
-                genSector.appendChild(opt);
-            });
-        }
-
-        // 2. Llenar filtro de sectores del plano
-        if (filtroCatastroSector && jsonSec.ok && jsonSec.data) {
-            filtroCatastroSector.innerHTML = '<option value="TODOS">Todos los Sectores</option>';
-            jsonSec.data.forEach(s => {
-                const opt = document.createElement('option');
-                opt.value = s.id_sector;
-                opt.innerText = s.nombre_sector;
-                filtroCatastroSector.appendChild(opt);
-            });
-        }
-
-        // 3. Llenar combo de vías
-        if (secVia && jsonVias.ok && jsonVias.data) {
-            secVia.innerHTML = '';
-            jsonVias.data.forEach(v => {
-                const opt = document.createElement('option');
-                opt.value = v.id_via;
-                opt.innerText = `${v.nombre_via} (${v.tipo_via}) - Evacuación: ${v.ancho_evacuacion_libre_m} m`;
-                secVia.appendChild(opt);
-            });
-        }
-    } catch (err) {
-        console.error('Error cargando sectores y vías:', err);
-    }
-}
-
-async function cargarCatastroCompleto() {
-    try {
-        const res = await fetch('/api/catastro/puestos');
-        const json = await res.json();
-        if (!json.ok || !json.data) return;
-
-        puestosCatastroCache = json.data;
-        actualizarMetricasCatastro(puestosCatastroCache);
-        renderizarPlanoCatastro();
-    } catch (err) {
-        console.error('Error cargando catastro:', err);
-    }
-}
-
-function actualizarMetricasCatastro(puestos) {
-    const total = puestos.length;
-    const disponibles = puestos.filter(p => p.estado === 'DISPONIBLE').length;
-    const reservados = puestos.filter(p => p.estado === 'RESERVADO').length;
-    const autorizados = puestos.filter(p => p.estado === 'AUTORIZADO').length;
-    const bloqueados = puestos.filter(p => p.estado === 'BLOQUEADO').length;
-
-    if (metricaTotalPuestos) metricaTotalPuestos.innerText = total;
-    if (metricaDisponibles) metricaDisponibles.innerText = disponibles;
-    if (metricaReservados) metricaReservados.innerText = reservados;
-    if (metricaAutorizados) metricaAutorizados.innerText = autorizados;
-    if (metricaBloqueados) metricaBloqueados.innerText = bloqueados;
-}
-
-function renderizarPlanoCatastro() {
-    if (!contenedorGrillaCatastroAdmin) return;
-    contenedorGrillaCatastroAdmin.innerHTML = '';
-
-    const sectorSeleccionado = filtroCatastroSector ? filtroCatastroSector.value : 'TODOS';
-    let filtrados = puestosCatastroCache;
-
-    if (sectorSeleccionado !== 'TODOS') {
-        filtrados = filtrados.filter(p => p.id_sector === parseInt(sectorSeleccionado, 10));
-    }
-
-    if (filtrados.length === 0) {
-        contenedorGrillaCatastroAdmin.innerHTML = '<p style="color:var(--muni-gray); font-size:0.85rem; grid-column:1/-1;">No hay puestos registrados en este sector.</p>';
-        return;
-    }
-
-    filtrados.forEach(p => {
-        const card = document.createElement('div');
-        let estadoClase = 'badge-disponible';
-        let cardClase = '';
-
-        if (p.estado === 'RESERVADO') {
-            estadoClase = 'badge-reservado';
-            cardClase = 'puesto-reservado';
-        } else if (p.estado === 'AUTORIZADO') {
-            estadoClase = 'badge-autorizado';
-            cardClase = 'puesto-autorizado';
-        } else if (p.estado === 'BLOQUEADO') {
-            estadoClase = 'badge-bloqueado';
-            cardClase = 'puesto-bloqueado';
-        }
-
-        card.className = `puesto-card ${cardClase}`;
-        card.innerHTML = `
-            <div class="puesto-card-header">${p.codigo_puesto}</div>
-            <div class="puesto-card-dim">${p.ancho_m} m × ${p.largo_m} m (${p.area_m2} m²)</div>
-            <span class="puesto-badge-estado ${estadoClase}">${p.estado}</span>
-            ${p.motivo_bloqueo ? `<small style="display:block;margin-top:6px;color:#475569;font-size:0.7rem;line-height:1.2;">⚠️ ${p.motivo_bloqueo}</small>` : ''}
-            <div style="margin-top:8px;">
-                ${p.estado === 'DISPONIBLE' ? `
-                    <button type="button" class="btn-catastro-puesto-block" onclick="abrirModalBloqueo(${p.id_puesto}, '${p.codigo_puesto}')">
-                        ⛔ Bloquear Seguridad
-                    </button>
-                ` : p.estado === 'BLOQUEADO' ? `
-                    <button type="button" class="btn-catastro-puesto-unblock" onclick="desbloquearPuestoAdmin(${p.id_puesto})">
-                        ✓ Desbloquear
-                    </button>
-                ` : ''}
-            </div>
-        `;
-        contenedorGrillaCatastroAdmin.appendChild(card);
+    const capaGoogleCalles = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+        maxZoom: 21,
+        attribution: '&copy; Google Maps'
     });
-}
 
-window.abrirModalBloqueo = function(idPuesto, codigoPuesto) {
-    if (!boxBloqueoSeguridad) return;
-    bloqueoPuestoId.value = idPuesto;
-    bloqueoPuestoCodigo.value = codigoPuesto;
-    bloqueoMotivo.value = 'Hidrante de bomberos CENEPRED (Toma N° 2)';
-    boxBloqueoSeguridad.classList.remove('hidden');
-    boxFormPuestosMasivos.classList.add('hidden');
-    boxFormSector.classList.add('hidden');
-    boxBloqueoSeguridad.scrollIntoView({ behavior: 'smooth' });
-};
+    const capaGoogleSatelite = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+        maxZoom: 21,
+        attribution: '&copy; Google Satellite'
+    });
 
-window.desbloquearPuestoAdmin = async function(idPuesto) {
-    if (!confirm('¿Confirma que desea desbloquear este puesto y dejarlo disponible?')) return;
-    try {
-        const res = await fetch(`/api/catastro/puestos/${idPuesto}/desbloquear`, {
-            method: 'PUT',
-            headers: {
-                'Authorization': `Bearer ${sesionActiva.token}`
-            }
-        });
-        const json = await res.json();
-        if (!res.ok || !json.ok) {
-            throw new Error(json.error || 'Error al desbloquear puesto.');
-        }
-        mostrarNotificacion(`✓ ${json.mensaje}`);
-        await cargarCatastroCompleto();
-    } catch (err) {
-        mostrarNotificacion(err.message, true);
-    }
-};
-async function inicializarModuloReservas() {
-    if (!boxReservaComerciante) return;
-    boxReservaComerciante.classList.remove('hidden');
+    const capaOSM = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 21,
+        maxNativeZoom: 19,
+        attribution: '&copy; OpenStreetMap'
+    });
 
-    // Ocultar alertas previas
-    alertaConcurrencia.classList.add('hidden');
-    alertaAntiacaparamiento.classList.add('hidden');
-    bannerExitoReserva.classList.add('hidden');
+    const map = L.map(containerId, {
+        center: centroHuamanga,
+        zoom: 18,
+        minZoom: (containerId === 'admin-mapa-leaflet' ? 18 : 17),
+        maxZoom: 21,
+        layers: [capaGoogleCalles]
+    });
 
-    await cargarPuestosFeria();
-
-    // Event listener en el selector de puestos
-    selectPuestosFeria.onchange = (e) => {
-        puestoSeleccionadoId = e.target.value ? parseInt(e.target.value, 10) : null;
-        resaltarTarjetaPuesto(puestoSeleccionadoId);
+    const capasBase = {
+        '🗺️ Google Calles': capaGoogleCalles,
+        '🛰️ Google Satélite': capaGoogleSatelite,
+        '🌐 OpenStreetMap': capaOSM
     };
+    L.control.layers(capasBase, null, { position: 'topright' }).addTo(map);
+    L.control.scale({ imperial: false, metric: true, position: 'bottomleft' }).addTo(map);
 
-    // Event listener en el botón formal de confirmación
-    btnConfirmarReserva.onclick = confirmarReservaPuesto;
+    return map;
 }
 
-async function cargarPuestosFeria() {
+// ============================================================================
+// VISTA 1 DEL ADMINISTRADOR: TABLERO DE GESTIÓN DE FERIAS MUNICIPALES
+// ============================================================================
+async function cargarTableroFeriasAdmin() {
+    if (!adminFeriasGrid) return;
+    adminFeriasGrid.innerHTML = '<div style="padding:20px; color:var(--muni-gray);">Cargando ferias registradas...</div>';
+
     try {
-        const res = await fetch('/api/puestos');
+        const res = await fetch('/api/catastro/ferias');
         const json = await res.json();
         if (!json.ok || !json.data) return;
 
-        const puestos = json.data;
+        feriasCache = json.data;
+        adminFeriasGrid.innerHTML = '';
 
-        // 1. Poblar el selector desplegable
-        selectPuestosFeria.innerHTML = '<option value="">-- Seleccionar Puesto --</option>';
-        puestos.forEach(p => {
-            const opt = document.createElement('option');
-            opt.value = p.id_puesto;
-            opt.disabled = p.estado !== 'DISPONIBLE';
-            opt.innerText = `${p.codigo_puesto} (2.00m x 2.00m) - [${p.estado}]`;
-            selectPuestosFeria.appendChild(opt);
-        });
+        if (feriasCache.length === 0) {
+            adminFeriasGrid.innerHTML = `
+                <div style="grid-column: 1 / -1; background:#F8FAFC; border:2px dashed #CBD5E1; border-radius:8px; padding:40px; text-align:center;">
+                    <span style="font-size:2.5rem;">🏛️</span>
+                    <h4 style="margin:10px 0 4px 0; color:var(--muni-primary);">No hay ferias municipales registradas aún</h4>
+                    <p style="color:var(--muni-gray); margin-bottom:16px;">Haga clic en el botón superior para crear la primera feria y delimitar sus calles en el mapa.</p>
+                    <button type="button" class="btn-crear-feria-hero" onclick="window.abrirModalCrearFeria()">
+                        ➕ CREAR NUEVA FERIA
+                    </button>
+                </div>
+            `;
+            return;
+        }
 
-        // 2. Renderizar grilla interactiva de puestos
-        contenedorGrillaPuestos.innerHTML = '';
-        puestos.forEach(p => {
+        feriasCache.forEach(feria => {
             const card = document.createElement('div');
-            let estadoClase = 'badge-disponible';
-            let cardClase = '';
+            card.className = 'feria-card-item';
 
-            if (p.estado === 'RESERVADO') {
-                estadoClase = 'badge-reservado';
-                cardClase = 'puesto-reservado';
-            } else if (p.estado === 'BLOQUEADO') {
-                estadoClase = 'badge-bloqueado';
-                cardClase = 'puesto-bloqueado';
-            }
-
-            card.className = `puesto-card ${cardClase}`;
-            card.dataset.idPuesto = p.id_puesto;
+            const imgUrl = feria.imagen_url || 'https://images.unsplash.com/photo-1513151233558-d860c5398176?w=600&auto=format&fit=crop&q=80';
+            const fInicio = feria.fecha_inicio ? new Date(feria.fecha_inicio).toLocaleDateString('es-PE') : '-';
+            const fFin = feria.fecha_fin ? new Date(feria.fecha_fin).toLocaleDateString('es-PE') : '-';
 
             card.innerHTML = `
-                <div class="puesto-card-header">${p.codigo_puesto}</div>
-                <div class="puesto-card-dim">${p.ancho_m} m × ${p.largo_m} m (${p.area_m2} m²)</div>
-                <span class="puesto-badge-estado ${estadoClase}">${p.estado}</span>
-                ${p.motivo_bloqueo ? `<small style="display:block;margin-top:4px;color:#B91C1C;font-size:0.68rem;">${p.motivo_bloqueo}</small>` : ''}
+                <div class="feria-card-media">
+                    <img src="${imgUrl}" alt="${feria.nombre}" class="feria-card-img" onerror="this.src='https://images.unsplash.com/photo-1513151233558-d860c5398176?w=600&auto=format&fit=crop&q=80'">
+                    <span class="feria-card-badge-top">${feria.ordenanza_municipal}</span>
+                </div>
+                <div class="feria-card-body">
+                    <h4 class="feria-card-title">${feria.nombre}</h4>
+                    <div class="feria-card-meta">
+                        <div class="feria-card-meta-row"><span>📍</span> <strong>${feria.ubicacion_calle || 'Vía Pública'}</strong></div>
+                        <div class="feria-card-meta-row"><span>📅</span> ${fInicio} al ${fFin}</div>
+                        <div class="feria-card-meta-row"><span>🏷️</span> Giro: <strong>${feria.giro_comercial || 'ARTESANIAS'}</strong></div>
+                    </div>
+                    <div class="feria-card-pills">
+                        <span class="pill-cupo-disponible">🟢 ${feria.puestos_disponibles || 0} disponibles</span>
+                        <span style="background:#FEF3C7; color:#92400E; font-size:0.75rem; font-weight:700; padding:3px 8px; border-radius:12px; border:1px solid #FCD34D;">🟡 ${feria.puestos_reservados || 0} reservados</span>
+                        <span style="background:#F1F5F9; color:#475569; font-size:0.75rem; font-weight:700; padding:3px 8px; border-radius:12px; border:1px solid #CBD5E1;">Total: ${feria.total_puestos || 0} casilleros</span>
+                    </div>
+                    <div class="feria-card-footer">
+                        <button type="button" class="btn-card-primary btn-administrar-feria" data-id="${feria.id_feria}">
+                            🗺️ Administrar y Delimitar Plano
+                        </button>
+                        <button type="button" class="btn-card-danger btn-eliminar-feria" data-id="${feria.id_feria}" title="Eliminar Feria">
+                            🗑️
+                        </button>
+                    </div>
+                </div>
             `;
 
-            if (p.estado === 'DISPONIBLE') {
-                card.onclick = () => {
-                    puestoSeleccionadoId = p.id_puesto;
-                    selectPuestosFeria.value = p.id_puesto;
-                    resaltarTarjetaPuesto(p.id_puesto);
-                };
-            }
-
-            contenedorGrillaPuestos.appendChild(card);
+            adminFeriasGrid.appendChild(card);
         });
 
-        if (puestoSeleccionadoId) {
-            resaltarTarjetaPuesto(puestoSeleccionadoId);
-        }
+        // Configurar botones de tarjetas
+        adminFeriasGrid.querySelectorAll('.btn-administrar-feria').forEach(btn => {
+            btn.onclick = () => {
+                const id = parseInt(btn.dataset.id, 10);
+                const feria = feriasCache.find(f => f.id_feria === id);
+                if (feria) abrirEditorPlanoFeria(feria);
+            };
+        });
+
+        adminFeriasGrid.querySelectorAll('.btn-eliminar-feria').forEach(btn => {
+            btn.onclick = async () => {
+                const id = parseInt(btn.dataset.id, 10);
+                const feria = feriasCache.find(f => f.id_feria === id);
+                if (!feria) return;
+
+                const conf = confirm(`¿Confirma eliminar formalmente la feria '${feria.nombre}'?`);
+                if (!conf) return;
+
+                try {
+                    const res = await fetch(`/api/catastro/ferias/${id}`, {
+                        method: 'DELETE',
+                        headers: { 'Authorization': `Bearer ${sesionActiva.token}` }
+                    });
+                    const json = await res.json();
+                    if (!res.ok || !json.ok) throw new Error(json.error || 'Error al eliminar feria.');
+
+                    mostrarNotificacion(`🗑️ ${json.mensaje}`);
+                    await cargarTableroFeriasAdmin();
+                } catch (err) {
+                    mostrarNotificacion(err.message, true);
+                }
+            };
+        });
     } catch (err) {
-        console.error('Error al cargar catálogo de puestos:', err);
+        console.error('Error cargando tablero de ferias:', err);
     }
 }
 
-function resaltarTarjetaPuesto(idPuesto) {
-    const cards = contenedorGrillaPuestos.querySelectorAll('.puesto-card');
-    cards.forEach(c => {
-        if (parseInt(c.dataset.idPuesto, 10) === idPuesto) {
-            c.classList.add('selected');
-        } else {
-            c.classList.remove('selected');
+// ============================================================================
+// VISTA 2 DEL ADMINISTRADOR: DELIMITACIÓN CARTOGRÁFICA Y PLANO (EDITOR)
+// ============================================================================
+function abrirEditorPlanoFeria(feria) {
+    feriaEnEdicion = feria;
+
+    // Configurar encabezado del editor
+    editorFeriaOrdenanza.innerText = feria.ordenanza_municipal;
+    editorFeriaNombre.innerText = feria.nombre;
+
+    // Alternar vistas
+    adminViewTablero.classList.add('hidden');
+    adminViewEditor.classList.remove('hidden');
+
+    // Inicializar mapa si aún no existe
+    if (!adminMap) {
+        adminMap = crearMapaLeaflet('admin-mapa-leaflet');
+        if (adminMap) {
+            adminMarkersLayer = L.layerGroup().addTo(adminMap);
+            adminPolylineLayer = L.layerGroup().addTo(adminMap);
+        }
+    }
+
+    if (adminMap) {
+        configurarEventosMapaAdmin();
+    }
+
+    // Cargar mapa y configurar edición
+    setTimeout(() => {
+        if (adminMap) {
+            adminMap.invalidateSize();
+            configurarMapaParaFeria(feria);
+        }
+    }, 250);
+}
+
+function configurarMapaParaFeria(feria) {
+    if (!adminMap) return;
+
+    adminMarkersLayer.clearLayers();
+    adminPolylineLayer.clearLayers();
+    if (adminElasticLine) {
+        adminElasticLine.remove();
+        adminElasticLine = null;
+    }
+    if (ghostPolygonStamp) {
+        ghostPolygonStamp.remove();
+        ghostPolygonStamp = null;
+    }
+
+    // Bloquear el zoom del editor en escala métrica real 1:1 coherente (mínimo nivel 18, máximo 21)
+    adminMap.setMaxBounds(null);
+    adminMap.setMinZoom(18);
+    adminMap.setMaxZoom(21);
+
+    // 1. Cargar líneas feriales existentes
+    lineasFeria = [];
+    if (feria.lineas && Array.isArray(feria.lineas) && feria.lineas.length > 0) {
+        lineasFeria = feria.lineas.map(l => ({
+            id_linea: l.id_linea,
+            nombre: l.nombre || `Línea ${l.id_linea}`,
+            pA: L.latLng(l.pA.lat, l.pA.lng),
+            pB: L.latLng(l.pB.lat, l.pB.lng),
+            cantidadPuestos: l.cantidadPuestos || 10,
+            longitudMetros: l.longitudMetros || 0
+        }));
+    } else if (feria.trazado_linea && Array.isArray(feria.trazado_linea) && feria.trazado_linea.length >= 2) {
+        const pA = L.latLng(feria.trazado_linea[0][0], feria.trazado_linea[0][1]);
+        const pB = L.latLng(feria.trazado_linea[1][0], feria.trazado_linea[1][1]);
+        const dist = pA.distanceTo(pB);
+        const count = (feria.puestos && feria.puestos.length > 0) ? feria.puestos.length : 12;
+        lineasFeria.push({
+            id_linea: 1,
+            nombre: 'Línea 1',
+            pA: pA,
+            pB: pB,
+            cantidadPuestos: count,
+            longitudMetros: dist
+        });
+    }
+
+    // 2. Cargar puestos existentes
+    puestosAdminEditando = (feria.puestos || []).map(p => ({ ...p }));
+
+    // Si tiene líneas, enfocar y activar edición de línea
+    if (lineasFeria.length > 0) {
+        idLineaSeleccionada = lineasFeria[0].id_linea;
+        const allPts = lineasFeria.flatMap(l => [l.pA, l.pB]);
+        adminMap.fitBounds(L.latLngBounds(allPts), { padding: [50, 50], maxZoom: 19 });
+        actualizarSelectorLineasUI();
+        activarModoEditor('EDITAR_LINEA');
+    } else {
+        adminMap.setView([-13.1631, -74.2236], 18);
+        activarModoEditor('TRAZAR_CALLE');
+    }
+
+    renderizarTodoEnMapaAdmin();
+    actualizarMetricasAdminEditor();
+}
+
+function activarModoEditor(nuevoModo) {
+    modoEditorActual = nuevoModo;
+
+    // Remover clases y estado de cursor previo
+    if (adminMap && adminMap.getContainer()) {
+        adminMap.getContainer().classList.remove('mapa-tracing-mode');
+    }
+    if (ghostPolygonStamp) {
+        ghostPolygonStamp.remove();
+        ghostPolygonStamp = null;
+    }
+    if (toolbarEstamparAviso) toolbarEstamparAviso.classList.add('hidden');
+
+    if (modoEditorActual === 'TRAZAR_CALLE') {
+        if (btnTrazarNuevaLinea) btnTrazarNuevaLinea.classList.add('active');
+        if (btnModoEstamparPuesto) btnModoEstamparPuesto.classList.remove('active');
+        if (adminMap && adminMap.getContainer()) {
+            adminMap.getContainer().classList.add('mapa-tracing-mode');
+        }
+        if (trazadoTemporal.length === 0) {
+            editorTextoInstruccion.innerHTML = '📍 <strong>Paso 1:</strong> Haga clic en el mapa sobre el <strong>INICIO (Punto A)</strong> de la línea.';
+        } else if (trazadoTemporal.length === 1) {
+            editorTextoInstruccion.innerHTML = '📍 <strong>Paso 2:</strong> Mueva el cursor y haga clic sobre el <strong>FIN (Punto B)</strong> de la línea.';
+        }
+    } else if (modoEditorActual === 'EDITAR_LINEA') {
+        if (btnTrazarNuevaLinea) btnTrazarNuevaLinea.classList.remove('active');
+        if (btnModoEstamparPuesto) btnModoEstamparPuesto.classList.remove('active');
+        editorTextoInstruccion.innerHTML = '🧩 <strong>Línea Activa:</strong> Puede arrastrar los pines <strong>A y B</strong> para estirar/orientar, o <strong>✥ Mover Fila</strong> para desplazarla en bloque (tipo Word). Ajuste la cantidad con los botones <strong>[+]</strong> y <strong>[-]</strong>.';
+    } else if (modoEditorActual === 'ESTAMPAR_PUESTO') {
+        if (btnTrazarNuevaLinea) btnTrazarNuevaLinea.classList.remove('active');
+        if (btnModoEstamparPuesto) btnModoEstamparPuesto.classList.add('active');
+        if (toolbarEstamparAviso) toolbarEstamparAviso.classList.remove('hidden');
+        editorTextoInstruccion.innerHTML = '🎯 <strong>Modo Puesto Individual:</strong> Mueva el cursor para ubicar el casillero (se alinea magnéticamente a las calles). Haga clic para fijar.';
+    }
+}
+
+// ============================================================================
+// EVENTOS DEL MAPA ADMINISTRATIVO: TRAZADO MULTI-LÍNEA Y ESTAMPADO MAGNÉTICO
+// ============================================================================
+function configurarEventosMapaAdmin() {
+    if (!adminMap) return;
+
+    adminMap.off('click');
+    adminMap.off('mousemove');
+
+    adminMap.on('click', (e) => {
+        if (modoEditorActual === 'TRAZAR_CALLE') {
+            if (trazadoTemporal.length === 0) {
+                // Clic 1: Punto A
+                trazadoTemporal = [e.latlng];
+                editorTextoInstruccion.innerHTML = '📍 <strong>Paso 2:</strong> Mueva el cursor y haga clic para marcar el <strong>FIN (Punto B)</strong> de la línea.';
+                mostrarNotificacion('📍 Punto A (Inicio) marcado. Haga clic en el Punto B.');
+
+                // Dibujar pin temporal
+                L.circleMarker(e.latlng, {
+                    radius: 7,
+                    color: '#15803D',
+                    fillColor: '#22C55E',
+                    fillOpacity: 1
+                }).addTo(adminMarkersLayer);
+            } else if (trazadoTemporal.length === 1) {
+                // Clic 2: Punto B
+                const pA = trazadoTemporal[0];
+                const pB = e.latlng;
+                trazadoTemporal = [];
+
+                if (adminElasticLine) {
+                    adminElasticLine.remove();
+                    adminElasticLine = null;
+                }
+
+                const dist = pA.distanceTo(pB);
+                if (dist < 4) {
+                    mostrarNotificacion('La línea trazada es demasiado corta. Marque un tramo mayor.', true);
+                    renderizarTodoEnMapaAdmin();
+                    return;
+                }
+
+                // Guardar datos temporales de la línea y abrir popup inmediato
+                lineaEnCreacionTemporal = { pA, pB, dist };
+                abrirPopupPreguntarPuestos(dist);
+            }
+        } else if (modoEditorActual === 'ESTAMPAR_PUESTO') {
+            estamparPuestoIndividualEnCoord(e.latlng);
+        }
+    });
+
+    adminMap.on('mousemove', (e) => {
+        if (modoEditorActual === 'TRAZAR_CALLE' && trazadoTemporal.length === 1) {
+            if (!adminElasticLine) {
+                adminElasticLine = L.polyline([trazadoTemporal[0], e.latlng], {
+                    color: '#2563EB',
+                    weight: 3,
+                    dashArray: '6, 6',
+                    opacity: 0.7
+                }).addTo(adminMap);
+            } else {
+                adminElasticLine.setLatLngs([trazadoTemporal[0], e.latlng]);
+            }
+        } else if (modoEditorActual === 'ESTAMPAR_PUESTO') {
+            actualizarGhostSquareStamp(e.latlng);
         }
     });
 }
 
-async function confirmarReservaPuesto() {
-    if (!puestoSeleccionadoId) {
-        mostrarNotificacion('Por favor, seleccione un puesto disponible antes de confirmar.', true);
+// ============================================================================
+// POPUP FLOTANTE TRAS TRAZAR LÍNEA (PREGUNTA CANTIDAD Y ESCALA CASILLEROS)
+// ============================================================================
+function abrirPopupPreguntarPuestos(distanciaMetros) {
+    if (!modalPreguntarPuestos) return;
+
+    if (preguntarMetrosTexto) preguntarMetrosTexto.innerText = `${distanciaMetros.toFixed(1)} metros`;
+    // Sugerencia lógica: 1 puesto cada 2.5 a 3 metros
+    const sugerido = Math.max(2, Math.round(distanciaMetros / 2.5));
+    if (numPuestosAGenerar) numPuestosAGenerar.value = sugerido;
+
+    modalPreguntarPuestos.classList.remove('hidden');
+    if (numPuestosAGenerar) numPuestosAGenerar.focus();
+}
+
+function configurarPopupPreguntarPuestos() {
+    const cerrarPopup = () => {
+        if (modalPreguntarPuestos) modalPreguntarPuestos.classList.add('hidden');
+        lineaEnCreacionTemporal = null;
+        renderizarTodoEnMapaAdmin();
+    };
+
+    if (btnCerrarModalPreguntar) btnCerrarModalPreguntar.onclick = cerrarPopup;
+    if (btnCancelarPopupPuestos) btnCancelarPopupPuestos.onclick = cerrarPopup;
+
+    if (btnPopupDec) {
+        btnPopupDec.onclick = () => {
+            const val = parseInt(numPuestosAGenerar.value, 10) || 2;
+            if (val > 1) numPuestosAGenerar.value = val - 1;
+        };
+    }
+    if (btnPopupInc) {
+        btnPopupInc.onclick = () => {
+            const val = parseInt(numPuestosAGenerar.value, 10) || 1;
+            numPuestosAGenerar.value = val + 1;
+        };
+    }
+
+    if (formPreguntarPuestos) {
+        formPreguntarPuestos.onsubmit = (e) => {
+            e.preventDefault();
+            if (!lineaEnCreacionTemporal) return;
+
+            const cantidad = Math.max(1, parseInt(numPuestosAGenerar.value, 10) || 10);
+            const { pA, pB, dist } = lineaEnCreacionTemporal;
+
+            const idNueva = (lineasFeria && lineasFeria.length > 0)
+                ? Math.max(...lineasFeria.map(l => l.id_linea)) + 1
+                : 1;
+
+            const nuevaLinea = {
+                id_linea: idNueva,
+                nombre: `Línea ${idNueva}`,
+                pA: pA,
+                pB: pB,
+                cantidadPuestos: cantidad,
+                longitudMetros: dist
+            };
+
+            lineasFeria.push(nuevaLinea);
+            idLineaSeleccionada = nuevaLinea.id_linea;
+
+            regenerarPuestosDeLinea(nuevaLinea);
+            if (modalPreguntarPuestos) modalPreguntarPuestos.classList.add('hidden');
+            lineaEnCreacionTemporal = null;
+
+            actualizarSelectorLineasUI();
+            activarModoEditor('EDITAR_LINEA');
+            renderizarTodoEnMapaAdmin();
+
+            mostrarNotificacion(`✅ ${nuevaLinea.nombre} creada con ${cantidad} casilleros escalados.`);
+        };
+    }
+}
+
+// ============================================================================
+// MATEMÁTICA CARTOGRÁFICA Y REGENERACIÓN PROPORCIONAL
+// ============================================================================
+function calcularGeometriaCalle(pA, pB) {
+    const latMid = (pA.lat + pB.lat) / 2;
+    const Mlat = 111320;
+    const Mlng = 111320 * Math.cos(latMid * Math.PI / 180);
+
+    const dx = (pB.lng - pA.lng) * Mlng;
+    const dy = (pB.lat - pA.lat) * Mlat;
+    const L = Math.sqrt(dx * dx + dy * dy);
+
+    if (L <= 0) return null;
+
+    const ux = dx / L;
+    const uy = dy / L;
+
+    const vx = -uy;
+    const vy = ux;
+
+    return { Mlat, Mlng, L, ux, uy, vx, vy };
+}
+
+// Proyección de casillero centrado directamente sobre la línea trazada (Opción A)
+function calcularPoligonoCentradoEnLinea(geom, pA, s0, s1, anchoTotalM = 2.0) {
+    const { Mlat, Mlng, ux, uy, vx, vy } = geom;
+
+    const wHalf = anchoTotalM / 2;
+    const w0 = -wHalf;
+    const w1 = wHalf;
+
+    const corners = [
+        [s0, w0],
+        [s1, w0],
+        [s1, w1],
+        [s0, w1]
+    ];
+
+    const polygonLatLngs = corners.map(([s, w]) => {
+        const x = s * ux + w * vx;
+        const y = s * uy + w * vy;
+        return [
+            Number((pA.lat + y / Mlat).toFixed(8)),
+            Number((pA.lng + x / Mlng).toFixed(8))
+        ];
+    });
+
+    const sCenter = (s0 + s1) / 2;
+    const xCenter = sCenter * ux;
+    const yCenter = sCenter * uy;
+    const center = {
+        lat: Number((pA.lat + yCenter / Mlat).toFixed(8)),
+        lng: Number((pA.lng + xCenter / Mlng).toFixed(8))
+    };
+
+    return { polygonLatLngs, center };
+}
+
+function regenerarPuestosDeLinea(linea) {
+    const geom = calcularGeometriaCalle(linea.pA, linea.pB);
+    if (!geom || geom.L <= 0) return;
+
+    linea.longitudMetros = geom.L;
+    const N = Math.max(1, parseInt(linea.cantidadPuestos, 10) || 1);
+    const sStep = geom.L / N;
+    const anchoM = Math.min(2.00, sStep);
+
+    // Preservar puestos de otras líneas o puestos individuales
+    const puestosOtrasLineas = puestosAdminEditando.filter(p => p.id_linea !== linea.id_linea);
+    const puestosActualesLinea = puestosAdminEditando.filter(p => p.id_linea === linea.id_linea);
+
+    const nuevosPuestosLinea = [];
+    for (let k = 0; k < N; k++) {
+        const s0 = k * sStep;
+        const s1 = (k + 1) * sStep;
+        const { polygonLatLngs, center } = calcularPoligonoCentradoEnLinea(geom, linea.pA, s0, s1, anchoM);
+
+        const existente = puestosActualesLinea[k];
+        const codigo = `L${linea.id_linea}-P${String(k + 1).padStart(2, '0')}`;
+
+        nuevosPuestosLinea.push({
+            id_puesto: existente ? existente.id_puesto : (Date.now() + (linea.id_linea * 1000) + k),
+            id_linea: linea.id_linea,
+            codigo_puesto: codigo,
+            ancho_m: Number(anchoM.toFixed(2)),
+            largo_m: Number(sStep.toFixed(2)),
+            area_m2: Number((anchoM * sStep).toFixed(2)),
+            precio_tupa: existente ? existente.precio_tupa : 45.00,
+            descripcion: existente ? existente.descripcion : `Puesto ferial (${linea.nombre})`,
+            latitud: center.lat,
+            longitud: center.lng,
+            tipo_espacio: existente ? existente.tipo_espacio : 'COMERCIAL',
+            acera: linea.nombre,
+            estado: existente ? existente.estado : 'DISPONIBLE',
+            motivo_bloqueo: existente ? existente.motivo_bloqueo : null,
+            poligono: polygonLatLngs
+        });
+    }
+
+    puestosAdminEditando = [...puestosOtrasLineas, ...nuevosPuestosLinea];
+}
+
+// ============================================================================
+// RENDERIZADO GENERAL: MANIPULACIÓN TIPO WORD Y DIBUJO DE POLÍGONOS
+// ============================================================================
+function renderizarTodoEnMapaAdmin() {
+    if (!adminMap || !adminPolylineLayer || !adminMarkersLayer) return;
+
+    adminPolylineLayer.clearLayers();
+    adminMarkersLayer.clearLayers();
+
+    // 1. Dibujar todas las líneas trazadas con sus manijas interactivas estilo Word
+    lineasFeria.forEach(linea => {
+        const esSeleccionada = (linea.id_linea === idLineaSeleccionada);
+        const colorLinea = esSeleccionada ? '#2563EB' : '#64748B';
+
+        // Eje central discontinuo azul (cruza el centro de los puestos)
+        const polylineEje = L.polyline([linea.pA, linea.pB], {
+            color: colorLinea,
+            weight: 4,
+            dashArray: '8, 8',
+            opacity: 0.95
+        }).addTo(adminPolylineLayer);
+
+        // Pin Draggable Punto A (extremo de estiramiento/rotación) - Círculo negro minimalista
+        const markerA = L.marker(linea.pA, {
+            draggable: true,
+            icon: L.divIcon({
+                className: 'pin-handle-wrapper',
+                html: `<div class="pin-circulo-negro" title="Extremo Inicio (Arrastrar para ajustar)"></div>`,
+                iconSize: [18, 18],
+                iconAnchor: [9, 9]
+            })
+        }).addTo(adminPolylineLayer);
+
+        markerA.on('dragstart', () => {
+            seleccionarLinea(linea.id_linea);
+        });
+
+        markerA.on('drag', (e) => {
+            linea.pA = e.target.getLatLng();
+            polylineEje.setLatLngs([linea.pA, linea.pB]);
+        });
+
+        markerA.on('dragend', (e) => {
+            linea.pA = e.target.getLatLng();
+            regenerarPuestosDeLinea(linea);
+            renderizarTodoEnMapaAdmin();
+            actualizarInfoLineaSeleccionada();
+        });
+
+        // Pin Draggable Punto B (extremo de estiramiento/rotación) - Círculo negro minimalista
+        const markerB = L.marker(linea.pB, {
+            draggable: true,
+            icon: L.divIcon({
+                className: 'pin-handle-wrapper',
+                html: `<div class="pin-circulo-negro" title="Extremo Fin (Arrastrar para ajustar)"></div>`,
+                iconSize: [18, 18],
+                iconAnchor: [9, 9]
+            })
+        }).addTo(adminPolylineLayer);
+
+        markerB.on('dragstart', () => {
+            seleccionarLinea(linea.id_linea);
+        });
+
+        markerB.on('drag', (e) => {
+            linea.pB = e.target.getLatLng();
+            polylineEje.setLatLngs([linea.pA, linea.pB]);
+        });
+
+        markerB.on('dragend', (e) => {
+            linea.pB = e.target.getLatLng();
+            regenerarPuestosDeLinea(linea);
+            renderizarTodoEnMapaAdmin();
+            actualizarInfoLineaSeleccionada();
+        });
+    });
+
+    // 2. Renderizar todos los polígonos geométricos de puestos
+    puestosAdminEditando.forEach(p => {
+        if (!p.poligono) return;
+
+        let fillColor = '#86EFAC';
+        let borderColor = '#15803D';
+        let borderWidth = 2;
+        let dashArray = null;
+
+        if (p.tipo_espacio === 'DEFENSA_CIVIL' || (p.estado === 'BLOQUEADO' && p.motivo_bloqueo && p.motivo_bloqueo.includes('CENEPRED'))) {
+            fillColor = '#FCA5A5';
+            borderColor = '#DC2626';
+            borderWidth = 2.5;
+        } else if (p.tipo_espacio === 'INTERSECCION') {
+            fillColor = '#E2E8F0';
+            borderColor = '#64748B';
+            dashArray = '4, 4';
+        } else if (p.estado === 'RESERVADO') {
+            fillColor = '#FDE047';
+            borderColor = '#CA8A04';
+            borderWidth = 2.5;
+        } else if (p.estado === 'AUTORIZADO') {
+            fillColor = '#93C5FD';
+            borderColor = '#2563EB';
+        } else if (p.estado === 'BLOQUEADO') {
+            fillColor = '#FCA5A5';
+            borderColor = '#DC2626';
+        }
+
+        const polygon = L.polygon(p.poligono, {
+            color: borderColor,
+            fillColor: fillColor,
+            fillOpacity: 0.85,
+            weight: borderWidth,
+            dashArray: dashArray,
+            className: 'leaflet-puesto-polygon'
+        });
+
+        const precio = Number(p.precio_tupa || 45).toFixed(0);
+
+        polygon.bindTooltip(`
+            <strong>${p.codigo_puesto}</strong> (${p.tipo_espacio})<br>
+            Dimensiones: ${p.ancho_m}m × ${p.largo_m}m (${p.area_m2}m²)<br>
+            ${p.tipo_espacio === 'COMERCIAL' ? `Tarifa TUPA: <strong>S/ ${precio}.00</strong><br>` : ''}
+            Estado: <strong>${p.estado}</strong><br>
+            <small style="color:#2563EB;">(Haz clic para editar)</small>
+        `, { direction: 'top', className: 'puesto-geo-tooltip' });
+
+        polygon.on('click', () => {
+            if (modoEditorActual !== 'ESTAMPAR_PUESTO') {
+                abrirModalFichaCasilleroAdmin(p);
+            }
+        });
+
+        adminMarkersLayer.addLayer(polygon);
+    });
+
+    actualizarMetricasAdminEditor();
+}
+
+function actualizarSelectorLineasUI() {
+    if (!selectLineaActiva) return;
+    selectLineaActiva.innerHTML = '';
+
+    if (lineasFeria.length === 0) {
+        if (toolbarSelectorLineas) toolbarSelectorLineas.classList.add('hidden');
+        if (toolbarControlesCantidad) toolbarControlesCantidad.classList.add('hidden');
         return;
     }
 
-    // Ocultar alertas previas antes de enviar
-    alertaConcurrencia.classList.add('hidden');
-    alertaAntiacaparamiento.classList.add('hidden');
+    if (toolbarSelectorLineas) toolbarSelectorLineas.classList.remove('hidden');
+    if (toolbarControlesCantidad) toolbarControlesCantidad.classList.remove('hidden');
 
-    btnConfirmarReserva.disabled = true;
-    btnConfirmarReserva.innerText = 'Procesando Transacción Segura...';
+    lineasFeria.forEach(l => {
+        const opt = document.createElement('option');
+        opt.value = l.id_linea;
+        opt.innerText = `${l.nombre} (${l.cantidadPuestos} puestos)`;
+        if (l.id_linea === idLineaSeleccionada) opt.selected = true;
+        selectLineaActiva.appendChild(opt);
+    });
+
+    actualizarInfoLineaSeleccionada();
+}
+
+function actualizarInfoLineaSeleccionada() {
+    const linea = lineasFeria.find(l => l.id_linea === idLineaSeleccionada) || lineasFeria[0];
+    if (!linea) return;
+
+    if (inputCantidadPuestosLinea) inputCantidadPuestosLinea.value = linea.cantidadPuestos;
+    if (infoTrazadoMetros) infoTrazadoMetros.innerText = `📏 ${linea.longitudMetros ? linea.longitudMetros.toFixed(1) : '0.0'} m`;
+}
+
+function seleccionarLinea(idLinea) {
+    idLineaSeleccionada = idLinea;
+    if (selectLineaActiva) selectLineaActiva.value = idLinea;
+    actualizarInfoLineaSeleccionada();
+    renderizarTodoEnMapaAdmin();
+}
+
+// ============================================================================
+// MODO ESTAMPADO MAGNÉTICO DE PUESTO INDIVIDUAL (CURSOR FANTASMA 2x2M)
+// ============================================================================
+function actualizarGhostSquareStamp(latlng) {
+    if (!adminMap) return;
+
+    let geom = null;
+    for (const l of lineasFeria) {
+        const dA = latlng.distanceTo(l.pA);
+        const dB = latlng.distanceTo(l.pB);
+        const center = L.latLng((l.pA.lat + l.pB.lat) / 2, (l.pA.lng + l.pB.lng) / 2);
+        if (dA < 30 || dB < 30 || latlng.distanceTo(center) < 30) {
+            geom = calcularGeometriaCalle(l.pA, l.pB);
+            break;
+        }
+    }
+
+    const d = 0.000018; // ~2 metros
+    let polyCoords;
+
+    if (geom) {
+        const { ux, uy, vx, vy, Mlat, Mlng } = geom;
+        const corners = [
+            [-1.0, -1.0],
+            [1.0, -1.0],
+            [1.0, 1.0],
+            [-1.0, 1.0]
+        ];
+        polyCoords = corners.map(([s, w]) => [
+            latlng.lat + (s * uy + w * vy) / Mlat,
+            latlng.lng + (s * ux + w * vx) / Mlng
+        ]);
+    } else {
+        polyCoords = [
+            [latlng.lat - d, latlng.lng - d],
+            [latlng.lat - d, latlng.lng + d],
+            [latlng.lat + d, latlng.lng + d],
+            [latlng.lat + d, latlng.lng - d]
+        ];
+    }
+
+    if (!ghostPolygonStamp) {
+        ghostPolygonStamp = L.polygon(polyCoords, {
+            color: '#15803D',
+            fillColor: '#86EFAC',
+            fillOpacity: 0.6,
+            weight: 2,
+            dashArray: '4, 4'
+        }).addTo(adminMap);
+    } else {
+        ghostPolygonStamp.setLatLngs(polyCoords);
+    }
+}
+
+function estamparPuestoIndividualEnCoord(latlng) {
+    let geom = null;
+    for (const l of lineasFeria) {
+        const dA = latlng.distanceTo(l.pA);
+        const dB = latlng.distanceTo(l.pB);
+        const center = L.latLng((l.pA.lat + l.pB.lat) / 2, (l.pA.lng + l.pB.lng) / 2);
+        if (dA < 30 || dB < 30 || latlng.distanceTo(center) < 30) {
+            geom = calcularGeometriaCalle(l.pA, l.pB);
+            break;
+        }
+    }
+
+    const d = 0.000018;
+    let polyCoords;
+
+    if (geom) {
+        const { ux, uy, vx, vy, Mlat, Mlng } = geom;
+        const corners = [
+            [-1.0, -1.0],
+            [1.0, -1.0],
+            [1.0, 1.0],
+            [-1.0, 1.0]
+        ];
+        polyCoords = corners.map(([s, w]) => [
+            Number((latlng.lat + (s * uy + w * vy) / Mlat).toFixed(8)),
+            Number((latlng.lng + (s * ux + w * vx) / Mlng).toFixed(8))
+        ]);
+    } else {
+        polyCoords = [
+            [Number((latlng.lat - d).toFixed(8)), Number((latlng.lng - d).toFixed(8))],
+            [Number((latlng.lat - d).toFixed(8)), Number((latlng.lng + d).toFixed(8))],
+            [Number((latlng.lat + d).toFixed(8)), Number((latlng.lng + d).toFixed(8))],
+            [Number((latlng.lat + d).toFixed(8)), Number((latlng.lng - d).toFixed(8))]
+        ];
+    }
+
+    const correlativo = String(puestosAdminEditando.length + 1).padStart(2, '0');
+    const codigo = `MC-IND-${correlativo}`;
+
+    const nuevoPuesto = {
+        id_puesto: Date.now() + Math.floor(Math.random() * 1000),
+        id_linea: null,
+        codigo_puesto: codigo,
+        ancho_m: 2.00,
+        largo_m: 2.00,
+        area_m2: 4.00,
+        precio_tupa: 45.00,
+        descripcion: 'Puesto individual asignado',
+        latitud: latlng.lat,
+        longitud: latlng.lng,
+        tipo_espacio: 'COMERCIAL',
+        acera: 'INDIVIDUAL',
+        estado: 'DISPONIBLE',
+        motivo_bloqueo: null,
+        poligono: polyCoords
+    };
+
+    puestosAdminEditando.push(nuevoPuesto);
+
+    activarModoEditor('EDITAR_LINEA');
+    renderizarTodoEnMapaAdmin();
+    mostrarNotificacion(`✅ Casillero individual ${codigo} fijado en el plano.`);
+}
+
+function actualizarMetricasAdminEditor() {
+    const total = puestosAdminEditando.length;
+    const comerciales = puestosAdminEditando.filter(p => p.tipo_espacio === 'COMERCIAL' && p.estado === 'DISPONIBLE').length;
+    const reservados = puestosAdminEditando.filter(p => p.estado === 'RESERVADO').length;
+    const autorizados = puestosAdminEditando.filter(p => p.estado === 'AUTORIZADO').length;
+    const noComerciales = puestosAdminEditando.filter(p => p.tipo_espacio === 'INTERSECCION' || p.tipo_espacio === 'DEFENSA_CIVIL' || p.estado === 'BLOQUEADO').length;
+
+    if (document.getElementById('metrica-total-puestos')) document.getElementById('metrica-total-puestos').innerText = total;
+    if (document.getElementById('metrica-disponibles')) document.getElementById('metrica-disponibles').innerText = comerciales;
+    if (document.getElementById('metrica-reservados')) document.getElementById('metrica-reservados').innerText = reservados;
+    if (document.getElementById('metrica-autorizados')) document.getElementById('metrica-autorizados').innerText = autorizados;
+    if (document.getElementById('metrica-bloqueados')) document.getElementById('metrica-bloqueados').innerText = noComerciales;
+}
+
+// ============================================================================
+// MODAL FICHA TÉCNICA DEL CASILLERO (ADMIN): DESPLEGABLE DE TIPO DE ESPACIO
+// ============================================================================
+function abrirModalFichaCasilleroAdmin(puesto) {
+    puestoEditandoAdmin = puesto;
+
+    fichaAdminCodigo.innerText = puesto.codigo_puesto;
+    fichaAdminEstado.innerText = puesto.estado;
+    fichaAdminEstado.className = `tag-estado-ficha badge-${puesto.estado.toLowerCase()}`;
+
+    // Desplegable de Tipo de Espacio (Comercial / Intersección / Defensa Civil)
+    fichaAdminTipoEspacio.value = puesto.tipo_espacio || 'COMERCIAL';
+    fichaAdminInputCodigo.value = puesto.codigo_puesto;
+    fichaAdminInputPrecio.value = puesto.precio_tupa || 45.00;
+    fichaAdminInputDesc.value = puesto.descripcion || '';
+
+    actualizarVisibilidadCamposFichaAdmin();
+    modalFichaAdmin.classList.remove('hidden');
+}
+
+function actualizarVisibilidadCamposFichaAdmin() {
+    const tipo = fichaAdminTipoEspacio.value;
+    if (tipo === 'COMERCIAL') {
+        fichaBoxComercial.classList.remove('hidden');
+    } else {
+        // En intersección o defensa civil, ocultar campos de precio comercial
+        fichaBoxComercial.classList.add('hidden');
+    }
+}
+
+function configurarEventosFichaAdmin() {
+    if (fichaAdminTipoEspacio) {
+        fichaAdminTipoEspacio.onchange = actualizarVisibilidadCamposFichaAdmin;
+    }
+
+    if (btnCerrarFichaAdmin) {
+        btnCerrarFichaAdmin.onclick = () => modalFichaAdmin.classList.add('hidden');
+    }
+
+    if (btnFichaAdminGuardar) {
+        btnFichaAdminGuardar.onclick = () => {
+            if (!puestoEditandoAdmin) return;
+
+            const tipo = fichaAdminTipoEspacio.value;
+            puestoEditandoAdmin.tipo_espacio = tipo;
+            puestoEditandoAdmin.codigo_puesto = fichaAdminInputCodigo.value.trim() || puestoEditandoAdmin.codigo_puesto;
+
+            if (tipo === 'COMERCIAL') {
+                puestoEditandoAdmin.precio_tupa = parseFloat(fichaAdminInputPrecio.value) || 45.00;
+                puestoEditandoAdmin.descripcion = fichaAdminInputDesc.value.trim() || 'Puesto comercial 2.00 m x 2.00 m';
+                puestoEditandoAdmin.estado = 'DISPONIBLE';
+                puestoEditandoAdmin.motivo_bloqueo = null;
+            } else if (tipo === 'INTERSECCION') {
+                puestoEditandoAdmin.descripcion = 'Paso Peatonal / Intersección de Vía Libre';
+                puestoEditandoAdmin.estado = 'BLOQUEADO';
+                puestoEditandoAdmin.motivo_bloqueo = 'Paso Peatonal Libre';
+            } else if (tipo === 'DEFENSA_CIVIL') {
+                puestoEditandoAdmin.descripcion = 'Zona de Seguridad Defensa Civil / CENEPRED';
+                puestoEditandoAdmin.estado = 'BLOQUEADO';
+                puestoEditandoAdmin.motivo_bloqueo = 'Hidrante / Evacuación CENEPRED';
+            }
+
+            modalFichaAdmin.classList.add('hidden');
+            renderizarTodoEnMapaAdmin();
+            actualizarMetricasAdminEditor();
+            mostrarNotificacion(`💾 Casillero ${puestoEditandoAdmin.codigo_puesto} actualizado.`);
+        };
+    }
+
+    if (btnFichaAdminEliminar) {
+        btnFichaAdminEliminar.onclick = () => {
+            if (!puestoEditandoAdmin) return;
+
+            if (puestoEditandoAdmin.estado === 'RESERVADO' || puestoEditandoAdmin.estado === 'AUTORIZADO') {
+                mostrarNotificacion('No se puede eliminar un casillero que ya cuenta con una reserva activa o autorización.', true);
+                return;
+            }
+
+            const idx = puestosAdminEditando.findIndex(p => p.id_puesto === puestoEditandoAdmin.id_puesto);
+            if (idx !== -1) {
+                puestosAdminEditando.splice(idx, 1);
+            }
+
+            modalFichaAdmin.classList.add('hidden');
+            renderizarTodoEnMapaAdmin();
+            actualizarMetricasAdminEditor();
+            mostrarNotificacion('🗑️ Casillero eliminado del plano.');
+        };
+    }
+}
+
+// Guardar y Publicar Plano de la Feria
+async function guardarPlanoFeriaEnServidor() {
+    if (!feriaEnEdicion) return;
+
+    btnGuardarPlanoFeria.disabled = true;
+    btnGuardarPlanoFeria.innerText = 'Publicando Plano...';
 
     try {
-        const res = await fetch('/api/reservas', {
+        const lineasArray = lineasFeria.map(l => ({
+            id_linea: l.id_linea,
+            nombre: l.nombre,
+            pA: { lat: l.pA.lat, lng: l.pA.lng },
+            pB: { lat: l.pB.lat, lng: l.pB.lng },
+            cantidadPuestos: l.cantidadPuestos,
+            longitudMetros: l.longitudMetros
+        }));
+
+        let trazadoArray = [];
+        if (lineasFeria.length > 0) {
+            trazadoArray = [
+                [lineasFeria[0].pA.lat, lineasFeria[0].pA.lng],
+                [lineasFeria[0].pB.lat, lineasFeria[0].pB.lng]
+            ];
+        }
+
+        const res = await fetch(`/api/catastro/ferias/${feriaEnEdicion.id_feria}/plano`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
                 'Authorization': `Bearer ${sesionActiva.token}`
             },
             body: JSON.stringify({
-                id_puesto: puestoSeleccionadoId
+                trazado_linea: trazadoArray,
+                lineas: lineasArray,
+                puestos: puestosAdminEditando,
+                publicada: true
             })
         });
 
-        const data = await res.json();
+        const json = await res.json();
+        if (!res.ok || !json.ok) throw new Error(json.error || 'Error al guardar el plano.');
 
-        if (res.status === 201) {
-            // Éxito: Ocultar alertas y desplegar banner institucional verde con temporizador
-            alertaConcurrencia.classList.add('hidden');
-            alertaAntiacaparamiento.classList.add('hidden');
+        mostrarNotificacion(`✅ ¡Feria '${feriaEnEdicion.nombre}' guardada y publicada oficialmente!`);
 
-            const fechaFin = new Date(data.fecha_vencimiento_24h || (Date.now() + 24 * 60 * 60 * 1000));
-            fechaVencimientoTexto.innerText = fechaFin.toLocaleString('es-PE', {
-                dateStyle: 'short',
-                timeStyle: 'medium'
-            });
-
-            bannerExitoReserva.classList.remove('hidden');
-            iniciarTemporizador24h(fechaFin);
-
-            mostrarNotificacion('✅ Reserva confirmada exitosamente por 24 horas.');
-            await cargarPuestosFeria();
-        } else if (res.status === 409) {
-            // Conflicto de Concurrencia (Notificación roja destacada)
-            bannerExitoReserva.classList.add('hidden');
-            alertaAntiacaparamiento.classList.add('hidden');
-            alertaConcurrencia.classList.remove('hidden');
-
-            mostrarNotificacion('⚠️ Conflicto de Concurrencia: Puesto tomado por otro comerciante.', true);
-            await cargarPuestosFeria();
-        } else if (res.status === 400 && data.codigo === 'LIMITE_PUESTO_EXCEDIDO') {
-            // Regla Anti-Acaparamiento (Notificación de advertencia)
-            bannerExitoReserva.classList.add('hidden');
-            alertaConcurrencia.classList.add('hidden');
-            alertaAntiacaparamiento.classList.remove('hidden');
-
-            mostrarNotificacion('⛔ Regla Anti-Acaparamiento: Límite de 1 puesto por ciudadano.', true);
-        } else {
-            mostrarNotificacion(data.error || 'Ocurrió un error al procesar la reserva.', true);
-        }
+        // Regresar al tablero de ferias
+        adminViewEditor.classList.add('hidden');
+        adminViewTablero.classList.remove('hidden');
+        await cargarTableroFeriasAdmin();
     } catch (err) {
-        mostrarNotificacion(`Error de conexión: ${err.message}`, true);
+        mostrarNotificacion(err.message, true);
     } finally {
-        btnConfirmarReserva.disabled = false;
-        btnConfirmarReserva.innerText = 'Confirmar Reserva de Puesto';
+        btnGuardarPlanoFeria.disabled = false;
+        btnGuardarPlanoFeria.innerText = '💾 Guardar y Publicar Plano';
     }
+}
+
+// ============================================================================
+// MODAL ASISTENTE: CREAR NUEVA FERIA MUNICIPAL (ESTADO BORRADOR)
+// ============================================================================
+window.abrirModalCrearFeria = function() {
+    if (!modalWizardFeria) return;
+    formCrearFeriaModal.reset();
+
+    const hoy = new Date();
+    const fechaFin = new Date(Date.now() + 15 * 24 * 60 * 60 * 1000);
+    wizFechaInicio.value = hoy.toISOString().split('T')[0];
+    wizFechaFin.value = fechaFin.toISOString().split('T')[0];
+
+    modalWizardFeria.classList.remove('hidden');
+};
+
+function configurarModalCrearFeria() {
+    if (btnCrearFeriaGrande) {
+        btnCrearFeriaGrande.onclick = window.abrirModalCrearFeria;
+    }
+
+    const cerrarWizard = () => {
+        if (modalWizardFeria) modalWizardFeria.classList.add('hidden');
+    };
+
+    if (btnCerrarWizard) btnCerrarWizard.onclick = cerrarWizard;
+    if (btnCancelarWizard1) btnCancelarWizard1.onclick = cerrarWizard;
+
+    if (formCrearFeriaModal) {
+        formCrearFeriaModal.onsubmit = async (e) => {
+            e.preventDefault();
+
+            const nombre = wizFeriaNombre.value.trim();
+            const ordenanza = wizFeriaOrdenanza.value.trim();
+            const inicio = wizFechaInicio.value;
+            const fin = wizFechaFin.value;
+            const giro = wizFeriaGiro.value;
+            const ubicacion = wizFeriaUbicacion.value.trim();
+            const desc = wizFeriaDesc.value.trim();
+
+            const inputImgUrl = document.getElementById('wiz-imagen-url');
+            const imagen = (inputImgUrl && inputImgUrl.value) 
+                ? inputImgUrl.value 
+                : 'https://images.unsplash.com/photo-1513151233558-d860c5398176?w=600&auto=format&fit=crop&q=80';
+
+            try {
+                const res = await fetch('/api/catastro/ferias', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${sesionActiva.token}`
+                    },
+                    body: JSON.stringify({
+                        nombre,
+                        ordenanza_municipal: ordenanza,
+                        fecha_inicio: inicio,
+                        fecha_fin: fin,
+                        giro_comercial: giro,
+                        ubicacion_calle: ubicacion,
+                        descripcion: desc,
+                        imagen_url: imagen,
+                        activa: true,
+                        publicada: false // Nace en borrador hasta que se confirme y publique el plano
+                    })
+                });
+
+                const json = await res.json();
+                if (!res.ok || !json.ok) throw new Error(json.error || 'Error al registrar la feria.');
+
+                mostrarNotificacion(`✅ Feria '${json.data.nombre}' registrada en borrador. Delimite los trazos en el mapa...`);
+                cerrarWizard();
+
+                // Abrir inmediatamente el editor de plano para esta nueva feria
+                abrirEditorPlanoFeria(json.data);
+            } catch (err) {
+                mostrarNotificacion(err.message, true);
+            }
+        };
+    }
+}
+
+// Configurar botones del editor de plano y herramientas multi-línea
+function configurarBotonesEditorPlano() {
+    if (btnVolverTableroAdmin) {
+        btnVolverTableroAdmin.onclick = () => {
+            if (adminElasticLine) {
+                adminElasticLine.remove();
+                adminElasticLine = null;
+            }
+            if (ghostPolygonStamp) {
+                ghostPolygonStamp.remove();
+                ghostPolygonStamp = null;
+            }
+            adminViewEditor.classList.add('hidden');
+            adminViewTablero.classList.remove('hidden');
+            cargarTableroFeriasAdmin();
+        };
+    }
+
+    // Botón Trazar Nueva Línea
+    if (btnTrazarNuevaLinea) {
+        btnTrazarNuevaLinea.onclick = () => {
+            trazadoTemporal = [];
+            activarModoEditor('TRAZAR_CALLE');
+            mostrarNotificacion('✏️ Modo Trazado: Haga clic en el Punto A para iniciar la nueva hilera.');
+        };
+    }
+
+    // Botón Estampar Puesto Individual
+    if (btnModoEstamparPuesto) {
+        btnModoEstamparPuesto.onclick = () => {
+            activarModoEditor('ESTAMPAR_PUESTO');
+        };
+    }
+
+    // Cancelar Estampado Individual
+    if (btnCancelarEstampar) {
+        btnCancelarEstampar.onclick = () => {
+            activarModoEditor('EDITAR_LINEA');
+        };
+    }
+
+    // Selector de Línea Activa
+    if (selectLineaActiva) {
+        selectLineaActiva.onchange = () => {
+            seleccionarLinea(parseInt(selectLineaActiva.value, 10));
+        };
+    }
+
+    // Ajuste de cantidad de puestos en vivo (Stepper + / -)
+    if (btnIncrementarPuestos) {
+        btnIncrementarPuestos.onclick = () => {
+            const linea = lineasFeria.find(l => l.id_linea === idLineaSeleccionada);
+            if (!linea) return;
+            linea.cantidadPuestos = (parseInt(linea.cantidadPuestos, 10) || 1) + 1;
+            if (inputCantidadPuestosLinea) inputCantidadPuestosLinea.value = linea.cantidadPuestos;
+            regenerarPuestosDeLinea(linea);
+            actualizarSelectorLineasUI();
+            renderizarTodoEnMapaAdmin();
+        };
+    }
+
+    if (btnDecrementarPuestos) {
+        btnDecrementarPuestos.onclick = () => {
+            const linea = lineasFeria.find(l => l.id_linea === idLineaSeleccionada);
+            if (!linea || linea.cantidadPuestos <= 1) return;
+            linea.cantidadPuestos = linea.cantidadPuestos - 1;
+            if (inputCantidadPuestosLinea) inputCantidadPuestosLinea.value = linea.cantidadPuestos;
+            regenerarPuestosDeLinea(linea);
+            actualizarSelectorLineasUI();
+            renderizarTodoEnMapaAdmin();
+        };
+    }
+
+    if (inputCantidadPuestosLinea) {
+        inputCantidadPuestosLinea.onchange = () => {
+            const linea = lineasFeria.find(l => l.id_linea === idLineaSeleccionada);
+            if (!linea) return;
+            const nuevaCant = Math.max(1, parseInt(inputCantidadPuestosLinea.value, 10) || 1);
+            linea.cantidadPuestos = nuevaCant;
+            regenerarPuestosDeLinea(linea);
+            actualizarSelectorLineasUI();
+            renderizarTodoEnMapaAdmin();
+        };
+    }
+
+    // Eliminar Línea Activa
+    if (btnEliminarLineaActiva) {
+        btnEliminarLineaActiva.onclick = () => {
+            const idx = lineasFeria.findIndex(l => l.id_linea === idLineaSeleccionada);
+            if (idx === -1) return;
+            const linea = lineasFeria[idx];
+
+            const conf = confirm(`¿Desea eliminar ${linea.nombre} y todos sus casilleros?`);
+            if (!conf) return;
+
+            // Eliminar puestos asociados
+            puestosAdminEditando = puestosAdminEditando.filter(p => p.id_linea !== linea.id_linea);
+            lineasFeria.splice(idx, 1);
+
+            if (lineasFeria.length > 0) {
+                idLineaSeleccionada = lineasFeria[0].id_linea;
+                actualizarSelectorLineasUI();
+            } else {
+                idLineaSeleccionada = null;
+                activarModoEditor('TRAZAR_CALLE');
+                actualizarSelectorLineasUI();
+            }
+
+            renderizarTodoEnMapaAdmin();
+            mostrarNotificacion(`🗑️ ${linea.nombre} eliminada.`);
+        };
+    }
+
+    if (btnGuardarPlanoFeria) {
+        btnGuardarPlanoFeria.onclick = guardarPlanoFeriaEnServidor;
+    }
+}
+
+// ============================================================================
+// EXPERIENCIA DEL COMERCIANTE: CATÁLOGO DE FERIAS Y RESERVA EN PLANO
+// ============================================================================
+async function cargarCatalogoFeriasComerciante() {
+    if (!comercianteCatalogoGrid) return;
+    comercianteCatalogoGrid.innerHTML = '<div style="padding:20px; color:var(--muni-gray);">Cargando catálogo de ferias...</div>';
+
+    try {
+        const res = await fetch('/api/catastro/ferias?solo_publicadas=true');
+        const json = await res.json();
+        if (!json.ok || !json.data) return;
+
+        feriasCache = json.data;
+        comercianteCatalogoGrid.innerHTML = '';
+
+        if (feriasCache.length === 0) {
+            comercianteCatalogoGrid.innerHTML = `
+                <div style="grid-column: 1 / -1; background:#F8FAFC; border:1px solid #CBD5E1; border-radius:8px; padding:30px; text-align:center;">
+                    <p style="color:var(--muni-gray);">No hay ferias disponibles para postulación en este momento.</p>
+                </div>
+            `;
+            return;
+        }
+
+        feriasCache.forEach(feria => {
+            const card = document.createElement('div');
+            card.className = 'feria-card-item';
+
+            const imgUrl = feria.imagen_url || 'https://images.unsplash.com/photo-1513151233558-d860c5398176?w=600&auto=format&fit=crop&q=80';
+            const fInicio = feria.fecha_inicio ? new Date(feria.fecha_inicio).toLocaleDateString('es-PE') : '-';
+            const fFin = feria.fecha_fin ? new Date(feria.fecha_fin).toLocaleDateString('es-PE') : '-';
+            const disponibles = feria.puestos_disponibles || 0;
+
+            const badgeCupo = disponibles > 0 
+                ? `<span class="pill-cupo-disponible">🟢 ${disponibles} puestos disponibles</span>`
+                : `<span class="pill-cupo-agotado">🔴 Sin cupos libres</span>`;
+
+            card.innerHTML = `
+                <div class="feria-card-media">
+                    <img src="${imgUrl}" alt="${feria.nombre}" class="feria-card-img" onerror="this.src='https://images.unsplash.com/photo-1513151233558-d860c5398176?w=600&auto=format&fit=crop&q=80'">
+                    <span class="feria-card-badge-top">${feria.ordenanza_municipal}</span>
+                </div>
+                <div class="feria-card-body">
+                    <h4 class="feria-card-title">${feria.nombre}</h4>
+                    <div class="feria-card-meta">
+                        <div class="feria-card-meta-row"><span>📍</span> <strong>${feria.ubicacion_calle || 'Vía Pública'}</strong></div>
+                        <div class="feria-card-meta-row"><span>📅</span> ${fInicio} al ${fFin}</div>
+                        <div class="feria-card-meta-row"><span>🏷️</span> Giro: <strong>${feria.giro_comercial || 'ARTESANIAS'}</strong></div>
+                    </div>
+                    <div class="feria-card-pills">
+                        ${badgeCupo}
+                    </div>
+                    <div class="feria-card-footer">
+                        <button type="button" class="btn-card-primary btn-ver-plano-feria" data-id="${feria.id_feria}">
+                            🗺️ Ver Plano y Reservar Puesto
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            comercianteCatalogoGrid.appendChild(card);
+        });
+
+        // Configurar botones de tarjetas de comerciante
+        comercianteCatalogoGrid.querySelectorAll('.btn-ver-plano-feria').forEach(btn => {
+            btn.onclick = () => {
+                const id = parseInt(btn.dataset.id, 10);
+                const feria = feriasCache.find(f => f.id_feria === id);
+                if (feria) abrirPlanoFeriaComerciante(feria);
+            };
+        });
+    } catch (err) {
+        console.error('Error cargando catálogo de comerciante:', err);
+    }
+}
+
+function abrirPlanoFeriaComerciante(feria) {
+    feriaSeleccionadaComerciante = feria;
+
+    comerciantePlanoOrdenanza.innerText = feria.ordenanza_municipal;
+    comerciantePlanoNombre.innerText = feria.nombre;
+    comerciantePlanoGiro.innerText = feria.giro_comercial || 'ARTESANIAS';
+
+    // Alternar vistas
+    comercianteViewCatalogo.classList.add('hidden');
+    comercianteViewPlano.classList.remove('hidden');
+
+    if (!comercianteMap) {
+        comercianteMap = crearMapaLeaflet('comerciante-mapa-leaflet');
+        if (comercianteMap) {
+            comercianteMarkersLayer = L.layerGroup().addTo(comercianteMap);
+            comerciantePolylineLayer = L.layerGroup().addTo(comercianteMap);
+        }
+    }
+
+    setTimeout(() => {
+        if (comercianteMap) {
+            comercianteMap.invalidateSize();
+            cargarPlanoFeriaComerciante(feria);
+        }
+    }, 250);
+}
+
+function cargarPlanoFeriaComerciante(feria) {
+    if (!comercianteMap) return;
+
+    comercianteMarkersLayer.clearLayers();
+    comerciantePolylineLayer.clearLayers();
+
+    let geom = null;
+    let pA = null;
+
+    let allPoints = [];
+
+    // 1. Trazado de las líneas y restricción de navegación según las líneas trazadas
+    if (feria.lineas && Array.isArray(feria.lineas) && feria.lineas.length > 0) {
+        feria.lineas.forEach(l => {
+            if (l.pA && l.pB) {
+                const ptA = L.latLng(l.pA.lat, l.pA.lng);
+                const ptB = L.latLng(l.pB.lat, l.pB.lng);
+                allPoints.push(ptA, ptB);
+
+                // Línea central azul discontinua (eje de la fila de puestos)
+                L.polyline([ptA, ptB], {
+                    color: '#2563EB',
+                    weight: 4,
+                    dashArray: '8, 8',
+                    opacity: 0.90
+                }).addTo(comerciantePolylineLayer);
+            }
+        });
+    } else if (feria.trazado_linea && Array.isArray(feria.trazado_linea) && feria.trazado_linea.length >= 2) {
+        const pts = feria.trazado_linea.map(pt => L.latLng(pt[0], pt[1]));
+        allPoints = pts;
+        pA = pts[0];
+        const pB = pts[pts.length - 1];
+        geom = calcularGeometriaCalle(pA, pB);
+
+        L.polyline(pts, {
+            color: '#2563EB',
+            weight: 5,
+            dashArray: '10, 10',
+            opacity: 0.95
+        }).addTo(comerciantePolylineLayer);
+    }
+
+    if (allPoints.length > 0) {
+        // Restringir navegación estrictamente al área de la feria según las líneas trazadas
+        const bounds = L.latLngBounds(allPoints);
+        comercianteMap.setMaxBounds(bounds.pad(0.35));
+        comercianteMap.setMinZoom(17);
+        comercianteMap.fitBounds(bounds, { padding: [40, 40], maxZoom: 19 });
+    } else {
+        comercianteMap.setMaxBounds(null);
+        comercianteMap.setMinZoom(14);
+        comercianteMap.setView([-13.1631, -74.2236], 18);
+    }
+
+    // Verificar si el comerciante ya tiene una reserva activa
+    verificarReservaActivaComerciante();
+
+    // 2. Puestos en el mapa como polígonos vectoriales nativos (cuadrados geométricos)
+    const puestos = feria.puestos || [];
+    puestos.forEach((p, idx) => {
+        let coordsPoly = p.poligono;
+
+        if (!coordsPoly && geom && pA) {
+            const acera = p.acera || 'IZQUIERDA';
+            const w0 = acera === 'DERECHA' ? -1.8 : 1.8;
+            const w1 = acera === 'DERECHA' ? -3.8 : 3.8;
+            const s0 = 2.0 + (idx * 2.25);
+            const s1 = s0 + 2.0;
+            const gen = calcularPoligonoCasillero(geom, pA, s0, s1, w0, w1);
+            coordsPoly = gen.polygonLatLngs;
+        }
+
+        if (!coordsPoly && p.latitud && p.longitud) {
+            const d = 0.000018;
+            coordsPoly = [
+                [p.latitud - d, p.longitud - d],
+                [p.latitud - d, p.longitud + d],
+                [p.latitud + d, p.longitud + d],
+                [p.latitud + d, p.longitud - d]
+            ];
+        }
+
+        if (!coordsPoly) return;
+
+        let fillColor = '#86EFAC'; // Verde
+        let borderColor = '#15803D';
+        let borderWidth = 2;
+        let dashArray = null;
+
+        if (p.tipo_espacio === 'DEFENSA_CIVIL' || (p.estado === 'BLOQUEADO' && p.motivo_bloqueo && p.motivo_bloqueo.includes('CENEPRED'))) {
+            fillColor = '#FCA5A5'; // Rojo
+            borderColor = '#DC2626';
+            borderWidth = 2.5;
+        } else if (p.tipo_espacio === 'INTERSECCION') {
+            fillColor = '#E2E8F0'; // Gris
+            borderColor = '#64748B';
+            dashArray = '4, 4';
+        } else if (p.estado === 'RESERVADO') {
+            fillColor = '#FDE047'; // Amarillo
+            borderColor = '#CA8A04';
+            borderWidth = 2.5;
+        } else if (p.estado === 'AUTORIZADO') {
+            fillColor = '#93C5FD'; // Azul
+            borderColor = '#2563EB';
+        } else if (p.estado === 'BLOQUEADO') {
+            fillColor = '#FCA5A5';
+            borderColor = '#DC2626';
+        }
+
+        const polygon = L.polygon(coordsPoly, {
+            color: borderColor,
+            fillColor: fillColor,
+            fillOpacity: 0.85,
+            weight: borderWidth,
+            dashArray: dashArray,
+            className: 'leaflet-puesto-polygon'
+        });
+
+        const precio = Number(p.precio_tupa || 45).toFixed(0);
+
+        if (p.tipo_espacio === 'COMERCIAL') {
+            polygon.bindTooltip(`
+                <strong>${p.codigo_puesto}</strong> (2.00 m × 2.00 m = 4.00 m²)<br>
+                Tarifa TUPA: <strong>S/ ${precio}.00</strong><br>
+                Estado: <strong>${p.estado}</strong><br>
+                ${p.estado === 'DISPONIBLE' ? '<strong style="color:#15803D;">✓ Haz clic para ver ficha y reservar</strong>' : ''}
+            `, { direction: 'top', className: 'puesto-geo-tooltip' });
+
+            polygon.on('click', () => {
+                if (p.estado === 'DISPONIBLE') {
+                    abrirModalReservaComerciante(p);
+                } else if (p.estado === 'RESERVADO') {
+                    mostrarNotificacion(`⚠️ El puesto ${p.codigo_puesto} está reservado (plazo de 24 horas para pago en caja).`, true);
+                } else if (p.estado === 'AUTORIZADO') {
+                    mostrarNotificacion(`🔴 El puesto ${p.codigo_puesto} ya fue adjudicado a otro comerciante.`, true);
+                } else {
+                    mostrarNotificacion(`⛔ El puesto ${p.codigo_puesto} no está disponible.`, true);
+                }
+            });
+        } else {
+            polygon.bindTooltip(`
+                <strong>${p.codigo_puesto}</strong><br>
+                ${p.tipo_espacio === 'INTERSECCION' ? '🚧 Cruce de Calle / Paso Peatonal Libre' : '🚒 Zona de Seguridad CENEPRED / Hidrante'}<br>
+                <em>Espacio libre por normativa de seguridad</em>
+            `, { direction: 'top', className: 'puesto-geo-tooltip' });
+        }
+
+        comercianteMarkersLayer.addLayer(polygon);
+    });
+}
+
+async function verificarReservaActivaComerciante() {
+    if (!sesionActiva || !sesionActiva.token) return;
+    try {
+        const res = await fetch('/api/reservas/mi-reserva', {
+            headers: { 'Authorization': `Bearer ${sesionActiva.token}` }
+        });
+        const data = await res.json();
+        const bannerActiva = document.getElementById('banner-reserva-activa-comerciante');
+        const txtPuesto = document.getElementById('texto-reserva-activa-puesto');
+
+        if (data.ok && data.data && ['PENDIENTE_PAGO', 'PAGO_EN_REVISION'].includes(data.data.estado_reserva)) {
+            const idReservaPuesto = data.data.id_puesto;
+            let codigoPuesto = `ID #${idReservaPuesto}`;
+            if (feriaSeleccionadaComerciante && feriaSeleccionadaComerciante.puestos) {
+                const p = feriaSeleccionadaComerciante.puestos.find(x => x.id_puesto === idReservaPuesto);
+                if (p) codigoPuesto = p.codigo_puesto;
+            }
+            if (txtPuesto) txtPuesto.innerText = `Tiene reservado el Puesto ${codigoPuesto}`;
+            if (bannerActiva) bannerActiva.classList.remove('hidden');
+
+            if (data.data.fecha_vencimiento_24h) {
+                iniciarTemporizador24h(new Date(data.data.fecha_vencimiento_24h));
+            }
+        } else {
+            if (bannerActiva) bannerActiva.classList.add('hidden');
+        }
+    } catch (e) {
+        console.warn('No se pudo verificar reserva activa:', e);
+    }
+}
+
+function abrirModalReservaComerciante(puesto) {
+    puestoSeleccionadoParaReserva = puesto;
+    reservaModalCodigo.innerText = `PUESTO ${puesto.codigo_puesto}`;
+    reservaModalDesc.innerText = puesto.descripcion || 'Puesto reglamentario de 2.00 m × 2.00 m (4.00 m²)';
+    reservaModalGiro.innerText = feriaSeleccionadaComerciante ? feriaSeleccionadaComerciante.giro_comercial : 'Giro Autorizado';
+    reservaModalPrecio.innerText = `S/ ${Number(puesto.precio_tupa || 45).toFixed(2)}`;
+
+    modalReservaComerciante.classList.remove('hidden');
+}
+
+function configurarModalReservaComerciante() {
+    const cerrarModal = () => {
+        if (modalReservaComerciante) modalReservaComerciante.classList.add('hidden');
+    };
+
+    if (btnCerrarReservaModal) btnCerrarReservaModal.onclick = cerrarModal;
+    if (btnCancelarModalReserva) btnCancelarModalReserva.onclick = cerrarModal;
+
+    // Botón cancelar / liberar reserva activa
+    const btnCancelarMiReserva = document.getElementById('btn-cancelar-mi-reserva');
+    if (btnCancelarMiReserva) {
+        btnCancelarMiReserva.onclick = async () => {
+            const conf = confirm('¿Desea cancelar su reserva actual para liberar el puesto y postular a otro?');
+            if (!conf) return;
+
+            btnCancelarMiReserva.disabled = true;
+            try {
+                const res = await fetch('/api/reservas/mi-reserva', {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${sesionActiva.token}` }
+                });
+                const data = await res.json();
+
+                if (res.ok && data.exito) {
+                    mostrarNotificacion('✅ Reserva cancelada. El casillero ha quedado libre.');
+                    const bannerActiva = document.getElementById('banner-reserva-activa-comerciante');
+                    if (bannerActiva) bannerActiva.classList.add('hidden');
+                    if (bannerExitoReserva) bannerExitoReserva.classList.add('hidden');
+                    if (alertaAntiacaparamiento) alertaAntiacaparamiento.classList.add('hidden');
+
+                    // Recargar datos actualizados de la feria
+                    if (feriaSeleccionadaComerciante) {
+                        try {
+                            const resFeria = await fetch(`/api/catastro/ferias/${feriaSeleccionadaComerciante.id_feria}`);
+                            const jsonFeria = await resFeria.json();
+                            if (jsonFeria.ok) {
+                                feriaSeleccionadaComerciante = jsonFeria.data;
+                            }
+                        } catch (e) {
+                            console.warn('Error al actualizar datos de la feria:', e);
+                        }
+                        cargarPlanoFeriaComerciante(feriaSeleccionadaComerciante);
+                    }
+                } else {
+                    mostrarNotificacion(data.mensaje || data.error || 'Error al cancelar reserva.', true);
+                }
+            } catch (err) {
+                mostrarNotificacion(`Error: ${err.message}`, true);
+            } finally {
+                btnCancelarMiReserva.disabled = false;
+            }
+        };
+    }
+
+    if (btnConfirmarModalReserva) {
+        btnConfirmarModalReserva.onclick = async () => {
+            if (!puestoSeleccionadoParaReserva) return;
+
+            btnConfirmarModalReserva.disabled = true;
+            btnConfirmarModalReserva.innerText = 'Procesando Transacción Segura...';
+
+            try {
+                const res = await fetch('/api/reservas', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${sesionActiva.token}`
+                    },
+                    body: JSON.stringify({
+                        id_puesto: puestoSeleccionadoParaReserva.id_puesto
+                    })
+                });
+
+                let data = null;
+                const ct = res.headers.get('content-type') || '';
+                if (ct.includes('application/json')) {
+                    data = await res.json();
+                } else {
+                    const txt = await res.text();
+                    throw new Error(txt || `Error del servidor HTTP ${res.status}`);
+                }
+                cerrarModal();
+
+                if (res.status === 201) {
+                    if (alertaConcurrencia) alertaConcurrencia.classList.add('hidden');
+                    if (alertaAntiacaparamiento) alertaAntiacaparamiento.classList.add('hidden');
+
+                    const fechaFin = new Date(data.fecha_vencimiento_24h || (Date.now() + 24 * 60 * 60 * 1000));
+                    if (fechaVencimientoTexto) {
+                        fechaVencimientoTexto.innerText = fechaFin.toLocaleString('es-PE', {
+                            dateStyle: 'short',
+                            timeStyle: 'medium'
+                        });
+                    }
+
+                    if (bannerExitoReserva) bannerExitoReserva.classList.remove('hidden');
+                    iniciarTemporizador24h(fechaFin);
+
+                    mostrarNotificacion('✅ ¡Reserva confirmada exitosamente por 24 horas!');
+                    
+                    // Refrescar estado y mapa
+                    puestoSeleccionadoParaReserva.estado = 'RESERVADO';
+                    if (feriaSeleccionadaComerciante) {
+                        try {
+                            const resFeria = await fetch(`/api/catastro/ferias/${feriaSeleccionadaComerciante.id_feria}`);
+                            const jsonFeria = await resFeria.json();
+                            if (jsonFeria.ok) {
+                                feriaSeleccionadaComerciante = jsonFeria.data;
+                            }
+                        } catch (e) {
+                            console.warn('Error al actualizar plano tras reserva:', e);
+                        }
+                        cargarPlanoFeriaComerciante(feriaSeleccionadaComerciante);
+                    }
+                } else if (res.status === 409) {
+                    if (bannerExitoReserva) bannerExitoReserva.classList.add('hidden');
+                    if (alertaAntiacaparamiento) alertaAntiacaparamiento.classList.add('hidden');
+                    if (alertaConcurrencia) alertaConcurrencia.classList.remove('hidden');
+
+                    mostrarNotificacion('⚠️ Conflicto de Concurrencia: Puesto tomado por otro comerciante.', true);
+                } else if (res.status === 400 && data.codigo === 'LIMITE_PUESTO_EXCEDIDO') {
+                    if (bannerExitoReserva) bannerExitoReserva.classList.add('hidden');
+                    if (alertaConcurrencia) alertaConcurrencia.classList.add('hidden');
+                    if (alertaAntiacaparamiento) alertaAntiacaparamiento.classList.remove('hidden');
+
+                    mostrarNotificacion('⛔ Regla Anti-Acaparamiento: Límite de 1 puesto por ciudadano.', true);
+                } else {
+                    mostrarNotificacion(data.error || 'Ocurrió un error al procesar la reserva.', true);
+                }
+            } catch (err) {
+                mostrarNotificacion(`Error de conexión: ${err.message}`, true);
+            } finally {
+                btnConfirmarModalReserva.disabled = false;
+                btnConfirmarModalReserva.innerText = '🟢 Confirmar Reserva de este Puesto';
+            }
+        };
+    }
+}
+
+// Botón volver al catálogo desde el plano
+if (btnVolverCatalogoComerciante) {
+    btnVolverCatalogoComerciante.onclick = () => {
+        comercianteViewPlano.classList.add('hidden');
+        comercianteViewCatalogo.classList.remove('hidden');
+        cargarCatalogoFeriasComerciante();
+    };
+}
+
+// ============================================================================
+// INICIALIZACIÓN DE MÓDULOS (ADMIN Y COMERCIANTE)
+// ============================================================================
+async function inicializarModuloCatastro() {
+    if (!boxCatastroAdmin) return;
+    boxCatastroAdmin.classList.remove('hidden');
+
+    configurarModalCrearFeria();
+    configurarBotonesEditorPlano();
+    configurarPopupPreguntarPuestos();
+    configurarEventosFichaAdmin();
+    configurarEventosMapaAdmin();
+
+    // Mostrar vista de tablero de ferias por defecto
+    adminViewEditor.classList.add('hidden');
+    adminViewTablero.classList.remove('hidden');
+
+    await cargarTableroFeriasAdmin();
+}
+
+async function inicializarModuloReservas() {
+    if (!boxReservaComerciante) return;
+    boxReservaComerciante.classList.remove('hidden');
+
+    if (alertaConcurrencia) alertaConcurrencia.classList.add('hidden');
+    if (alertaAntiacaparamiento) alertaAntiacaparamiento.classList.add('hidden');
+    if (bannerExitoReserva) bannerExitoReserva.classList.add('hidden');
+
+    configurarModalReservaComerciante();
+
+    // Mostrar catálogo de ferias por defecto
+    comercianteViewPlano.classList.add('hidden');
+    comercianteViewCatalogo.classList.remove('hidden');
+
+    await cargarCatalogoFeriasComerciante();
 }
 
 function iniciarTemporizador24h(fechaFin) {
@@ -1329,7 +2632,7 @@ function iniciarTemporizador24h(fechaFin) {
         const diff = fechaFin.getTime() - ahora;
 
         if (diff <= 0) {
-            contador24hReloj.innerText = '00:00:00 (PLAZO EXPIRADO)';
+            if (contador24hReloj) contador24hReloj.innerText = '00:00:00 (PLAZO EXPIRADO)';
             clearInterval(intervalReloj24h);
             return;
         }
@@ -1339,7 +2642,7 @@ function iniciarTemporizador24h(fechaFin) {
         const segundos = Math.floor((diff % (1000 * 60)) / 1000);
 
         const pad = (n) => String(n).padStart(2, '0');
-        contador24hReloj.innerText = `${pad(horas)}:${pad(minutos)}:${pad(segundos)}`;
+        if (contador24hReloj) contador24hReloj.innerText = `${pad(horas)}:${pad(minutos)}:${pad(segundos)}`;
     };
 
     actualizarReloj();

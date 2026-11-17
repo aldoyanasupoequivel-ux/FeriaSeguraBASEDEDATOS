@@ -62,6 +62,10 @@ CREATE TABLE puestos (
     ancho_m DECIMAL(3,2) DEFAULT 2.00 NOT NULL CHECK (ancho_m = 2.00),
     largo_m DECIMAL(3,2) DEFAULT 2.00 NOT NULL CHECK (largo_m = 2.00),
     area_m2 DECIMAL(4,2) DEFAULT 4.00 NOT NULL CHECK (area_m2 = 4.00),
+    precio_tupa DECIMAL(6,2) DEFAULT 45.00 NOT NULL,
+    descripcion VARCHAR(250) DEFAULT 'Puesto ferial estandarizado 2.00 m x 2.00 m',
+    latitud DECIMAL(10,8),
+    longitud DECIMAL(11,8),
     estado VARCHAR(20) DEFAULT 'DISPONIBLE' NOT NULL CHECK (estado IN ('DISPONIBLE', 'RESERVADO', 'AUTORIZADO', 'BLOQUEADO')),
     motivo_bloqueo VARCHAR(200)
 );
