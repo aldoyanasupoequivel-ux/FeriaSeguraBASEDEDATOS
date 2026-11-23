@@ -259,10 +259,10 @@ const pool = {
                     const idComerciante = parseInt(params[0], 10);
                     const idPuesto = parseInt(params[1], 10);
 
-                    // Regla Anti-Acaparamiento: WHERE estado_reserva IN ('PENDIENTE_PAGO', 'PAGO_EN_REVISION', 'AUTORIZADA')
+                    // Regla Anti-Acaparamiento: WHERE estado_reserva IN ('PENDIENTE_PAGO', 'PAGO_EN_REVISION', 'AUTORIZADA', 'AUTORIZADO')
                     const reservaActiva = db.reservas.find(r =>
                         r.id_comerciante === idComerciante &&
-                        ['PENDIENTE_PAGO', 'PAGO_EN_REVISION', 'AUTORIZADA'].includes(r.estado_reserva)
+                        ['PENDIENTE_PAGO', 'PAGO_EN_REVISION', 'AUTORIZADA', 'AUTORIZADO'].includes(r.estado_reserva)
                     );
 
                     if (reservaActiva) {
@@ -308,9 +308,30 @@ const pool = {
                     const idComerciante = parseInt(params[0], 10);
                     const reservaActiva = db.reservas.find(r =>
                         r.id_comerciante === idComerciante &&
-                        ['PENDIENTE_PAGO', 'PAGO_EN_REVISION', 'AUTORIZADA'].includes(r.estado_reserva)
+                        ['PENDIENTE_PAGO', 'PAGO_EN_REVISION', 'AUTORIZADA', 'AUTORIZADO'].includes(r.estado_reserva)
                     );
                     return { rows: reservaActiva ? [{ ...reservaActiva }] : [] };
+                }
+
+                // 4.b Actualizar estado de reserva (ej: aprobación de pago TUPA)
+                if (sql.includes('UPDATE reservas') && sql.includes('estado_reserva')) {
+                    const idReserva = parseInt(params[1] !== undefined ? params[1] : params[0], 10);
+                    const nuevoEstado = String(params[0]);
+                    const res = db.reservas.find(r => r.id_reserva === idReserva);
+                    if (res) {
+                        res.estado_reserva = nuevoEstado;
+                    }
+                    return { rows: [] };
+                }
+
+                // 4.c Actualizar puesto a AUTORIZADO
+                if (sql.includes('UPDATE puestos') && sql.includes('AUTORIZADO')) {
+                    const idPuesto = parseInt(params[0], 10);
+                    const puesto = db.puestos.find(p => p.id_puesto === idPuesto);
+                    if (puesto) {
+                        puesto.estado = 'AUTORIZADO';
+                    }
+                    return { rows: [] };
                 }
 
                 // 5. Cancelar reserva existente

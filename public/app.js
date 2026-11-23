@@ -2809,10 +2809,20 @@ async function verificarReservaActivaComerciante() {
         const data = await res.json();
         const bannerActiva = document.getElementById('banner-reserva-activa-comerciante');
         const txtPuesto = document.getElementById('texto-reserva-activa-puesto');
+        const txtSub = document.getElementById('texto-reserva-activa-sub');
+        const bannerCat = document.getElementById('banner-exito-reserva-cat');
+        const tituloCat = document.getElementById('titulo-exito-cat');
+        const txtCat = document.getElementById('texto-exito-tupa-cat');
+        const boxRelojCat = document.getElementById('box-temporizador-cat');
+        const bannerPlano = document.getElementById('banner-exito-reserva');
+        const btnCancelar = document.getElementById('btn-cancelar-mi-reserva');
+        const btnSimularPlano = document.getElementById('btn-simular-pago-tupa');
+        const btnSimularCat = document.getElementById('btn-simular-pago-tupa-cat');
+        const btnSimularBanner = document.getElementById('btn-simular-pago-tupa-banner');
 
-        if (data.ok && data.data && ['PENDIENTE_PAGO', 'PAGO_EN_REVISION'].includes(data.data.estado_reserva)) {
+        if (data.ok && data.data && ['PENDIENTE_PAGO', 'PAGO_EN_REVISION', 'AUTORIZADO', 'AUTORIZADA'].includes(data.data.estado_reserva)) {
             const idReservaPuesto = data.data.id_puesto;
-            let codigoPuesto = `ID #${idReservaPuesto}`;
+            let codigoPuesto = `Puesto #${idReservaPuesto}`;
             if (feriaSeleccionadaComerciante && feriaSeleccionadaComerciante.puestos) {
                 const p = feriaSeleccionadaComerciante.puestos.find(x => x.id_puesto === idReservaPuesto);
                 if (p) codigoPuesto = p.codigo_puesto;
@@ -2832,11 +2842,53 @@ async function verificarReservaActivaComerciante() {
 
             if (bannerActiva) bannerActiva.classList.remove('hidden');
 
-            if (data.data.fecha_vencimiento_24h) {
-                iniciarTemporizador24h(new Date(data.data.fecha_vencimiento_24h));
+            const esAutorizado = data.data.estado_reserva === 'AUTORIZADO' || data.data.estado_reserva === 'AUTORIZADA';
+
+            if (esAutorizado) {
+                // Estado AUTORIZADO (Criterio 1: Habilitado para descarga de ficha oficial)
+                if (txtPuesto) txtPuesto.innerHTML = `<span style="color:#15803D;">✔ AUTORIZADO:</span> Puesto ${codigoPuesto}`;
+                if (txtSub) txtSub.innerText = 'Tasa municipal TUPA validada. Su Ficha Oficial con Código QR firmado está lista para descargar.';
+                if (bannerActiva) {
+                    bannerActiva.classList.remove('hidden');
+                    bannerActiva.style.borderLeft = '4px solid #15803D';
+                }
+
+                if (tituloCat) tituloCat.innerHTML = `¡Puesto ${codigoPuesto} Adjudicado Oficialmente!`;
+                if (txtCat) txtCat.innerText = 'Pago TUPA acreditado. Ya puede descargar su Ficha Municipal de Autorización con Código QR.';
+                if (boxRelojCat) boxRelojCat.classList.add('hidden');
+                if (bannerCat) bannerCat.classList.remove('hidden');
+
+                if (btnCancelar) btnCancelar.classList.add('hidden');
+                if (btnSimularPlano) btnSimularPlano.classList.add('hidden');
+                if (btnSimularCat) btnSimularCat.classList.add('hidden');
+                if (btnSimularBanner) btnSimularBanner.classList.add('hidden');
+            } else {
+                // Estado PENDIENTE_PAGO o PAGO_EN_REVISION (Criterio 2: Reserva activa con plazo perentorio de 24h)
+                if (txtPuesto) txtPuesto.innerText = `Tiene reservado el Puesto ${codigoPuesto}`;
+                if (txtSub) txtSub.innerText = 'Su reserva está vigente por 24 horas para pago TUPA. Puede cancelar si desea postular a otro casillero.';
+                if (bannerActiva) {
+                    bannerActiva.classList.remove('hidden');
+                    bannerActiva.style.borderLeft = '4px solid #C5A15D';
+                }
+
+                if (tituloCat) tituloCat.innerText = '¡Usted ya cuenta con una Reserva Activa!';
+                if (txtCat) txtCat.innerText = 'Dispone de 24 horas para abonar la tasa TUPA en caja municipal.';
+                if (boxRelojCat) boxRelojCat.classList.remove('hidden');
+                if (bannerCat) bannerCat.classList.remove('hidden');
+
+                if (btnCancelar) btnCancelar.classList.remove('hidden');
+                if (btnSimularPlano) btnSimularPlano.classList.remove('hidden');
+                if (btnSimularCat) btnSimularCat.classList.remove('hidden');
+                if (btnSimularBanner) btnSimularBanner.classList.remove('hidden');
+
+                if (data.data.fecha_vencimiento_24h) {
+                    iniciarTemporizador24h(new Date(data.data.fecha_vencimiento_24h));
+                }
             }
         } else {
             if (bannerActiva) bannerActiva.classList.add('hidden');
+            if (bannerCat) bannerCat.classList.add('hidden');
+            if (bannerPlano) bannerPlano.classList.add('hidden');
         }
     } catch (e) {
         console.warn('No se pudo verificar reserva activa:', e);
@@ -2999,6 +3051,79 @@ function actualizarCalculoCargaElectrica() {
             btnConfirmar.innerText = 'Confirmar Reserva de este Puesto';
             btnConfirmar.title = '';
         }
+    }
+}
+
+// HISTORIA FSAH-10: DESCARGA DE FICHA MUNICIPAL Y VALIDACIÓN DE PAGO (Aldo Marcos)
+// ============================================================================
+async function descargarAutorizacionOficial() {
+    if (!sesionActiva || !sesionActiva.token) {
+        mostrarNotificacion('Debe iniciar sesión para descargar la credencial.', true);
+        return;
+    }
+
+    try {
+        mostrarNotificacion('Procesando solicitud de Ficha Municipal...');
+        const res = await fetch('/api/reservas/mi-credencial/pdf', {
+            headers: { 'Authorization': `Bearer ${sesionActiva.token}` }
+        });
+
+        // Criterio 2: Denegación formal con mensaje exacto si no está AUTORIZADO
+        if (res.status === 403) {
+            const data = await res.json().catch(() => ({}));
+            const mensajeError = data.error || 'La credencial municipal solo se emite una vez validado el pago de la tasa TUPA';
+            mostrarNotificacion(mensajeError, true);
+            alert(`Acción Denegada por Normativa Municipal:\n\n${mensajeError}`);
+            return;
+        }
+
+        if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            mostrarNotificacion(data.error || 'Error al emitir la ficha municipal.', true);
+            return;
+        }
+
+        // Criterio 1: Descarga del documento PDF oficial con código QR firmado
+        const blob = await res.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Ficha_Municipal_Oficial_Autorizacion.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(url);
+        mostrarNotificacion('¡Ficha Municipal Oficial descargada exitosamente en PDF!');
+    } catch (err) {
+        mostrarNotificacion(`Error de descarga: ${err.message}`, true);
+    }
+}
+
+async function simularValidacionPagoTupa() {
+    if (!sesionActiva || !sesionActiva.token) return;
+    try {
+        mostrarNotificacion('Validando pago TUPA en caja municipal...');
+        const res = await fetch('/api/reservas/mi-reserva/aprobar-pago', {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${sesionActiva.token}` }
+        });
+        const data = await res.json();
+        if (data.ok) {
+            mostrarNotificacion('¡Pago TUPA validado con éxito! Postulación autorizada.');
+            await verificarReservaActivaComerciante();
+            if (feriaSeleccionadaComerciante) {
+                // Actualizar estado del puesto en el plano
+                if (data.reserva && feriaSeleccionadaComerciante.puestos) {
+                    const puesto = feriaSeleccionadaComerciante.puestos.find(p => p.id_puesto === data.reserva.id_puesto);
+                    if (puesto) puesto.estado = 'AUTORIZADO';
+                }
+                cargarPlanoFeriaComerciante(feriaSeleccionadaComerciante);
+            }
+        } else {
+            mostrarNotificacion(data.error || 'No se pudo validar el pago.', true);
+        }
+    } catch (err) {
+        mostrarNotificacion(err.message, true);
     }
 }
 
@@ -3285,11 +3410,24 @@ async function inicializarModuloReservas() {
 
     configurarModalReservaComerciante();
 
+    // Configurar botones de descarga de Ficha Municipal oficial con QR firmado (FSAH-10)
+    ['btn-descargar-ficha-pdf', 'btn-descargar-ficha-pdf-cat', 'btn-descargar-ficha-pdf-banner'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) btn.onclick = descargarAutorizacionOficial;
+    });
+
+    // Configurar botones de simulación de pago TUPA (FSAH-9)
+    ['btn-simular-pago-tupa', 'btn-simular-pago-tupa-cat', 'btn-simular-pago-tupa-banner'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) btn.onclick = simularValidacionPagoTupa;
+    });
+
     // Mostrar catálogo de ferias por defecto
     comercianteViewPlano.classList.add('hidden');
     comercianteViewCatalogo.classList.remove('hidden');
 
     await cargarCatalogoFeriasComerciante();
+    await verificarReservaActivaComerciante();
 }
 
 function iniciarTemporizador24h(fechaFin) {
