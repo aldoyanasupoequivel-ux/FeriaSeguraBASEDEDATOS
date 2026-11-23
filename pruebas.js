@@ -13,6 +13,7 @@ const authService = require('./src/services/authService');
 const aclService = require('./src/services/aclService');
 const catastroService = require('./src/services/catastroService');
 const reservaService = require('./src/services/reservaService');
+const controlElectricoService = require('./src/services/controlElectricoService');
 const { db, inicializarMatrizACL, reiniciarReservasYPuestos, reiniciarCatastro } = require('./src/db');
 
 let pruebasPasadas = 0;
@@ -394,6 +395,169 @@ async function correrSuite() {
 
         const puesto3 = db.puestos.find(p => p.id_puesto === 3);
         assert.strictEqual(puesto3.estado, 'RESERVADO', 'El puesto 3 debe quedar reservado para el ganador');
+    });
+
+    // ============================================================================
+    // SUITE 4: HISTORIA HU-05 / FSAH-8 (CONTROL DE SOBRECARGA ELÉCTRICA - TOPE 15 kW)
+    // Responsable: Erik Hernando Ayala Cisneros (Dev 4)
+    // Criterios de Aceptación:
+    //   - Criterio 1: Carga Permitida (12 kW + 1.5 kW = 13.5 kW <= 15 kW)
+    //   - Criterio 2: Tope Superado (14.5 kW + 1.0 kW = 15.5 kW > 15 kW -> Rechazo Defensa Civil)
+    // ============================================================================
+    console.log('\n================================================================');
+    console.log('🧪 EJECUTANDO PRUEBAS UNITARIAS - HISTORIA HU-05 / FSAH-8 (CONTROL ELÉCTRICO 15 kW)');
+    console.log('================================================================');
+
+    console.log('\n📌 CRITERIO 1: Catálogo Oficial de Artefactos y Cálculo de Potencia en Watts');
+
+    await test('Prueba 1: Listar catálogo oficial de artefactos autorizados por Defensa Civil', async () => {
+        const catalogo = controlElectricoService.listarCatalogoArtefactos();
+        assert.ok(Array.isArray(catalogo), 'El catálogo debe ser un arreglo');
+        assert.ok(catalogo.length >= 10, 'Debe contener al menos 10 artefactos tipificados');
+        const foco = catalogo.find(a => a.id_artefacto === 1);
+        assert.ok(foco && foco.potencia_nominal_w === 20, 'Foco LED debe tener 20 W nominales');
+        const freidora = catalogo.find(a => a.id_artefacto === 8);
+        assert.ok(freidora && freidora.potencia_nominal_w === 1500, 'Freidora debe tener 1500 W nominales');
+    });
+
+    await test('Prueba 2: Cálculo aritmético de potencia acumulada en Watts y kiloWatts', async () => {
+        const calculo = controlElectricoService.calcularPotenciaArtefactos([
+            { id_artefacto: 1, cantidad: 5 },  // 100 W
+            { id_artefacto: 8, cantidad: 1 }   // 1500 W
+        ]);
+        assert.strictEqual(calculo.total_w, 1600, 'La potencia total debe ser 1600 Watts');
+        assert.strictEqual(calculo.total_kw, 1.6, 'La potencia total debe ser 1.60 kW');
+    });
+
+    console.log('\n📌 CRITERIO 2: Carga Permitida según Normas CENEPRED (12 kW + 1.5 kW = 13.5 kW <= 15 kW)');
+
+    await test('Prueba 3: Dado un sector con 12 kW acumulados, Cuando un comerciante postula con 1.5 kW, Entonces el sistema acepta y actualiza a 13.5 kW', async () => {
+        reiniciarCatastro();
+
+        // 1. Simular carga previa del sector 1 con 12 kW (12,000 W)
+        db.reservas.push({
+            id_reserva: 101,
+            id_comerciante: 2,
+            id_puesto: 1, // Sector 1
+            fecha_reserva: new Date(),
+            fecha_vencimiento_24h: new Date(Date.now() + 86400000),
+            estado_reserva: 'PENDIENTE_PAGO',
+            total_potencia_w: 12000
+        });
+
+        const cargaInicial = controlElectricoService.obtenerCargaSector(1);
+        assert.strictEqual(cargaInicial.potencia_acumulada_kw, 12.0, 'La carga previa del sector debe ser exactamente 12.0 kW');
+        assert.strictEqual(cargaInicial.potencia_disponible_kw, 3.0, 'La capacidad disponible previa debe ser 3.0 kW');
+
+        // 2. Reserva del comerciante postulante en puesto 2 (Sector 1)
+        db.reservas.push({
+            id_reserva: 102,
+            id_comerciante: 1,
+            id_puesto: 2,
+            fecha_reserva: new Date(),
+            fecha_vencimiento_24h: new Date(Date.now() + 86400000),
+            estado_reserva: 'PENDIENTE_PAGO',
+            total_potencia_w: 0
+        });
+
+        // 3. Postulación con artefacto de 1.5 kW (Freidora de 1500 W)
+        const resultado = controlElectricoService.declararCargaElectrica(102, [
+            { id_artefacto: 8, cantidad: 1 } // 1 * 1500 W = 1.5 kW
+        ]);
+
+        assert.strictEqual(resultado.exito, true, 'La operación debe ser exitosa');
+        assert.strictEqual(resultado.potencia_declarada_kw, 1.5, 'La potencia declarada debe ser 1.50 kW');
+        assert.strictEqual(resultado.sector_carga_actualizada_kw, 13.5, 'La carga actualizada del sector debe ser 13.50 kW');
+
+        // 4. Verificar en base de datos
+        const cargaFinal = controlElectricoService.obtenerCargaSector(1);
+        assert.strictEqual(cargaFinal.potencia_acumulada_kw, 13.5, 'El sector debe reflejar 13.5 kW');
+        assert.strictEqual(cargaFinal.potencia_disponible_kw, 1.5, 'Deben quedar 1.5 kW disponibles');
+    });
+
+    console.log('\n📌 CRITERIO 3: Bloqueo Automático por Tope Superado de 15 kW (14.5 kW + 1.0 kW = 15.5 kW)');
+
+    await test('Prueba 4: Dado un sector con 14.5 kW acumulados, Cuando intenta postular con 1.0 kW (totalizaría 15.5 kW), Entonces el sistema rechaza la solicitud', async () => {
+        reiniciarCatastro();
+
+        // 1. Simular carga previa del sector 1 en 14.5 kW (14,500 W)
+        db.reservas.push({
+            id_reserva: 201,
+            id_comerciante: 2,
+            id_puesto: 1,
+            fecha_reserva: new Date(),
+            fecha_vencimiento_24h: new Date(Date.now() + 86400000),
+            estado_reserva: 'AUTORIZADA',
+            total_potencia_w: 14500
+        });
+
+        // 2. Comerciante en puesto 2
+        db.reservas.push({
+            id_reserva: 202,
+            id_comerciante: 3,
+            id_puesto: 2,
+            fecha_reserva: new Date(),
+            fecha_vencimiento_24h: new Date(Date.now() + 86400000),
+            estado_reserva: 'PENDIENTE_PAGO',
+            total_potencia_w: 0
+        });
+
+        // 3. Intento de declarar 1.0 kW (Máquina de café 1000 W) -> Totalizaría 15.5 kW (> 15.0 kW)
+        let errorLanzado = null;
+        try {
+            controlElectricoService.declararCargaElectrica(202, [
+                { id_artefacto: 10, cantidad: 1 } // 1000 W = 1.0 kW
+            ]);
+        } catch (err) {
+            errorLanzado = err;
+        }
+
+        assert.ok(errorLanzado, 'Debe lanzar excepción por sobrecarga eléctrica');
+        assert.strictEqual(errorLanzado.codigo, 'SOBRECARGA_ELECTRICA_DEFENSA_CIVIL', 'Código de error debe ser SOBRECARGA_ELECTRICA_DEFENSA_CIVIL');
+        assert.ok(errorLanzado.message.includes('Capacidad eléctrica máxima del sector alcanzada por normas de Defensa Civil. Solo puede postular en modalidad sin fluido eléctrico'), 'Debe emitir el mensaje reglamentario oficial');
+
+        // 4. Verificar que el sector no se alteró
+        const cargaInvariable = controlElectricoService.obtenerCargaSector(1);
+        assert.strictEqual(cargaInvariable.potencia_acumulada_kw, 14.5, 'El sector debe mantenerse en 14.5 kW');
+        const res202 = db.reservas.find(r => r.id_reserva === 202);
+        assert.strictEqual(res202.total_potencia_w, 0, 'La reserva debe mantenerse sin potencia asignada');
+    });
+
+    console.log('\n📌 CRITERIO 4: Casos Borde y Seguridad');
+
+    await test('Prueba 5: Actualización reduciendo potencia y rechazo en reservas canceladas', async () => {
+        reiniciarCatastro();
+
+        db.reservas.push({
+            id_reserva: 301,
+            id_comerciante: 1,
+            id_puesto: 1,
+            fecha_reserva: new Date(),
+            fecha_vencimiento_24h: new Date(Date.now() + 86400000),
+            estado_reserva: 'PENDIENTE_PAGO',
+            total_potencia_w: 1500
+        });
+
+        // Reducción a 40 W (2 focos)
+        const reduccion = controlElectricoService.declararCargaElectrica(301, [
+            { id_artefacto: 1, cantidad: 2 }
+        ]);
+        assert.strictEqual(reduccion.potencia_declarada_w, 40);
+
+        // Reserva cancelada
+        db.reservas.push({
+            id_reserva: 302,
+            id_comerciante: 4,
+            id_puesto: 2,
+            fecha_reserva: new Date(),
+            fecha_vencimiento_24h: new Date(Date.now() - 86400000),
+            estado_reserva: 'CANCELADA',
+            total_potencia_w: 0
+        });
+
+        assert.throws(() => {
+            controlElectricoService.declararCargaElectrica(302, [{ id_artefacto: 1, cantidad: 1 }]);
+        }, /Solo se puede declarar carga eléctrica sobre reservas activas/);
     });
 
     // ----------------------------------------------------------------------------

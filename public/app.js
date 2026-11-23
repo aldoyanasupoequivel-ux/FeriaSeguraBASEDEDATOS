@@ -2625,6 +2625,32 @@ function abrirPlanoFeriaComerciante(feria) {
 function cargarPlanoFeriaComerciante(feria) {
     if (!comercianteMap) return;
 
+    // Actualizar indicador de energía del sector en la cabecera del plano (HU-05)
+    const idSectorParaConsulta = feria.id_feria || 1;
+    fetch(`/api/electricidad/sector/${idSectorParaConsulta}`)
+        .then(r => r.json())
+        .then(d => {
+            if (d.ok && d.data) {
+                const txt = document.getElementById('plano-sector-carga-txt');
+                if (txt) {
+                    txt.innerText = `Sector: ${d.data.potencia_acumulada_kw.toFixed(2)} / ${d.data.limite_potencia_kw.toFixed(2)} kW (${d.data.porcentaje_uso}%)`;
+                }
+                const badge = document.getElementById('plano-sector-carga-badge');
+                if (badge) {
+                    if (d.data.potencia_acumulada_kw >= d.data.limite_potencia_kw) {
+                        badge.style.background = '#FEE2E2';
+                        badge.style.color = '#991B1B';
+                        badge.style.borderColor = '#FCA5A5';
+                    } else {
+                        badge.style.background = '#EFF6FF';
+                        badge.style.color = '#1E40AF';
+                        badge.style.borderColor = '#BFDBFE';
+                    }
+                }
+            }
+        })
+        .catch(err => console.warn('Error al consultar carga de sector en plano:', err));
+
     comercianteMarkersLayer.clearLayers();
     comerciantePolylineLayer.clearLayers();
 
@@ -2792,6 +2818,18 @@ async function verificarReservaActivaComerciante() {
                 if (p) codigoPuesto = p.codigo_puesto;
             }
             if (txtPuesto) txtPuesto.innerText = `Tiene reservado el Puesto ${codigoPuesto}`;
+
+            // Actualizar badge de energía asignada (HU-05)
+            const badgeLuz = document.getElementById('texto-reserva-activa-luz');
+            if (badgeLuz) {
+                if (data.data.total_potencia_kw > 0) {
+                    const descArts = (data.data.artefactos || []).map(a => `${a.cantidad}x ${a.nombre_equipo}`).join(', ');
+                    badgeLuz.innerText = `Suministro Eléctrico: ${data.data.total_potencia_kw.toFixed(2)} kW ${descArts ? '(' + descArts + ')' : ''}`;
+                } else {
+                    badgeLuz.innerText = 'Modalidad: Sin fluido eléctrico (0.00 kW)';
+                }
+            }
+
             if (bannerActiva) bannerActiva.classList.remove('hidden');
 
             if (data.data.fecha_vencimiento_24h) {
@@ -2805,12 +2843,212 @@ async function verificarReservaActivaComerciante() {
     }
 }
 
-function abrirModalReservaComerciante(puesto) {
+// ============================================================================
+// HISTORIA HU-05 / FSAH-8: CONTROL ELÉCTRICO Y DEFENSA CIVIL (Erik Ayala)
+// ============================================================================
+let catalogoArtefactosMemoria = [];
+let artefactosSeleccionadosReserva = {};
+let cargaSectorActualCache = null;
+
+async function obtenerCatalogoArtefactos() {
+    if (catalogoArtefactosMemoria.length > 0) return catalogoArtefactosMemoria;
+    try {
+        const res = await fetch('/api/electricidad/catalogo');
+        const json = await res.json();
+        if (json.ok && Array.isArray(json.data)) {
+            catalogoArtefactosMemoria = json.data;
+        }
+    } catch (e) {
+        console.warn('Error al cargar catálogo de artefactos:', e);
+    }
+    return catalogoArtefactosMemoria;
+}
+
+function renderizarGridArtefactos() {
+    const contenedor = document.getElementById('lista-artefactos-catalogo');
+    if (!contenedor) return;
+
+    contenedor.innerHTML = '';
+    catalogoArtefactosMemoria.forEach(art => {
+        const cant = artefactosSeleccionadosReserva[art.id_artefacto] || 0;
+        const itemCard = document.createElement('div');
+        itemCard.className = `artefacto-card-item ${cant > 0 ? 'activo' : ''}`;
+        itemCard.id = `item-art-${art.id_artefacto}`;
+
+        itemCard.innerHTML = `
+            <div class="artefacto-info">
+                <span class="artefacto-nombre">${art.nombre_equipo}</span>
+                <span class="artefacto-potencia-badge">${art.potencia_nominal_w} W (${(art.potencia_nominal_w / 1000).toFixed(2)} kW)</span>
+            </div>
+            <div class="artefacto-qty-controls">
+                <button type="button" class="btn-qty btn-restar-art" data-id="${art.id_artefacto}">-</button>
+                <input type="text" class="input-qty" id="qty-art-${art.id_artefacto}" value="${cant}" readonly>
+                <button type="button" class="btn-qty btn-sumar-art" data-id="${art.id_artefacto}">+</button>
+            </div>
+        `;
+
+        const btnMenos = itemCard.querySelector('.btn-restar-art');
+        const btnMas = itemCard.querySelector('.btn-sumar-art');
+
+        btnMenos.onclick = (e) => {
+            e.stopPropagation();
+            const act = artefactosSeleccionadosReserva[art.id_artefacto] || 0;
+            if (act > 0) {
+                artefactosSeleccionadosReserva[art.id_artefacto] = act - 1;
+                actualizarVisualItemArtefacto(art.id_artefacto);
+                actualizarCalculoCargaElectrica();
+            }
+        };
+
+        btnMas.onclick = (e) => {
+            e.stopPropagation();
+            const act = artefactosSeleccionadosReserva[art.id_artefacto] || 0;
+            if (act < 10) {
+                artefactosSeleccionadosReserva[art.id_artefacto] = act + 1;
+                actualizarVisualItemArtefacto(art.id_artefacto);
+                actualizarCalculoCargaElectrica();
+            }
+        };
+
+        contenedor.appendChild(itemCard);
+    });
+}
+
+function actualizarVisualItemArtefacto(idArtefacto) {
+    const input = document.getElementById(`qty-art-${idArtefacto}`);
+    const card = document.getElementById(`item-art-${idArtefacto}`);
+    const cant = artefactosSeleccionadosReserva[idArtefacto] || 0;
+    if (input) input.value = cant;
+    if (card) {
+        if (cant > 0) card.classList.add('activo');
+        else card.classList.remove('activo');
+    }
+}
+
+function actualizarCalculoCargaElectrica() {
+    let totalW = 0;
+    Object.entries(artefactosSeleccionadosReserva).forEach(([idArt, cant]) => {
+        const art = catalogoArtefactosMemoria.find(a => a.id_artefacto === parseInt(idArt, 10));
+        if (art && cant > 0) {
+            totalW += cant * art.potencia_nominal_w;
+        }
+    });
+
+    const declaradaKw = Number((totalW / 1000).toFixed(2));
+    const txtDeclarada = document.getElementById('resumen-potencia-declarada-txt');
+    if (txtDeclarada) {
+        txtDeclarada.innerText = `${declaradaKw.toFixed(2)} kW (${totalW} W)`;
+    }
+
+    const cargaBaseSectorW = cargaSectorActualCache ? cargaSectorActualCache.potencia_acumulada_w : 0;
+    const cargaProyectadaW = cargaBaseSectorW + totalW;
+    const cargaProyectadaKw = Number((cargaProyectadaW / 1000).toFixed(2));
+    const limiteW = 15000;
+    const limiteKw = 15.0;
+
+    const txtProyectada = document.getElementById('resumen-carga-proyectada-txt');
+    if (txtProyectada) {
+        txtProyectada.innerText = `${cargaProyectadaKw.toFixed(2)} kW / ${limiteKw.toFixed(2)} kW`;
+        txtProyectada.style.color = cargaProyectadaW > limiteW ? '#B91C1C' : '#183B46';
+    }
+
+    // Actualizar barra de progreso del medidor
+    const barra = document.getElementById('sector-barra-carga-fill');
+    const alertaBox = document.getElementById('alerta-sobrecarga-defensa-civil');
+    const alertaSub = document.getElementById('sector-alerta-porcentaje-txt');
+    const txtDisp = document.getElementById('sector-disponible-kw-txt');
+    const pct = Math.min(100, Number(((cargaProyectadaW / limiteW) * 100).toFixed(1)));
+
+    if (barra) {
+        barra.style.width = `${pct}%`;
+        if (cargaProyectadaW > limiteW) {
+            barra.className = 'lte-progress-fill lte-fill-red';
+        } else if (pct > 80) {
+            barra.className = 'lte-progress-fill lte-fill-amber';
+        } else {
+            barra.className = 'lte-progress-fill lte-fill-green';
+        }
+    }
+
+    if (txtDisp) {
+        const dispKw = Math.max(0, Number(((limiteW - cargaProyectadaW) / 1000).toFixed(2)));
+        txtDisp.innerText = `${dispKw.toFixed(2)} kW`;
+    }
+
+    // REGLA OFICIAL DEFENSA CIVIL: TOPE SUPERADO (Criterio 2 HU-05)
+    const btnConfirmar = document.getElementById('btn-confirmar-modal-reserva');
+    if (cargaProyectadaW > limiteW) {
+        if (alertaBox) alertaBox.classList.remove('hidden');
+        if (alertaSub) {
+            alertaSub.className = 'tag-status-pill tag-pill-bloqueado';
+            alertaSub.innerText = 'SOBRECARGA DEFENSA CIVIL';
+        }
+        if (btnConfirmar) {
+            btnConfirmar.disabled = true;
+            btnConfirmar.innerText = 'Tope 15 kW Superado - Solo Modalidad Sin Luz';
+            btnConfirmar.title = 'Capacidad eléctrica máxima del sector alcanzada por normas de Defensa Civil. Solo puede postular en modalidad sin fluido eléctrico.';
+        }
+    } else {
+        if (alertaBox) alertaBox.classList.add('hidden');
+        if (alertaSub) {
+            alertaSub.className = pct > 80 ? 'tag-status-pill tag-pill-reservado' : 'tag-status-pill tag-pill-disponible';
+            alertaSub.innerText = pct > 80 ? 'CAPACIDAD LÍMITE' : 'DISPONIBLE';
+        }
+        if (btnConfirmar) {
+            btnConfirmar.disabled = false;
+            btnConfirmar.innerText = 'Confirmar Reserva de este Puesto';
+            btnConfirmar.title = '';
+        }
+    }
+}
+
+async function abrirModalReservaComerciante(puesto) {
     puestoSeleccionadoParaReserva = puesto;
     reservaModalCodigo.innerText = `PUESTO ${puesto.codigo_puesto}`;
     reservaModalDesc.innerText = puesto.descripcion || 'Puesto reglamentario de 2.00 m × 2.00 m (4.00 m²)';
     reservaModalGiro.innerText = feriaSeleccionadaComerciante ? feriaSeleccionadaComerciante.giro_comercial : 'Giro Autorizado';
     reservaModalPrecio.innerText = `S/ ${Number(puesto.precio_tupa || 45).toFixed(2)}`;
+
+    // Reiniciar selección eléctrica
+    artefactosSeleccionadosReserva = {};
+    const radioSinLuz = document.getElementById('radio-modalidad-sin-luz');
+    const panelArtefactos = document.getElementById('panel-artefactos-electricos');
+    const alertaSobrecarga = document.getElementById('alerta-sobrecarga-defensa-civil');
+    const btnConfirmar = document.getElementById('btn-confirmar-modal-reserva');
+
+    if (radioSinLuz) radioSinLuz.checked = true;
+    if (panelArtefactos) panelArtefactos.classList.add('hidden');
+    if (alertaSobrecarga) alertaSobrecarga.classList.add('hidden');
+    if (btnConfirmar) {
+        btnConfirmar.disabled = false;
+        btnConfirmar.innerText = 'Confirmar Reserva de este Puesto';
+    }
+
+    // Obtener catálogo y métricas del sector de este puesto
+    await obtenerCatalogoArtefactos();
+    renderizarGridArtefactos();
+
+    const idSector = puesto.id_sector || 1;
+    try {
+        const resSector = await fetch(`/api/electricidad/sector/${idSector}`);
+        const dataSector = await resSector.json();
+        if (dataSector.ok) {
+            cargaSectorActualCache = dataSector.data;
+            const sectorTxt = document.getElementById('label-nombre-sector-elec');
+            if (sectorTxt) sectorTxt.innerText = `Sector: ${cargaSectorActualCache.nombre_sector || 'Sector Ferial'}`;
+            const actualTxt = document.getElementById('sector-carga-actual-txt');
+            if (actualTxt) actualTxt.innerText = `${cargaSectorActualCache.potencia_acumulada_kw.toFixed(2)} kW`;
+            const dispTxt = document.getElementById('sector-disponible-kw-txt');
+            if (dispTxt) dispTxt.innerText = `${cargaSectorActualCache.potencia_disponible_kw.toFixed(2)} kW`;
+            const barra = document.getElementById('sector-barra-carga-fill');
+            if (barra) {
+                barra.style.width = `${cargaSectorActualCache.porcentaje_uso}%`;
+                barra.className = cargaSectorActualCache.porcentaje_uso >= 100 ? 'lte-progress-fill lte-fill-red' : (cargaSectorActualCache.porcentaje_uso > 80 ? 'lte-progress-fill lte-fill-amber' : 'lte-progress-fill lte-fill-green');
+            }
+        }
+    } catch (e) {
+        console.warn('No se pudo cargar la métrica de carga del sector:', e);
+    }
 
     modalReservaComerciante.classList.remove('hidden');
 }
@@ -2822,6 +3060,30 @@ function configurarModalReservaComerciante() {
 
     if (btnCerrarReservaModal) btnCerrarReservaModal.onclick = cerrarModal;
     if (btnCancelarModalReserva) btnCancelarModalReserva.onclick = cerrarModal;
+
+    // Conectar radios de modalidad eléctrica (HU-05)
+    const radioSinLuz = document.getElementById('radio-modalidad-sin-luz');
+    const radioConLuz = document.getElementById('radio-modalidad-con-luz');
+    const panelArtefactos = document.getElementById('panel-artefactos-electricos');
+
+    if (radioSinLuz) {
+        radioSinLuz.onchange = () => {
+            if (panelArtefactos) panelArtefactos.classList.add('hidden');
+            const alertaBox = document.getElementById('alerta-sobrecarga-defensa-civil');
+            if (alertaBox) alertaBox.classList.add('hidden');
+            if (btnConfirmarModalReserva) {
+                btnConfirmarModalReserva.disabled = false;
+                btnConfirmarModalReserva.innerText = 'Confirmar Reserva de este Puesto';
+            }
+        };
+    }
+
+    if (radioConLuz) {
+        radioConLuz.onchange = () => {
+            if (panelArtefactos) panelArtefactos.classList.remove('hidden');
+            actualizarCalculoCargaElectrica();
+        };
+    }
 
     // Botón cancelar / liberar reserva activa
     const btnCancelarMiReserva = document.getElementById('btn-cancelar-mi-reserva');
@@ -2876,6 +3138,22 @@ function configurarModalReservaComerciante() {
             btnConfirmarModalReserva.disabled = true;
             btnConfirmarModalReserva.innerText = 'Procesando Transacción Segura...';
 
+            // Armar payload con artefactos si postuló con luz (HU-05)
+            const reqBody = {
+                id_puesto: puestoSeleccionadoParaReserva.id_puesto
+            };
+
+            const radioConLuz = document.getElementById('radio-modalidad-con-luz');
+            if (radioConLuz && radioConLuz.checked) {
+                const artefactosAEnviar = Object.entries(artefactosSeleccionadosReserva)
+                    .filter(([_, cant]) => cant > 0)
+                    .map(([id, cant]) => ({
+                        id_artefacto: parseInt(id, 10),
+                        cantidad: cant
+                    }));
+                reqBody.artefactos = artefactosAEnviar;
+            }
+
             try {
                 const res = await fetch('/api/reservas', {
                     method: 'POST',
@@ -2883,9 +3161,7 @@ function configurarModalReservaComerciante() {
                         'Content-Type': 'application/json',
                         'Authorization': `Bearer ${sesionActiva.token}`
                     },
-                    body: JSON.stringify({
-                        id_puesto: puestoSeleccionadoParaReserva.id_puesto
-                    })
+                    body: JSON.stringify(reqBody)
                 });
 
                 let data = null;
@@ -2896,9 +3172,9 @@ function configurarModalReservaComerciante() {
                     const txt = await res.text();
                     throw new Error(txt || `Error del servidor HTTP ${res.status}`);
                 }
-                cerrarModal();
 
                 if (res.status === 201) {
+                    cerrarModal();
                     if (alertaConcurrencia) alertaConcurrencia.classList.add('hidden');
                     if (alertaAntiacaparamiento) alertaAntiacaparamiento.classList.add('hidden');
 
@@ -2913,7 +3189,10 @@ function configurarModalReservaComerciante() {
                     if (bannerExitoReserva) bannerExitoReserva.classList.remove('hidden');
                     iniciarTemporizador24h(fechaFin);
 
-                    mostrarNotificacion('¡Reserva confirmada exitosamente por 24 horas!');
+                    const mensajeExito = data.carga_electrica 
+                        ? `¡Reserva confirmada con suministro eléctrico de ${data.carga_electrica.potencia_declarada_kw} kW!`
+                        : '¡Reserva confirmada exitosamente por 24 horas!';
+                    mostrarNotificacion(mensajeExito);
                     
                     // Refrescar estado y mapa
                     puestoSeleccionadoParaReserva.estado = 'RESERVADO';
@@ -2929,13 +3208,26 @@ function configurarModalReservaComerciante() {
                         }
                         cargarPlanoFeriaComerciante(feriaSeleccionadaComerciante);
                     }
+                    verificarReservaActivaComerciante();
+                } else if (res.status === 422 && data.codigo === 'SOBRECARGA_ELECTRICA_DEFENSA_CIVIL') {
+                    // Criterio 2 HU-05: Tope Superado
+                    if (bannerExitoReserva) bannerExitoReserva.classList.add('hidden');
+                    const alertaBox = document.getElementById('alerta-sobrecarga-defensa-civil');
+                    if (alertaBox) {
+                        alertaBox.classList.remove('hidden');
+                        const txtA = document.getElementById('texto-alerta-sobrecarga');
+                        if (txtA) txtA.innerText = data.error;
+                    }
+                    mostrarNotificacion(`Defensa Civil: ${data.error}`, true);
                 } else if (res.status === 409) {
+                    cerrarModal();
                     if (bannerExitoReserva) bannerExitoReserva.classList.add('hidden');
                     if (alertaAntiacaparamiento) alertaAntiacaparamiento.classList.add('hidden');
                     if (alertaConcurrencia) alertaConcurrencia.classList.remove('hidden');
 
                     mostrarNotificacion('Conflicto de Concurrencia: Puesto tomado por otro comerciante.', true);
                 } else if (res.status === 400 && data.codigo === 'LIMITE_PUESTO_EXCEDIDO') {
+                    cerrarModal();
                     if (bannerExitoReserva) bannerExitoReserva.classList.add('hidden');
                     if (alertaConcurrencia) alertaConcurrencia.classList.add('hidden');
                     if (alertaAntiacaparamiento) alertaAntiacaparamiento.classList.remove('hidden');

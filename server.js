@@ -12,6 +12,7 @@ const aclService = require('./src/services/aclService');
 const reservaService = require('./src/services/reservaService');
 const catastroService = require('./src/services/catastroService');
 const auditoriaService = require('./src/services/auditoriaService');
+const controlElectricoService = require('./src/services/controlElectricoService');
 const comerciantesRouter = require('./src/routes/comerciantes');
 const { db, inicializarMatrizACL } = require('./src/db');
 
@@ -239,7 +240,7 @@ app.get('/api/salud', (req, res) => {
 // Ruta protegida por la Matriz Dinámica ACL (Clave: PUESTO_POSTULAR)
 app.post('/api/reservas', requerirPermiso('PUESTO_POSTULAR'), async (req, res) => {
     try {
-        let { id_puesto, id_comerciante } = req.body;
+        let { id_puesto, id_comerciante, artefactos } = req.body;
 
         // Si no se envía id_comerciante, asociarlo al usuario autenticado
         if (!id_comerciante && req.usuario) {
@@ -256,8 +257,36 @@ app.post('/api/reservas', requerirPermiso('PUESTO_POSTULAR'), async (req, res) =
         }
 
         const resultado = await reservaService.reservarPuesto(id_puesto, id_comerciante);
+
+        // Si el comerciante declaró artefactos eléctricos al postular (HU-05 / FSAH-8)
+        if (artefactos && Array.isArray(artefactos) && artefactos.length > 0) {
+            try {
+                const miRes = await reservaService.obtenerMiReserva(id_comerciante);
+                if (miRes) {
+                    const declaracionElec = controlElectricoService.declararCargaElectrica(miRes.id_reserva, artefactos);
+                    resultado.carga_electrica = declaracionElec;
+                }
+            } catch (errElec) {
+                // Si la carga eléctrica sobrepasa los 15 kW según Defensa Civil, cancelar la reserva atómicamente
+                await reservaService.cancelarReserva(id_comerciante);
+                throw errElec;
+            }
+        }
+
         return res.status(201).json(resultado);
     } catch (error) {
+        // Si viola la capacidad eléctrica máxima de Defensa Civil (Criterio 2 HU-05)
+        if (error.codigo === 'SOBRECARGA_ELECTRICA_DEFENSA_CIVIL') {
+            return res.status(422).json({
+                ok: false,
+                error: error.message,
+                codigo: error.codigo,
+                limite_kw: error.limite_kw,
+                actual_sector_kw: error.actual_sector_kw,
+                solicitada_kw: error.solicitada_kw,
+                excedente_kw: error.excedente_kw
+            });
+        }
         // Si el puesto ya fue tomado concurrentemente milisegundos antes
         if (error.message.includes('acaba de ser tomado')) {
             return res.status(409).json({ error: error.message, codigo: 'CONFLICTO_CONCURRENCIA' });
@@ -283,6 +312,19 @@ app.get('/api/reservas/mi-reserva', requerirPermiso('PUESTO_POSTULAR'), async (r
             }
         }
         const reserva = await reservaService.obtenerMiReserva(id_comerciante);
+        if (reserva) {
+            const artefactos = (db.reserva_artefactos || []).filter(ra => ra.id_reserva === reserva.id_reserva);
+            reserva.artefactos = artefactos.map(ra => {
+                const cat = (db.artefactos_catalogo || []).find(a => a.id_artefacto === ra.id_artefacto);
+                return {
+                    ...ra,
+                    nombre_equipo: cat ? cat.nombre_equipo : 'Artefacto Eléctrico',
+                    potencia_nominal_w: cat ? cat.potencia_nominal_w : 0
+                };
+            });
+            reserva.total_potencia_w = reserva.total_potencia_w || 0;
+            reserva.total_potencia_kw = Number((reserva.total_potencia_w / 1000).toFixed(2));
+        }
         return res.json({ ok: true, data: reserva });
     } catch (error) {
         return res.status(500).json({ ok: false, error: error.message });
@@ -314,6 +356,81 @@ app.get('/api/puestos', (req, res) => {
         return res.json({ ok: true, data: db.puestos || [] });
     } catch (error) {
         return res.status(500).json({ ok: false, error: error.message });
+    }
+});
+
+// ============================================================================
+// HISTORIA HU-05 / FSAH-8: CONTROL DE SOBRECARGA ELÉCTRICA (Erik Ayala)
+// Tope estricto de 15.00 kW por sector según normas de Defensa Civil / CENEPRED
+// ============================================================================
+
+// 8.d Catálogo oficial de artefactos eléctricos permitidos
+app.get('/api/electricidad/catalogo', (req, res) => {
+    try {
+        const catalogo = controlElectricoService.listarCatalogoArtefactos();
+        return res.json({ ok: true, data: catalogo });
+    } catch (error) {
+        return res.status(500).json({ ok: false, error: error.message });
+    }
+});
+
+// 8.e Métricas de carga eléctrica acumulada por sector
+app.get('/api/electricidad/sector/:id_sector', (req, res) => {
+    try {
+        const carga = controlElectricoService.obtenerCargaSector(req.params.id_sector);
+        return res.json({ ok: true, data: carga });
+    } catch (error) {
+        return res.status(404).json({ ok: false, error: error.message });
+    }
+});
+
+// 8.f Declarar artefactos eléctricos con validación de 15 kW (Criterios 1 y 2 de HU-05)
+app.post('/api/electricidad/declarar', requerirPermiso('CARGA_ELECTRICA_DECLARAR'), (req, res) => {
+    try {
+        let { id_reserva, artefactos } = req.body;
+
+        // Si no se envía id_reserva, buscar la reserva activa del comerciante autenticado
+        if (!id_reserva && req.usuario) {
+            let idComerciante = req.usuario.id_comerciante;
+            if (!idComerciante) {
+                const com = (db.comerciantes || []).find(c => c.id_usuario === req.usuario.id_usuario);
+                if (com) idComerciante = com.id_comerciante;
+            }
+            if (idComerciante) {
+                const resActiva = (db.reservas || []).find(r => 
+                    r.id_comerciante === idComerciante && 
+                    ['PENDIENTE_PAGO', 'PAGO_EN_REVISION', 'AUTORIZADA'].includes(r.estado_reserva)
+                );
+                if (resActiva) id_reserva = resActiva.id_reserva;
+            }
+        }
+
+        if (!id_reserva) {
+            return res.status(400).json({ 
+                ok: false, 
+                error: 'No se especificó la reserva y el usuario no cuenta con una reserva activa.' 
+            });
+        }
+
+        const resultado = controlElectricoService.declararCargaElectrica(id_reserva, artefactos || []);
+        return res.json({
+            ok: true,
+            mensaje: resultado.mensaje,
+            data: resultado
+        });
+    } catch (error) {
+        if (error.codigo === 'SOBRECARGA_ELECTRICA_DEFENSA_CIVIL') {
+            return res.status(422).json({
+                ok: false,
+                error: error.message,
+                codigo: error.codigo,
+                limite_kw: error.limite_kw,
+                actual_sector_kw: error.actual_sector_kw,
+                solicitada_kw: error.solicitada_kw,
+                excedente_kw: error.excedente_kw
+            });
+        }
+        return res.status(400).json({ ok: false, error: error.message });
     }
 });
 

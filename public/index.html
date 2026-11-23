@@ -807,6 +807,10 @@
                                 <span class="badge-ordenanza" id="comerciante-plano-ordenanza">OM-045-2026-MPH</span>
                                 <h3 id="comerciante-plano-nombre">Feria Huamanga Segura</h3>
                                 <span id="comerciante-plano-giro" class="badge-giro-pill">Artesanías</span>
+                                <span id="plano-sector-carga-badge" class="badge-ordenanza" style="background:#EFF6FF; color:#1E40AF; border-color:#BFDBFE; margin-left:8px;">
+                                    <svg class="ui-icon" style="width:13px;height:13px;vertical-align:text-top;" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                                    <span id="plano-sector-carga-txt">Sector: 0.00 / 15.00 kW</span>
+                                </span>
                             </div>
                             <p class="comerciante-hint-text">
                                 Haga clic sobre cualquier casillero <strong style="color:#15803D;">VERDE</strong> en la calle para ver la ficha y reservar.
@@ -820,6 +824,12 @@
                                 <div>
                                     <h4 id="texto-reserva-activa-puesto">Puesto Reservado: MC-ART-01</h4>
                                     <p>Su reserva está vigente por 24 horas para pago TUPA. Puede cancelar si desea postular a otro casillero.</p>
+                                    <div id="reserva-activa-elec-info" style="margin-top:6px; display:flex; align-items:center; gap:8px;">
+                                        <span id="badge-reserva-activa-luz" class="tag-status-pill tag-pill-disponible" style="display:inline-flex; align-items:center; gap:4px; font-size:0.75rem; padding:3px 8px;">
+                                            <svg class="ui-icon" style="width:13px;height:13px;" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                                            <span id="texto-reserva-activa-luz">Sin fluido eléctrico (0.00 kW)</span>
+                                        </span>
+                                    </div>
                                 </div>
                             </div>
                             <button type="button" id="btn-cancelar-mi-reserva" class="btn-cancel-reserva-activa">
@@ -1219,6 +1229,95 @@
                     <div class="ficha-row ficha-precio-highlight">
                         <span class="ficha-label" style="font-size:0.95rem; font-weight:700; color:var(--muni-primary);">Tasa TUPA a Cancelar:</span>
                         <span id="reserva-modal-precio" class="ficha-precio-num">S/ 45.00</span>
+                    </div>
+                </div>
+
+                <!-- ============================================================== -->
+                <!-- SECCIÓN CONTROL ELÉCTRICO Y DEFENSA CIVIL (HU-05 / FSAH-8)     -->
+                <!-- ============================================================== -->
+                <div class="reserva-electricidad-seccion">
+                    <div class="elec-header-bar">
+                        <div class="elec-header-title">
+                            <svg class="ui-icon" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                            <span>Suministro Eléctrico (Defensa Civil)</span>
+                        </div>
+                        <span class="badge-cenepred-sm">Tope 15.00 kW por Sector</span>
+                    </div>
+
+                    <!-- Selector de Modalidad: Sin Luz / Con Luz -->
+                    <div class="elec-modalidad-selector">
+                        <label class="modalidad-opt">
+                            <input type="radio" name="modalidad-luz" value="SIN_LUZ" id="radio-modalidad-sin-luz" checked>
+                            <span class="modalidad-card">
+                                <span class="modalidad-label">Sin Fluido Eléctrico</span>
+                                <small>Actividades manuales / 0.00 kW</small>
+                            </span>
+                        </label>
+                        <label class="modalidad-opt">
+                            <input type="radio" name="modalidad-luz" value="CON_LUZ" id="radio-modalidad-con-luz">
+                            <span class="modalidad-card">
+                                <span class="modalidad-label">Con Fluido Eléctrico</span>
+                                <small>Declarar artefactos autorizados</small>
+                            </span>
+                        </label>
+                    </div>
+
+                    <!-- Panel de Artefactos Eléctricos -->
+                    <div id="panel-artefactos-electricos" class="panel-artefactos-box hidden">
+                        <!-- Medidor del Sector -->
+                        <div class="medidor-sector-box">
+                            <div class="medidor-sector-header">
+                                <span id="label-nombre-sector-elec">Sector Comercial: Artesanías</span>
+                                <div>
+                                    <span class="txt-muted">Carga del Sector: </span>
+                                    <strong id="sector-carga-actual-txt" style="font-variant-numeric: tabular-nums;">0.00 kW</strong>
+                                    <span class="txt-muted"> / 15.00 kW</span>
+                                </div>
+                            </div>
+                            <div class="lte-progress-track">
+                                <div id="sector-barra-carga-fill" class="lte-progress-fill lte-fill-green" style="width: 0%;"></div>
+                            </div>
+                            <div class="medidor-capacidad-sub">
+                                <small>Capacidad disponible restante: <strong id="sector-disponible-kw-txt" style="font-variant-numeric: tabular-nums;">15.00 kW</strong></small>
+                                <span id="sector-alerta-porcentaje-txt" class="tag-status-pill tag-pill-disponible">DISPONIBLE</span>
+                            </div>
+                        </div>
+
+                        <!-- Catálogo de Artefactos Oficiales -->
+                        <div class="catalogo-artefactos-container">
+                            <div class="catalogo-art-heading">
+                                <span>Catálogo Oficial de Artefactos Permitidos</span>
+                                <small class="txt-muted">Indique unidades que conectará</small>
+                            </div>
+                            <div id="lista-artefactos-catalogo" class="lista-artefactos-grid">
+                                <!-- Poblado dinámicamente -->
+                            </div>
+                        </div>
+
+                        <!-- Resumen de Carga Declarada -->
+                        <div class="resumen-carga-declarada-card">
+                            <div class="resumen-carga-row">
+                                <span>Potencia Declarada para el Puesto:</span>
+                                <strong id="resumen-potencia-declarada-txt" style="font-size: 1.05rem; font-variant-numeric: tabular-nums; color: var(--teal-primary);">0.00 kW (0 W)</strong>
+                            </div>
+                            <div class="resumen-carga-row">
+                                <span>Carga Proyectada en el Sector:</span>
+                                <strong id="resumen-carga-proyectada-txt" style="font-size: 1.05rem; font-variant-numeric: tabular-nums;">0.00 kW / 15.00 kW</strong>
+                            </div>
+                        </div>
+
+                        <!-- Alerta Oficial de Tope Superado (Criterio 2 HU-05) -->
+                        <div id="alerta-sobrecarga-defensa-civil" class="banner-alerta banner-alerta-rojo hidden" style="margin-top: 10px;">
+                            <span class="icono-alerta">
+                                <svg class="ui-icon" viewBox="0 0 24 24"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                            </span>
+                            <div>
+                                <strong>Tope Eléctrico Superado (Defensa Civil / CENEPRED):</strong>
+                                <p id="texto-alerta-sobrecarga" style="margin: 4px 0 0; font-size: 0.82rem; line-height: 1.4;">
+                                    Capacidad eléctrica máxima del sector alcanzada por normas de Defensa Civil. Solo puede postular en modalidad sin fluido eléctrico.
+                                </p>
+                            </div>
+                        </div>
                     </div>
                 </div>
 

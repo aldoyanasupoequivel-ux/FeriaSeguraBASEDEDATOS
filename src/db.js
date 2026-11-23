@@ -186,7 +186,23 @@ const db = {
     ],
 
     // MÓDULO 4: TABLA TRANSACCIONAL DE RESERVAS (FSAH-7)
-    reservas: []
+    reservas: [],
+
+    // MÓDULO 4: CONTROL ELÉCTRICO Y CATÁLOGO DE ARTEFACTOS (FSAH-8 / HU-05 - Erik Ayala)
+    artefactos_catalogo: [
+        { id_artefacto: 1, nombre_equipo: 'Foco LED de Alta Eficiencia (Iluminación básica)', potencia_nominal_w: 20 },
+        { id_artefacto: 2, nombre_equipo: 'Balanza Digital Comercial', potencia_nominal_w: 30 },
+        { id_artefacto: 3, nombre_equipo: 'Terminal Punto de Venta POS / Cobro', potencia_nominal_w: 50 },
+        { id_artefacto: 4, nombre_equipo: 'Laptop / Sistema de Facturación', potencia_nominal_w: 100 },
+        { id_artefacto: 5, nombre_equipo: 'Ventilador de Pedestal', potencia_nominal_w: 80 },
+        { id_artefacto: 6, nombre_equipo: 'Licuadora Industrial / Extractor de Jugos', potencia_nominal_w: 600 },
+        { id_artefacto: 7, nombre_equipo: 'Congeladora Pequeña para Helados/Carnes', potencia_nominal_w: 800 },
+        { id_artefacto: 8, nombre_equipo: 'Freidora Eléctrica Comercial', potencia_nominal_w: 1500 },
+        { id_artefacto: 9, nombre_equipo: 'Horno Microondas / Mantenedor de Calor', potencia_nominal_w: 1200 },
+        { id_artefacto: 10, nombre_equipo: 'Máquina de Café / Hervidor Eléctrico', potencia_nominal_w: 1000 }
+    ],
+
+    reserva_artefactos: []
 };
 
 // Mutex en memoria para emular 'SELECT ... FOR UPDATE' en PostgreSQL
@@ -417,6 +433,7 @@ function reiniciarCatastro() {
     ];
 
     db.reservas = [];
+    db.reserva_artefactos = [];
     mutexPuestos.clear();
 }
 
