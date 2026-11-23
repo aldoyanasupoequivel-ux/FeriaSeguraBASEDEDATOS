@@ -7,6 +7,7 @@
 // ============================================================================
 
 const { pool, db } = require('../db');
+const auditoriaService = require('./auditoriaService');
 
 /**
  * Realiza la reserva atómica de un puesto ferial con control estricto de concurrencia
@@ -67,6 +68,14 @@ const reservarPuesto = async (id_puesto, id_comerciante) => {
         await client.query('COMMIT'); // Confirma la transacción de forma segura
 
         const fechaVence = new Date(Date.now() + 24 * 60 * 60 * 1000);
+        
+        auditoriaService.registrarEvento({
+            usuario_responsable: `Comerciante #${idComercianteNum}`,
+            modulo: 'RESERVAS',
+            accion: 'RESERVA_PUESTO_EXITOSA',
+            detalle: `Reserva confirmada por 24h para el puesto ID #${idPuestoNum}. Vencimiento: ${fechaVence.toLocaleDateString('es-PE')}`
+        });
+
         return { 
             exito: true, 
             mensaje: 'Reserva confirmada exitosamente por 24 horas',
@@ -80,6 +89,12 @@ const reservarPuesto = async (id_puesto, id_comerciante) => {
         
         // Manejo del error del índice único PostgreSQL (Anti-acaparamiento: 1 puesto por DNI/comerciante)
         if (error.code === '23505' || (error.message && error.message.includes('uq_un_puesto_activo_por_comerciante'))) { 
+            auditoriaService.registrarEvento({
+                usuario_responsable: `Comerciante #${idComercianteNum}`,
+                modulo: 'RESERVAS',
+                accion: 'RESERVA_BLOQUEADA_ACAPARAMIENTO',
+                detalle: `Intento de reserva múltiple bloqueado por regla anti-acaparamiento (1 puesto por DNI).`
+            });
             throw new Error('Límite alcanzado: Cada número de DNI solo puede ser titular de un (1) puesto ferial');
         }
         
@@ -147,6 +162,13 @@ const cancelarReserva = async (id_comerciante) => {
         );
 
         await client.query('COMMIT');
+
+        auditoriaService.registrarEvento({
+            usuario_responsable: `Comerciante #${idComercianteNum}`,
+            modulo: 'RESERVAS',
+            accion: 'RESERVA_CANCELADA',
+            detalle: `Reserva cancelada voluntariamente, liberando el puesto ID #${reserva.id_puesto}.`
+        });
 
         return {
             exito: true,

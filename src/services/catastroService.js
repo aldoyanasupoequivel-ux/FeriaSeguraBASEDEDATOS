@@ -41,7 +41,7 @@ function crearFeria(datos) {
         fecha_fin,
         descripcion: descripcion.trim(),
         giro_comercial: String(giro_comercial).trim().toUpperCase(),
-        imagen_url: imagen_url.trim() || 'https://images.unsplash.com/photo-1513151233558-d860c5398176?w=600&auto=format&fit=crop&q=80',
+        imagen_url: (imagen_url && typeof imagen_url === 'string') ? imagen_url.trim() : '',
         ubicacion_calle: ubicacion_calle.trim(),
         trazado_linea: trazado_linea || null,
         lineas: datos.lineas || [],

@@ -24,79 +24,114 @@
                 </div>
             </div>
 
-            <!-- Perfil de Usuario Autenticado -->
+            <!-- Perfil de Usuario Autenticado (Diseño Ejecutivo Limpio) -->
             <div id="user-session-bar" class="user-session-bar hidden">
                 <div class="user-data">
                     <span id="session-user-name" class="user-fullname">-</span>
                     <div class="user-tags">
                         <span id="session-user-role" class="tag-role">-</span>
+                        <span class="user-tag-sep">&middot;</span>
                         <span id="session-user-id" class="tag-id">-</span>
                     </div>
                 </div>
-                <button id="btn-cerrar-sesion" class="btn-logout" type="button">Cerrar Sesión</button>
+                <span class="user-bar-divider" aria-hidden="true"></span>
+                <button id="btn-cerrar-sesion" class="btn-logout" type="button">
+                    <svg class="ui-icon" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                    <span>Cerrar Sesión</span>
+                </button>
             </div>
         </div>
     </header>
 
-    <main class="container page-body">
+    <main id="main-app-container" class="container page-body">
 
         <!-- ============================================================== -->
-        <!-- MÓDULO 1: FORMULARIO DE ACCESO UNIFICADO                       -->
+        <!-- MÓDULO 1: FORMULARIO DE ACCESO UNIFICADO (SPLIT-SCREEN MODERNO) -->
         <!-- ============================================================== -->
-        <section id="seccion-login" class="login-container">
-            <div class="login-card">
-                <div class="login-top">
-                    <span class="badge-seguridad">Portal Oficial de Gestión Ferial</span>
-                    <h2>Iniciar Sesión</h2>
-                    <p class="login-desc">Ingrese sus credenciales oficiales para acceder al sistema.</p>
+        <section id="seccion-login" class="login-container login-split-wrapper">
+            <div class="login-split-card">
+                <!-- Panel Izquierdo: Identidad Institucional (Flat Solid Deep Teal #183B46) -->
+                <div class="login-hero-panel">
+                    <div class="login-hero-content">
+                        <h2 class="hero-title">FeriaSegura Huamanga</h2>
+                        <p class="hero-subtitle">Plataforma oficial de catastro comercial y adjudicación transparente de ferias municipales en espacios públicos.</p>
+
+                        <div class="hero-highlights">
+                            <div class="hero-highlight-item">
+                                <span class="hero-highlight-dot"></span>
+                                <span>Puestos reglamentarios de 2.00 &times; 2.00 m</span>
+                            </div>
+                            <div class="hero-highlight-item">
+                                <span class="hero-highlight-dot"></span>
+                                <span>Adjudicación personal y única por DNI</span>
+                            </div>
+                            <div class="hero-highlight-item">
+                                <span class="hero-highlight-dot"></span>
+                                <span>Corredores seguros CENEPRED y Ley N° 27972</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="login-hero-footer">
+                        <span>Municipalidad Provincial de Huamanga</span>
+                        <a href="#" class="hero-legal-link btn-abrir-terminos">Marco Legal (Ley N° 27972)</a>
+                    </div>
                 </div>
 
-                <form id="form-autenticacion" class="form-standard">
-                    <div class="campo">
-                        <div class="label-wrapper">
-                            <label for="input-identificador">DNI o Código Institucional</label>
-                            <span id="identificador-badge" class="badge-formato hidden"></span>
+                <!-- Panel Derecho: Formulario de Autenticación (60% Blanco Limpio) -->
+                <div class="login-card login-form-panel">
+                    <div class="login-top">
+                        <h2>Iniciar Sesión</h2>
+                        <p class="login-desc">Ingrese sus credenciales oficiales para acceder al sistema.</p>
+                    </div>
+
+                    <form id="form-autenticacion" class="form-standard">
+                        <div class="campo">
+                            <div class="label-wrapper">
+                                <label for="input-identificador">DNI o Código Institucional</label>
+                                <span id="identificador-badge" class="badge-formato hidden"></span>
+                            </div>
+                            <input 
+                                type="text" 
+                                id="input-identificador" 
+                                name="identificador" 
+                                placeholder="Ingrese DNI (8 dígitos) o Código (ej. ADM-2026-01)" 
+                                maxlength="15"
+                                required 
+                                autocomplete="username"
+                                spellcheck="false"
+                            >
+                            <small id="input-identificador-hint" class="helper-text">Servidores municipales: código asignado; comerciantes: 8 dígitos de DNI.</small>
                         </div>
-                        <input 
-                            type="text" 
-                            id="input-identificador" 
-                            name="identificador" 
-                            placeholder="Ingrese DNI (8 dígitos) o Código (ej. ADM-2026-01)" 
-                            maxlength="15"
-                            required 
-                            autocomplete="username"
-                            spellcheck="false"
-                        >
-                        <small id="input-identificador-hint" class="helper-text">Servidores municipales: código asignado; comerciantes: 8 dígitos de DNI.</small>
+
+                        <div class="campo">
+                            <label for="input-password">Contraseña</label>
+                            <input 
+                                type="password" 
+                                id="input-password" 
+                                name="password" 
+                                placeholder="Ingrese su contraseña" 
+                                required 
+                                autocomplete="current-password"
+                            >
+                        </div>
+
+                        <div id="error-login-msg" class="msg-error hidden"></div>
+
+                        <button type="submit" id="btn-entrar" class="btn-submit">
+                            Ingresar al Sistema
+                        </button>
+
+                        <div class="login-registro-prompt">
+                            <span>¿Es comerciante ambulante y no está empadronado?</span>
+                            <button type="button" id="btn-ir-a-registro" class="btn-link">Empadronamiento Digital Aquí</button>
+                        </div>
+                    </form>
+
+                    <div class="login-footer">
+                        <p>Municipalidad Provincial de Huamanga &copy; 2026</p>
+                        <small><a href="#" class="link-terminos-legales btn-abrir-terminos">Términos y Condiciones del Uso del Espacio Público</a></small>
                     </div>
-
-                    <div class="campo">
-                        <label for="input-password">Contraseña</label>
-                        <input 
-                            type="password" 
-                            id="input-password" 
-                            name="password" 
-                            placeholder="Ingrese su contraseña" 
-                            required 
-                            autocomplete="current-password"
-                        >
-                    </div>
-
-                    <div id="error-login-msg" class="msg-error hidden"></div>
-
-                    <button type="submit" id="btn-entrar" class="btn-submit">
-                        Ingresar al Sistema
-                    </button>
-
-                    <div class="login-registro-prompt">
-                        <span>¿Es comerciante ambulante y no está empadronado?</span>
-                        <button type="button" id="btn-ir-a-registro" class="btn-link">Empadronamiento Digital Aquí</button>
-                    </div>
-                </form>
-
-                <div class="login-footer">
-                    <p>Subgerencia de Comercio y Mercados &bull; Subgerencia de Fiscalización</p>
-                    <small>Municipalidad Provincial de Huamanga &copy; 2026. Todos los derechos reservados.</small>
                 </div>
             </div>
         </section>
@@ -107,7 +142,6 @@
         <section id="seccion-registro" class="registro-container hidden">
             <div class="registro-card">
                 <div class="registro-top">
-                    <span class="badge-seguridad">Formulario Oficial Municipal</span>
                     <h2>Empadronamiento Digital de Comerciantes</h2>
                     <p class="registro-desc">Subgerencia de Comercio y Mercados &bull; Municipalidad Provincial de Huamanga</p>
                     <p class="registro-instruccion">Ingrese sus datos verídicos para el registro ciudadano con validación de DNI único.</p>
@@ -200,6 +234,14 @@
                     </div>
                     <small class="helper-text helper-security">Política municipal de seguridad: La contraseña debe contar con al menos 15 caracteres para proteger su cuenta ciudadana.</small>
 
+                    <!-- Aceptación Obligatoria de Términos y Condiciones (Marco Legal) -->
+                    <div class="campo campo-checkbox-legal">
+                        <label class="checkbox-legal-label">
+                            <input type="checkbox" id="reg-terminos-check" required>
+                            <span>Declaro bajo juramento la veracidad de los datos y acepto los <a href="#" class="link-terminos-legales btn-abrir-terminos">Términos y Condiciones del Uso del Espacio Público Ferial</a> (Ley N° 27972 y Ley N° 29733 de Protección de Datos Personales).</span>
+                        </label>
+                    </div>
+
                     <!-- Mensaje de Error General de Validación -->
                     <div id="reg-error-general" class="msg-error hidden"></div>
 
@@ -223,149 +265,373 @@
 
         <!-- ============================================================== -->
         <!-- MÓDULO 2: PANEL DE CONTROL DE ACCESO (SUPERADMINISTRADOR)      -->
+        <!-- ARQUITECTURA VISUAL: ADMINLTE 4 (REGLA 60-30-10 & RESPONSIVE)  -->
         <!-- ============================================================== -->
-        <section id="seccion-superadmin" class="panel-admin hidden">
-            <div class="panel-header">
-                <div>
-                    <span class="section-tag">Administración de Seguridad del Sistema</span>
-                    <h2>Control de Acceso y Permisos (ACL)</h2>
-                    <p class="section-desc">Gobernanza centralizada de roles y privilegios atómicos en tiempo real.</p>
+        <section id="seccion-superadmin" class="panel-admin lte-wrapper hidden">
+            <!-- Backdrop móvil para drawer lateral -->
+            <div id="lte-sidebar-backdrop" class="lte-sidebar-backdrop hidden"></div>
+
+            <!-- Barra Lateral (Sidebar) -->
+            <aside id="lte-sidebar" class="lte-sidebar">
+                <div class="lte-brand lte-brand-mobile-only">
+                    <span class="lte-brand-icon"><svg class="ui-icon" viewBox="0 0 24 24"><line x1="3" y1="22" x2="21" y2="22"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 2 20 7 4 7"/></svg></span>
+                    <div class="lte-brand-text">
+                        <span class="lte-brand-title">FeriaSegura</span>
+                        <small class="lte-brand-sub">Panel de Control &bull; MPH</small>
+                    </div>
+                    <button type="button" id="btn-cerrar-sidebar-movil" class="lte-btn-close-mobile" aria-label="Cerrar menú">&times;</button>
                 </div>
-                <div class="panel-actions">
-                    <button id="btn-recargar-matriz" class="btn-action">Actualizar Matriz</button>
-                </div>
-            </div>
 
-            <!-- Navegación de Pestañas Ejecutivas -->
-            <nav class="nav-tabs">
-                <button class="tab-link active" data-tab="tab-matriz-acl">Matriz de Control de Acceso (ACL)</button>
-                <button class="tab-link" data-tab="tab-servidores">Directorio de Servidores Públicos</button>
-                <button class="tab-link" data-tab="tab-bitacora">Bitácora de Auditoría</button>
-            </nav>
+                <!-- Menú de Navegación Lateral -->
+                <nav class="lte-nav">
+                    <div class="lte-nav-header">GOBERNANZA & SEGURIDAD</div>
+                    <ul class="lte-nav-list">
+                        <li>
+                            <button type="button" class="lte-nav-link active" data-tab="tab-dashboard-kpi">
+                                <span class="lte-icon"><svg class="ui-icon" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
+                                <span class="lte-link-text">Dashboard Ejecutivo</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="lte-nav-link" data-tab="tab-matriz-acl">
+                                <span class="lte-icon"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+                                <span class="lte-link-text">Matriz de Acceso (ACL)</span>
+                                <span id="badge-total-permisos" class="lte-badge lte-badge-success">15</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="lte-nav-link" data-tab="tab-servidores">
+                                <span class="lte-icon"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+                                <span class="lte-link-text">Directorio de Servidores</span>
+                                <span id="badge-total-servidores" class="lte-badge lte-badge-info">3</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="lte-nav-link" data-tab="tab-bitacora">
+                                <span class="lte-icon"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
+                                <span class="lte-link-text">Bitácora de Auditoría</span>
+                                <span id="badge-total-auditoria" class="lte-badge lte-badge-danger">0</span>
+                            </button>
+                        </li>
+                    </ul>
 
-            <!-- Pestaña 1: Matriz de Control de Acceso -->
-            <div id="tab-matriz-acl" class="tab-pane active">
-                <div class="card-table">
-                    <div class="card-table-bar">
-                        <div>
-                            <h3>Matriz de Permisos por Rol</h3>
-                            <p class="table-legend">Active o revoque permisos específicos por rol. El backend aplica las restricciones de inmediato.</p>
-                        </div>
-                        <div class="filter-group">
-                            <label for="filtro-modulo">Módulo Funcional:</label>
-                            <select id="filtro-modulo">
-                                <option value="TODOS">Todos los Módulos</option>
-                            </select>
-                        </div>
-                    </div>
+                    <div class="lte-nav-header">MARCO NORMATIVO</div>
+                    <ul class="lte-nav-list">
+                        <li>
+                            <button type="button" class="lte-nav-link btn-abrir-terminos">
+                                <span class="lte-icon"><svg class="ui-icon" viewBox="0 0 24 24"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg></span>
+                                <span class="lte-link-text">Términos y Ley 27972</span>
+                            </button>
+                        </li>
+                    </ul>
+                </nav>
+            </aside>
 
-                    <div class="table-wrapper">
-                        <table class="data-table">
-                            <thead>
-                                <tr id="fila-encabezados-acl">
-                                    <th class="th-fixed">Rol del Sistema</th>
-                                </tr>
-                            </thead>
-                            <tbody id="cuerpo-matriz-acl"></tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Pestaña 2: Directorio de Servidores Públicos -->
-            <div id="tab-servidores" class="tab-pane hidden">
-                <div class="card-table">
-                    <div class="card-table-bar">
-                        <div>
-                            <h3>Servidores Públicos Municipales</h3>
-                            <p class="table-legend">Registro oficial de personal con código institucional asignado (ADM / FIS).</p>
-                        </div>
-                        <button id="btn-mostrar-modal-funcionario" class="btn-action btn-primary-action">+ Registrar Servidor</button>
-                    </div>
-
-                    <!-- Formulario de Alta -->
-                    <div id="box-alta-funcionario" class="form-alta-box hidden">
-                        <h4>Nuevo Registro de Funcionario Municipal</h4>
-                        <form id="form-alta-funcionario" class="form-inline-grid">
-                            <div class="campo">
-                                <label for="alta-nombres">Nombres</label>
-                                <input type="text" id="alta-nombres" required placeholder="Nombres completos">
-                            </div>
-                            <div class="campo">
-                                <label for="alta-apellidos">Apellidos</label>
-                                <input type="text" id="alta-apellidos" required placeholder="Apellidos completos">
-                            </div>
-                            <div class="campo">
-                                <label for="alta-rol">Rol Institucional</label>
-                                <select id="alta-rol" required>
-                                    <option value="2">ADMIN_MUNICIPAL (Genera código ADM-2026-XX)</option>
-                                    <option value="3">FISCALIZADOR (Genera código FIS-2026-XX)</option>
-                                </select>
-                            </div>
-                            <div class="campo">
-                                <label for="alta-area">Subgerencia / Área</label>
-                                <input type="text" id="alta-area" required placeholder="Área de adscripción">
-                            </div>
-                            <div class="campo">
-                                <label for="alta-cargo">Cargo Funcional</label>
-                                <input type="text" id="alta-cargo" required placeholder="Cargo desempeñado">
-                            </div>
-                            <div class="campo">
-                                <label for="alta-pass">Contraseña Inicial</label>
-                                <input type="text" id="alta-pass" value="Muni2026#" required>
-                            </div>
-                            <div class="form-buttons-alta">
-                                <button type="submit" class="btn-submit-alta">Generar Código y Guardar</button>
-                                <button type="button" id="btn-cancelar-alta" class="btn-cancel-alta">Cancelar</button>
-                            </div>
-                        </form>
-                    </div>
-
-                    <div class="table-wrapper">
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>Código Institucional</th>
-                                    <th>Nombres y Apellidos</th>
-                                    <th>Rol Asignado</th>
-                                    <th>Área de Adscripción</th>
-                                    <th>Cargo</th>
-                                    <th>Estado</th>
-                                </tr>
-                            </thead>
-                            <tbody id="cuerpo-tabla-servidores"></tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Pestaña 3: Bitácora de Auditoría -->
-            <div id="tab-bitacora" class="tab-pane hidden">
-                <div class="card-table">
-                    <div class="card-table-bar">
-                        <div>
-                            <h3>Bitácora de Auditoría de Seguridad</h3>
-                            <p class="table-legend">Registro inmutable de accesos, altas y modificaciones en la Matriz ACL.</p>
+            <!-- Contenedor Principal AdminLTE -->
+            <main id="lte-main" class="lte-main-content">
+                <!-- Barra Superior de Navegación AdminLTE (Navbar) -->
+                <header class="lte-navbar">
+                    <div class="lte-navbar-left">
+                        <button type="button" id="btn-toggle-sidebar" class="lte-btn-icon" title="Colapsar / Abrir Menú">
+                            <svg class="ui-icon" viewBox="0 0 24 24"><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+                        </button>
+                        <div class="lte-breadcrumbs">
+                            <span class="lte-bc-home"><svg class="ui-icon" viewBox="0 0 24 24"><line x1="3" y1="22" x2="21" y2="22"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 2 20 7 4 7"/></svg> Inicio</span>
+                            <span class="lte-bc-sep">/</span>
+                            <span>Superadmin</span>
+                            <span class="lte-bc-sep">/</span>
+                            <strong id="lte-breadcrumb-active" class="lte-bc-active">Dashboard</strong>
                         </div>
                     </div>
 
-                    <div class="table-wrapper">
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>ID</th>
-                                    <th>Fecha y Hora</th>
-                                    <th>Usuario Responsable</th>
-                                    <th>Operación</th>
-                                    <th>Detalle del Evento</th>
-                                    <th>Dirección IP</th>
-                                </tr>
-                            </thead>
-                            <tbody id="cuerpo-tabla-auditoria"></tbody>
-                        </table>
+                    <div class="lte-navbar-right">
+                        <button type="button" id="btn-recargar-matriz" class="lte-btn-action" title="Actualizar datos">
+                            <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg> Sincronizar
+                        </button>
+                    </div>
+                </header>
+
+                <div class="lte-content-body">
+                    <!-- ============================================================== -->
+                    <!-- VISTA 0: DASHBOARD CON SMALL BOXES ADMINLTE 4 (REGLA 60-30-10) -->
+                    <!-- ============================================================== -->
+                    <div id="tab-dashboard-kpi" class="tab-pane active">
+                        <!-- Las 4 Tarjetas Métricas Superiores (Small Boxes) -->
+                        <div class="lte-small-boxes-grid">
+                            <!-- Box 1: Azul (Usuarios y Funcionarios) -->
+                            <div class="lte-small-box lte-box-blue">
+                                <div class="lte-box-inner">
+                                    <h3 id="kpi-total-usuarios">0</h3>
+                                    <p>Servidores y Comerciantes</p>
+                                    <small id="kpi-sub-usuarios">0 funcionarios asignados</small>
+                                </div>
+                                <div class="lte-box-icon"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+                                <button type="button" class="lte-box-footer" data-nav="tab-servidores">
+                                    Directorio Institucional <span class="arrow-more">&rarr;</span>
+                                </button>
+                            </div>
+
+                            <!-- Box 2: Verde (Permisos ACL Activos) -->
+                            <div class="lte-small-box lte-box-green">
+                                <div class="lte-box-inner">
+                                    <h3 id="kpi-permisos-activos">15</h3>
+                                    <p>Permisos ACL Activos</p>
+                                    <small>Gobernanza dinámica en tiempo real</small>
+                                </div>
+                                <div class="lte-box-icon"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+                                <button type="button" class="lte-box-footer" data-nav="tab-matriz-acl">
+                                    Matriz de Privilegios <span class="arrow-more">&rarr;</span>
+                                </button>
+                            </div>
+
+                            <!-- Box 3: Amarillo (Catastro y Puestos) -->
+                            <div class="lte-small-box lte-box-yellow">
+                                <div class="lte-box-inner">
+                                    <h3 id="kpi-total-puestos">0</h3>
+                                    <p>Puestos en Catastro</p>
+                                    <small id="kpi-sub-puestos">0 disponibles &bull; 0 reservados</small>
+                                </div>
+                                <div class="lte-box-icon"><svg class="ui-icon" viewBox="0 0 24 24"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg></div>
+                                <button type="button" class="lte-box-footer" data-nav="tab-dashboard-kpi" onclick="document.getElementById('op-rol-badge')?.scrollIntoView({behavior:'smooth'})">
+                                    Módulo de Catastro <span class="arrow-more">&rarr;</span>
+                                </button>
+                            </div>
+
+                            <!-- Box 4: Rojo (Auditoría Integral de Seguridad) -->
+                            <div class="lte-small-box lte-box-red">
+                                <div class="lte-box-inner">
+                                    <h3 id="kpi-total-auditoria">0</h3>
+                                    <p>Eventos en Bitácora</p>
+                                    <small>Trazabilidad total 100% inmutable</small>
+                                </div>
+                                <div class="lte-box-icon"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
+                                <button type="button" class="lte-box-footer" data-nav="tab-bitacora">
+                                    Auditoría Completa <span class="arrow-more">&rarr;</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Sección de Gráfica / Resumen y Flujo Reciente -->
+                        <div class="lte-dashboard-split">
+                            <!-- Tarjeta Izquierda: Estado de Ocupación Ferial y Seguridad -->
+                            <div class="lte-card">
+                                <div class="lte-card-header">
+                                    <h4 class="lte-card-title"><svg class="ui-icon" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> Monitoreo de Seguridad y Control Territorial</h4>
+                                    <span class="lte-badge lte-badge-info">En Vivo</span>
+                                </div>
+                                <div class="lte-card-body">
+                                    <div class="lte-metric-bars">
+                                        <div class="lte-metric-bar-item">
+                                            <div class="lte-metric-bar-label">
+                                                <span>Disponibilidad de Puestos Feriales (2x2m)</span>
+                                                <strong id="bar-puestos-disp-txt">100%</strong>
+                                            </div>
+                                            <div class="lte-progress-track">
+                                                <div id="bar-puestos-disp" class="lte-progress-fill lte-fill-green" style="width: 100%;"></div>
+                                            </div>
+                                        </div>
+                                        <div class="lte-metric-bar-item">
+                                            <div class="lte-metric-bar-label">
+                                                <span>Ocupación por Reservas Ciudadanas</span>
+                                                <strong id="bar-puestos-res-txt">0%</strong>
+                                            </div>
+                                            <div class="lte-progress-track">
+                                                <div id="bar-puestos-res" class="lte-progress-fill lte-fill-yellow" style="width: 0%;"></div>
+                                            </div>
+                                        </div>
+                                        <div class="lte-metric-bar-item">
+                                            <div class="lte-metric-bar-label">
+                                                <span>Aislamiento de Seguridad CENEPRED / Hidrantes</span>
+                                                <strong id="bar-puestos-bloq-txt">0%</strong>
+                                            </div>
+                                            <div class="lte-progress-track">
+                                                <div id="bar-puestos-bloq" class="lte-progress-fill lte-fill-red" style="width: 0%;"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="lte-compliance-notice">
+                                        <span><svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Cumplimiento CENEPRED:</span> Vías con corredor libre de 3.00 m y potencia limitada a 15 kW por sector ferial.
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Tarjeta Derecha: Flujo de Eventos Recientes de Auditoría -->
+                            <div class="lte-card">
+                                <div class="lte-card-header">
+                                    <h4 class="lte-card-title"><svg class="ui-icon" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> Flujo Reciente de Auditoría</h4>
+                                    <button type="button" class="lte-btn-xs" data-nav="tab-bitacora">Ver Todo</button>
+                                </div>
+                                <div class="lte-card-body lte-card-body-clean">
+                                    <ul id="lista-eventos-recientes-kpi" class="lte-timeline-feed">
+                                        <li class="lte-timeline-item">
+                                            <span class="lte-dot lte-dot-blue"></span>
+                                            <div class="lte-timeline-content">
+                                                <small class="lte-time">Cargando eventos...</small>
+                                                <p>Sincronizando bitácora institucional...</p>
+                                            </div>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ============================================================== -->
+                    <!-- VISTA 1: MATRIZ DE CONTROL DE ACCESO (ACL)                     -->
+                    <!-- ============================================================== -->
+                    <div id="tab-matriz-acl" class="tab-pane hidden">
+                        <div class="lte-card">
+                            <div class="lte-card-header">
+                                <div>
+                                    <h4 class="lte-card-title">Matriz Dinámica de Permisos por Rol</h4>
+                                    <p class="lte-card-sub">Active o revoque privilegios atómicos en tiempo real con switches interactivos.</p>
+                                </div>
+                                <div class="filter-group lte-filter-group">
+                                    <label for="filtro-modulo">Filtrar por Módulo:</label>
+                                    <select id="filtro-modulo" class="lte-select-clean">
+                                        <option value="TODOS">Todos los Módulos</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="table-wrapper lte-table-wrapper">
+                                <table class="data-table lte-table">
+                                    <thead>
+                                        <tr id="fila-encabezados-acl">
+                                            <th class="th-fixed">Rol del Sistema</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="cuerpo-matriz-acl"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ============================================================== -->
+                    <!-- VISTA 2: DIRECTORIO DE SERVIDORES PÚBLICOS                     -->
+                    <!-- ============================================================== -->
+                    <div id="tab-servidores" class="tab-pane hidden">
+                        <div class="lte-card">
+                            <div class="lte-card-header">
+                                <div>
+                                    <h4 class="lte-card-title">Directorio Oficial de Servidores Municipales</h4>
+                                    <p class="lte-card-sub">Gestión de funcionarios con código institucional asignado (ADM / FIS).</p>
+                                </div>
+                                <button id="btn-mostrar-modal-funcionario" class="lte-btn-primary">+ Registrar Servidor</button>
+                            </div>
+
+                            <!-- Formulario de Alta -->
+                            <div id="box-alta-funcionario" class="form-alta-box lte-box-form hidden">
+                                <h4>Nuevo Registro de Funcionario Municipal</h4>
+                                <form id="form-alta-funcionario" class="form-inline-grid">
+                                    <div class="campo">
+                                        <label for="alta-nombres">Nombres</label>
+                                        <input type="text" id="alta-nombres" required placeholder="Nombres completos">
+                                    </div>
+                                    <div class="campo">
+                                        <label for="alta-apellidos">Apellidos</label>
+                                        <input type="text" id="alta-apellidos" required placeholder="Apellidos completos">
+                                    </div>
+                                    <div class="campo">
+                                        <label for="alta-rol">Rol Institucional</label>
+                                        <select id="alta-rol" required>
+                                            <option value="2">ADMIN_MUNICIPAL (Genera código ADM-2026-XX)</option>
+                                            <option value="3">FISCALIZADOR (Genera código FIS-2026-XX)</option>
+                                        </select>
+                                    </div>
+                                    <div class="campo">
+                                        <label for="alta-area">Subgerencia / Área</label>
+                                        <input type="text" id="alta-area" required placeholder="Área de adscripción">
+                                    </div>
+                                    <div class="campo">
+                                        <label for="alta-cargo">Cargo Funcional</label>
+                                        <input type="text" id="alta-cargo" required placeholder="Cargo desempeñado">
+                                    </div>
+                                    <div class="campo">
+                                        <label for="alta-pass">Contraseña Inicial</label>
+                                        <input type="text" id="alta-pass" value="Muni2026#" required>
+                                    </div>
+                                    <div class="form-buttons-alta">
+                                        <button type="submit" class="btn-submit-alta">Generar Código y Guardar</button>
+                                        <button type="button" id="btn-cancelar-alta" class="btn-cancel-alta">Cancelar</button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <div class="table-wrapper lte-table-wrapper">
+                                <table class="data-table lte-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Código Institucional</th>
+                                            <th>Nombres y Apellidos</th>
+                                            <th>Rol Asignado</th>
+                                            <th>Área de Adscripción</th>
+                                            <th>Cargo</th>
+                                            <th>Estado</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="cuerpo-tabla-servidores"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ============================================================== -->
+                    <!-- VISTA 3: BITÁCORA DE AUDITORÍA INTEGRAL (DEBE GUARDARSE TODO)  -->
+                    <!-- ============================================================== -->
+                    <div id="tab-bitacora" class="tab-pane hidden">
+                        <div class="lte-card">
+                            <div class="lte-card-header lte-header-stack">
+                                <div>
+                                    <h4 class="lte-card-title">Bitácora Integral de Auditoría</h4>
+                                    <p class="lte-card-sub">Registro inmutable de accesos, permisos, catastro, reservas y eventos del sistema.</p>
+                                </div>
+                                
+                                <!-- Controles de Búsqueda y Filtros en Tiempo Real -->
+                                <div class="lte-audit-toolbar">
+                                    <div class="lte-search-box">
+                                        <span class="lte-search-icon"><svg class="ui-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+                                        <input type="text" id="input-buscar-auditoria" placeholder="Buscar por usuario, acción o detalle..." class="lte-input-search">
+                                    </div>
+                                    <div class="lte-filter-select">
+                                        <select id="select-filtro-auditoria-modulo" class="lte-select-clean">
+                                            <option value="TODOS">Todos los Módulos</option>
+                                            <option value="SEGURIDAD">Seguridad y Matriz ACL</option>
+                                            <option value="AUTENTICACION">Autenticación / Logins</option>
+                                            <option value="CATASTRO">Catastro y Puestos</option>
+                                            <option value="RESERVAS">Reservas y Concurrencia</option>
+                                            <option value="EMPADRONAMIENTO">Empadronamiento DNI</option>
+                                        </select>
+                                    </div>
+                                    <button type="button" id="btn-refrescar-auditoria" class="lte-btn-sm">
+                                        <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg> Refrescar
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="table-wrapper lte-table-wrapper">
+                                <table class="data-table lte-table">
+                                    <thead>
+                                        <tr>
+                                            <th style="width:70px;">ID</th>
+                                            <th style="width:160px;">Fecha y Hora</th>
+                                            <th style="width:140px;">Usuario</th>
+                                            <th style="width:130px;">Módulo</th>
+                                            <th style="width:180px;">Operación</th>
+                                            <th>Detalle del Evento</th>
+                                            <th style="width:110px;">Dirección IP</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="cuerpo-tabla-auditoria"></tbody>
+                                </table>
+                            </div>
+                            <div class="lte-card-footer-info">
+                                <small id="lbl-total-auditoria-registros">Mostrando 0 registros de auditoría.</small>
+                            </div>
+                        </div>
                     </div>
                 </div>
-            </div>
+            </main>
         </section>
 
         <!-- ============================================================== -->
@@ -374,8 +640,8 @@
         <section id="seccion-operativa" class="panel-operativo hidden">
             <div class="card-operativa card-operativa-clean">
                 
-                <!-- Cabecera mínima sin ruido visual -->
-                <div class="operativa-top-bar">
+                <!-- Cabecera moderna responsive (Oculta por diseño unificado: info de usuario en barra superior) -->
+                <div class="operativa-top-bar hidden" style="display: none !important;">
                     <div class="user-op-info">
                         <span id="op-rol-badge" class="tag-role-large">-</span>
                         <h2 id="op-titulo" class="op-titulo-clean">Módulo Institucional</h2>
@@ -398,12 +664,11 @@
                     <div id="admin-view-tablero" class="admin-tablero-ferias">
                         <div class="admin-tablero-header">
                             <div>
-                                <span class="badge-catastro-oficial">Subgerencia de Comercio y Mercados &bull; Huamanga</span>
                                 <h3 class="admin-tablero-title">Gestión Territorial de Ferias Municipales</h3>
                                 <p class="admin-tablero-desc">Administre ferias activas, delimite calles sobre el mapa cartográfico y configure puestos de 2.00 m × 2.00 m.</p>
                             </div>
                             <button type="button" id="btn-crear-feria-grande" class="btn-crear-feria-hero">
-                                <span class="icono-plus-hero">➕</span> CREAR NUEVA FERIA
+                                <span class="icono-plus-hero"><svg class="ui-icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span> CREAR NUEVA FERIA
                             </button>
                         </div>
 
@@ -424,7 +689,7 @@
                             </div>
                             <div class="editor-top-actions">
                                 <button type="button" id="btn-guardar-plano-feria" class="btn-submit-alta" style="background:#15803D;">
-                                    💾 Guardar y Publicar Plano
+                                    <svg class="ui-icon" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Guardar y Publicar Plano
                                 </button>
                             </div>
                         </div>
@@ -432,11 +697,11 @@
                         <!-- Barra de Herramientas del Editor de Trazado y Puestos -->
                         <div class="editor-toolbar-clean">
                             <div class="editor-steps-mode">
-                                <button type="button" id="btn-trazar-nueva-linea" class="btn-mode-tab active" title="Trazar una nueva hilera de puestos (Punto A ➔ Punto B)">
-                                    <span class="mode-icon">✏️</span> + Trazar Línea
+                                <button type="button" id="btn-trazar-nueva-linea" class="btn-mode-tab active" title="Trazar una nueva hilera de puestos (Punto A &rarr; Punto B)">
+                                    <span class="mode-icon"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg></span> + Trazar Línea
                                 </button>
                                 <button type="button" id="btn-modo-estampar-puesto" class="btn-mode-tab" title="Colocar un puesto individual con el cursor magnético">
-                                    <span class="mode-icon">🧩</span> + Puesto Individual (Estampar)
+                                    <span class="mode-icon"><svg class="ui-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></span> + Puesto Individual (Estampar)
                                 </button>
                             </div>
 
@@ -454,22 +719,22 @@
                                     <input type="number" id="input-cantidad-puestos-linea" value="10" min="1" max="100" class="input-step-mini">
                                     <button type="button" id="btn-incrementar-puestos" class="btn-step-mini" title="Aumentar cantidad de puestos en esta línea">+</button>
                                 </div>
-                                <span id="info-trazado-metros" class="badge-metros-calle">📏 0.0 m</span>
+                                <span id="info-trazado-metros" class="badge-metros-calle"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/></svg> 0.0 m</span>
                                 <button type="button" id="btn-eliminar-linea-activa" class="btn-cancel-mini" title="Eliminar la línea seleccionada">
-                                    🗑️ Eliminar Línea
+                                    <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> Eliminar Línea
                                 </button>
                             </div>
 
                             <!-- Banner de modo estampar puesto individual -->
                             <div id="toolbar-estampar-aviso" class="toolbar-estampar-aviso hidden">
-                                <span>🎯 Mueva el cursor sobre el mapa para ubicar el casillero. Haga clic para fijar.</span>
-                                <button type="button" id="btn-cancelar-estampar" class="btn-cancel-mini">✕ Cancelar</button>
+                                <span><svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> Mueva el cursor sobre el mapa para ubicar el casillero. Haga clic para fijar.</span>
+                                <button type="button" id="btn-cancelar-estampar" class="btn-cancel-mini">Cancelar</button>
                             </div>
                         </div>
 
                         <!-- Banner de Instrucción Contextual -->
                         <div id="editor-banner-instruccion" class="banner-instruccion-mapa">
-                            <span id="editor-texto-instruccion">📍 Haga clic en el mapa sobre el inicio y fin de la calle donde se ubicará la feria...</span>
+                            <span id="editor-texto-instruccion"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> Haga clic en el mapa sobre el inicio y fin de la calle donde se ubicará la feria...</span>
                         </div>
 
                         <!-- Píldoras Métricas Compactas de la Feria -->
@@ -485,12 +750,12 @@
                         <div class="mapa-real-card">
                             <div id="admin-mapa-leaflet" class="mapa-leaflet-viewport"></div>
                             <div class="mapa-footer-legend">
-                                <div class="legend-chip"><span class="dot-verde"></span> 🟢 Comercial 2x2m (S/ 45.00)</div>
-                                <div class="legend-chip"><span class="dot-amarillo"></span> 🟡 Reservado (Pago 24h)</div>
-                                <div class="legend-chip"><span class="dot-rojo"></span> 🔴 Autorizado (Adjudicado)</div>
-                                <div class="legend-chip"><span class="dot-paso"></span> 🚧 Paso Peatonal / Intersección</div>
-                                <div class="legend-chip"><span class="dot-gris"></span> 🚒 Defensa Civil CENEPRED</div>
-                                <div class="legend-chip"><span class="dot-cenepred"></span> 🚒 Corredor Central (Mín. 3.00 m)</div>
+                                <div class="legend-chip"><span class="dot-verde"></span> Comercial 2x2m (S/ 45.00)</div>
+                                <div class="legend-chip"><span class="dot-amarillo"></span> Reservado (Pago 24h)</div>
+                                <div class="legend-chip"><span class="dot-rojo"></span> Autorizado (Adjudicado)</div>
+                                <div class="legend-chip"><span class="dot-paso"></span> Paso Peatonal / Intersección</div>
+                                <div class="legend-chip"><span class="dot-gris"></span> Defensa Civil CENEPRED</div>
+                                <div class="legend-chip"><span class="dot-cenepred"></span> Corredor Central (Mín. 3.00 m)</div>
                             </div>
                         </div>
                     </div>
@@ -504,20 +769,19 @@
                     <!-- VISTA 1: CATÁLOGO DE FERIAS MUNICIPALES DISPONIBLES -->
                     <div id="comerciante-view-catalogo" class="comerciante-catalogo-view">
                         <div class="catalogo-header-box">
-                            <span class="badge-catastro-oficial">Subgerencia de Comercio y Mercados &bull; Huamanga</span>
-                            <h2>🏛️ Catálogo de Ferias Municipales Autorizadas</h2>
+                            <h2><svg class="ui-icon" viewBox="0 0 24 24"><line x1="3" y1="22" x2="21" y2="22"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 2 20 7 4 7"/></svg> Catálogo de Ferias Municipales Autorizadas</h2>
                             <p class="catalogo-subtitulo">Seleccione la feria en la que desea participar para explorar su plano cartográfico y reservar su puesto reglamentario de 2.00 m × 2.00 m:</p>
                         </div>
 
                         <!-- Alertas globales de Reserva si ya tiene una -->
                         <div id="alerta-antiacaparamiento-cat" class="banner-alerta banner-alerta-amarillo hidden">
-                            <span class="icono-alerta">⛔</span>
+                            <span class="icono-alerta"><svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
                             <div><strong>Regla Anti-Acaparamiento:</strong> Su DNI ya cuenta con un puesto ferial reservado o adjudicado. Por normativa municipal solo se permite 1 puesto por comerciante.</div>
                         </div>
 
                         <div id="banner-exito-reserva-cat" class="banner-exito-reserva hidden">
                             <div class="banner-exito-content">
-                                <span class="icono-exito">✅</span>
+                                <span class="icono-exito"><svg class="ui-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
                                 <div class="texto-exito-box">
                                     <h4>¡Usted ya cuenta con una Reserva Activa!</h4>
                                     <p id="texto-exito-tupa-cat">Dispone de 24 horas para abonar la tasa TUPA en caja municipal.</p>
@@ -552,31 +816,31 @@
                         <!-- Banner de Reserva Activa del Comerciante con opción de Cancelación/Liberación -->
                         <div id="banner-reserva-activa-comerciante" class="banner-reserva-activa-box hidden">
                             <div class="reserva-activa-left">
-                                <span class="icono-reserva-pill">🎫</span>
+                                <span class="icono-reserva-pill"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/></svg></span>
                                 <div>
                                     <h4 id="texto-reserva-activa-puesto">Puesto Reservado: MC-ART-01</h4>
                                     <p>Su reserva está vigente por 24 horas para pago TUPA. Puede cancelar si desea postular a otro casillero.</p>
                                 </div>
                             </div>
                             <button type="button" id="btn-cancelar-mi-reserva" class="btn-cancel-reserva-activa">
-                                🔄 Cancelar Reserva / Elegir otro puesto
+                                <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg> Cancelar Reserva / Elegir otro puesto
                             </button>
                         </div>
 
                         <!-- Alertas de Concurrencia en Plano -->
                         <div id="alerta-concurrencia" class="banner-alerta banner-alerta-rojo hidden">
-                            <span class="icono-alerta">⚠️</span>
+                            <span class="icono-alerta"><svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
                             <div><strong>Conflicto de Concurrencia:</strong> El puesto seleccionado acaba de ser tomado por otro comerciante en milisegundos anteriores. Por favor, elija otro casillero verde disponible en el mapa.</div>
                         </div>
 
                         <div id="alerta-antiacaparamiento" class="banner-alerta banner-alerta-amarillo hidden">
-                            <span class="icono-alerta">⛔</span>
+                            <span class="icono-alerta"><svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
                             <div><strong>Regla Anti-Acaparamiento:</strong> Su DNI ya cuenta con un puesto ferial reservado o adjudicado. Por normativa municipal solo se permite 1 puesto por ciudadano.</div>
                         </div>
 
                         <div id="banner-exito-reserva" class="banner-exito-reserva hidden">
                             <div class="banner-exito-content">
-                                <span class="icono-exito">✅</span>
+                                <span class="icono-exito"><svg class="ui-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
                                 <div class="texto-exito-box">
                                     <h4>¡Reserva Confirmada Exitosamente!</h4>
                                     <p id="texto-exito-tupa">Dispone de un plazo perentorio de 24 horas (vence el <strong id="fecha-vencimiento-texto">-</strong>) para abonar la tasa TUPA en caja municipal.</p>
@@ -596,11 +860,11 @@
                         <div class="mapa-real-card">
                             <div id="comerciante-mapa-leaflet" class="mapa-leaflet-viewport"></div>
                             <div class="mapa-footer-legend">
-                                <div class="legend-chip"><span class="dot-verde"></span> 🟢 DISPONIBLE (Haz clic para reservar)</div>
-                                <div class="legend-chip"><span class="dot-amarillo"></span> 🟡 RESERVADO (Esperando pago TUPA)</div>
-                                <div class="legend-chip"><span class="dot-rojo"></span> 🔴 OCUPADO (Adjudicado)</div>
-                                <div class="legend-chip"><span class="dot-paso"></span> 🚧 Paso Peatonal Libre</div>
-                                <div class="legend-chip"><span class="dot-gris"></span> 🚒 Seguridad CENEPRED</div>
+                                <div class="legend-chip"><span class="dot-verde"></span> DISPONIBLE (Haz clic para reservar)</div>
+                                <div class="legend-chip"><span class="dot-amarillo"></span> RESERVADO (Esperando pago TUPA)</div>
+                                <div class="legend-chip"><span class="dot-rojo"></span> OCUPADO (Adjudicado)</div>
+                                <div class="legend-chip"><span class="dot-paso"></span> Paso Peatonal Libre</div>
+                                <div class="legend-chip"><span class="dot-gris"></span> Seguridad CENEPRED</div>
                             </div>
                         </div>
                     </div>
@@ -615,7 +879,7 @@
     </main>
 
     <!-- ============================================================== -->
-    <!-- MODAL: CONFIRMACIÓN DE TRAZADO DE CALLE (PUNTO A ➔ B)         -->
+    <!-- MODAL: CONFIRMACIÓN DE TRAZADO DE CALLE (PUNTO A &rarr; B)         -->
     <!-- ============================================================== -->
     <div id="modal-trazado-calle" class="modal-backdrop hidden">
         <div class="modal-dialog modal-dialog-md">
@@ -634,7 +898,7 @@
                     </div>
                     <div class="dato-item">
                         <span>Corredor CENEPRED:</span>
-                        <strong style="color:#15803D;">✓ 3.00 m central garantizado</strong>
+                        <strong style="color:#15803D;"><svg class="ui-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> 3.00 m central garantizado</strong>
                     </div>
                     <div class="dato-item">
                         <span>Medidas Estandarizadas:</span>
@@ -672,7 +936,7 @@
             <div class="modal-footer">
                 <button type="button" id="btn-cancelar-trazado-modal" class="btn-cancel-alta">Cancelar</button>
                 <button type="button" id="btn-confirmar-trazado-modal" class="btn-submit-alta">
-                    📐 Generar Puestos en el Mapa
+                     Generar Puestos en el Mapa
                 </button>
             </div>
         </div>
@@ -726,7 +990,7 @@
             <div class="modal-footer">
                 <button type="button" id="btn-cancelar-individual" class="btn-cancel-alta">Cancelar</button>
                 <button type="button" id="btn-guardar-individual" class="btn-submit-alta">
-                    💾 Guardar Casillero en Mapa
+                    <svg class="ui-icon" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Guardar Casillero en Mapa
                 </button>
             </div>
         </div>
@@ -736,74 +1000,107 @@
     <!-- MODAL 1: ASISTENTE DE CREACIÓN DE FERIA MUNICIPAL (DATOS)      -->
     <!-- ============================================================== -->
     <div id="modal-wizard-feria" class="modal-backdrop hidden">
-        <div class="modal-dialog modal-dialog-md">
-            <div class="modal-header">
-                <div>
-                    <span class="badge-catastro-oficial">Subgerencia de Comercio y Mercados &bull; Huamanga</span>
-                    <h3 id="wizard-titulo">Nueva Feria Municipal</h3>
+        <div class="modal-dialog modal-dialog-wizard">
+            <div class="modal-header modal-header-wizard">
+                <div class="modal-header-text">
+                    <h3 id="wizard-titulo" class="wizard-modal-title">Nueva Feria Municipal</h3>
+                    <p class="wizard-modal-subtitle">Configure la información oficial y ordenanza para habilitar el trazo cartográfico de casilleros 2×2m.</p>
                 </div>
-                <button type="button" class="modal-close-btn" id="btn-cerrar-wizard">&times;</button>
+                <button type="button" class="modal-close-btn-wizard" id="btn-cerrar-wizard" title="Cerrar ventana">
+                    <svg class="ui-icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
             </div>
 
             <!-- Formulario de Datos de la Feria -->
-            <form id="form-crear-feria-modal" class="modal-body form-standard">
-                <div class="form-row-2">
-                    <div class="campo">
-                        <label for="wiz-feria-nombre">Nombre Oficial de la Feria *</label>
+            <form id="form-crear-feria-modal" class="modal-body form-standard modal-body-wizard">
+                
+                <!-- Fila 1: Nombre y Ordenanza -->
+                <div class="form-row-wizard-main">
+                    <div class="campo campo-flex-grow">
+                        <label for="wiz-feria-nombre">Nombre Oficial de la Feria <span class="req-star">*</span></label>
                         <input type="text" id="wiz-feria-nombre" placeholder="Ej: Feria Huamanga Segura - Navidad 2026" required>
                     </div>
-                    <div class="campo">
-                        <label for="wiz-feria-ordenanza">Ordenanza Municipal Aprobatoria *</label>
+                    <div class="campo campo-flex-fixed">
+                        <label for="wiz-feria-ordenanza">Ordenanza Municipal <span class="req-star">*</span></label>
                         <input type="text" id="wiz-feria-ordenanza" placeholder="Ej: OM-045-2026-MPH" required>
                     </div>
                 </div>
 
-                <div class="form-row-2">
+                <!-- Fila 2: Vigencia Temporal (Fechas de Inicio y Culminación) -->
+                <div class="form-row-wizard-2col">
                     <div class="campo">
-                        <label for="wiz-fecha-inicio">Fecha de Inicio *</label>
+                        <label for="wiz-fecha-inicio">Fecha de Inicio <span class="req-star">*</span></label>
                         <input type="date" id="wiz-fecha-inicio" required>
                     </div>
                     <div class="campo">
-                        <label for="wiz-fecha-fin">Fecha de Culminación *</label>
+                        <label for="wiz-fecha-fin">Fecha de Culminación <span class="req-star">*</span></label>
                         <input type="date" id="wiz-fecha-fin" required>
                     </div>
                 </div>
 
-                <div class="form-row-2">
-                    <div class="campo">
-                        <label for="wiz-feria-giro">Giro Comercial Principal *</label>
-                        <select id="wiz-feria-giro" required>
-                            <option value="ARTESANIAS">Artesanías y Escultura</option>
-                            <option value="GASTRONOMIA">Gastronomía y Dulces Típicos</option>
-                            <option value="TEXTILES">Textiles y Confecciones</option>
-                            <option value="BAZAR">Bazar, Adornos y Varios</option>
-                        </select>
-                    </div>
-                    <div class="campo">
-                        <label for="wiz-feria-ubicacion">Calle o Zona Referencial *</label>
-                        <input type="text" id="wiz-feria-ubicacion" placeholder="Ej: Av. Mariscal Cáceres, Jr. 28 de Julio..." required>
-                    </div>
-                </div>
-
-                <!-- Imagen Institucional Predeterminada (Sobria y Opaca) -->
-                <input type="hidden" id="wiz-imagen-url" value="https://images.unsplash.com/photo-1513151233558-d860c5398176?w=600&auto=format&fit=crop&q=80">
-                <div class="campo campo-banner-oficial">
-                    <label>Fondo de Identidad Institucional</label>
-                    <div class="preview-banner-institucional">
-                        <span class="escudo-muni-ico">🏛️</span>
-                        <span>Plantilla Oficial de la Municipalidad Provincial de Huamanga (Fondo Opaco Predeterminado)</span>
-                    </div>
-                </div>
-
+                <!-- Fila 3: Ubicación o Calle Referencial -->
                 <div class="campo">
-                    <label for="wiz-feria-desc">Descripción / Objetivo de la Feria</label>
-                    <textarea id="wiz-feria-desc" rows="2" placeholder="Breve descripción que verán los comerciantes al postular..."></textarea>
+                    <label for="wiz-feria-ubicacion">Calle o Zona Referencial del Espacio Público <span class="req-star">*</span></label>
+                    <input type="text" id="wiz-feria-ubicacion" placeholder="Ej: Av. Mariscal Cáceres cuadras 8 a 11, Jr. 28 de Julio" required>
                 </div>
 
-                <div class="modal-footer">
-                    <button type="button" id="btn-cancelar-wizard-1" class="btn-cancel-alta">Cancelar</button>
-                    <button type="submit" id="btn-submit-crear-feria" class="btn-submit-alta" style="background:#15803D;">
-                        Crear y Pasar a Trazar Calle en el Mapa &rarr;
+                <!-- Selector de Portada / Fotografía: Exclusivamente Subida desde Equipo -->
+                <div class="campo campo-portada-wizard">
+                    <label>Fotografía o Portada de la Feria <span class="opt-label">(Opcional)</span></label>
+                    <div class="wiz-upload-box" id="wiz-upload-box">
+                        <!-- Estado Inicial: Sin Imagen Asignada -->
+                        <div class="wiz-upload-empty" id="wiz-upload-empty">
+                            <div class="wiz-upload-icon-circle">
+                                <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                            </div>
+                            <div class="wiz-upload-text-group">
+                                <button type="button" id="btn-cambiar-imagen-file" class="btn-wiz-upload-action">
+                                    <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                    <span>Subir imagen desde equipo</span>
+                                </button>
+                                <span class="wiz-upload-subtext">Formatos: PNG, JPG o WebP (hasta 8 MB). Si no sube ninguna, la feria se registrará sin imagen.</span>
+                            </div>
+                            <input type="file" id="wiz-imagen-file" accept="image/png, image/jpeg, image/webp" class="hidden">
+                        </div>
+
+                        <!-- Estado con Imagen Cargada: Miniatura Nítida y Acciones -->
+                        <div class="wiz-upload-filled hidden" id="wiz-upload-filled">
+                            <div class="wiz-upload-thumb-wrapper">
+                                <img id="wiz-img-preview" src="" alt="Vista previa de portada" class="wiz-upload-thumb-img">
+                                <span class="wiz-upload-badge-ok">Imagen cargada</span>
+                            </div>
+                            <div class="wiz-upload-filled-actions">
+                                <div class="wiz-upload-fileinfo">
+                                    <span class="wiz-upload-filename" id="wiz-upload-filename">archivo.jpg</span>
+                                    <small class="wiz-upload-file-status">Listo para registrarse con la feria</small>
+                                </div>
+                                <div class="wiz-upload-btn-row">
+                                    <button type="button" id="btn-reemplazar-imagen" class="btn-wiz-mini-change">
+                                        <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                        <span>Cambiar</span>
+                                    </button>
+                                    <button type="button" id="btn-quitar-imagen" class="btn-wiz-mini-remove">
+                                        <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                        <span>Quitar imagen</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Descripción / Objetivo de la Feria -->
+                <div class="campo">
+                    <label for="wiz-feria-desc">Descripción u Objetivo de la Feria <span class="opt-label">(Informativo para comerciantes)</span></label>
+                    <textarea id="wiz-feria-desc" rows="2" placeholder="Describa el alcance de la feria, horario de atención y consideraciones de seguridad..."></textarea>
+                </div>
+
+                <!-- Pie de Modal con Acciones -->
+                <div class="modal-footer modal-footer-wizard">
+                    <button type="button" id="btn-cancelar-wizard-1" class="btn-wiz-cancel">Cancelar</button>
+                    <button type="submit" id="btn-submit-crear-feria" class="btn-wiz-submit">
+                        <span>Crear y Pasar a Trazar Calle en el Mapa</span>
+                        <svg class="ui-icon" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
                     </button>
                 </div>
             </form>
@@ -836,7 +1133,7 @@
                     </div>
                     <div class="dato-item">
                         <span>Corredor CENEPRED:</span>
-                        <strong style="color:#15803D;">✓ Conforme (Mín. 3.00 m libre)</strong>
+                        <strong style="color:#15803D;"><svg class="ui-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> Conforme (Mín. 3.00 m libre)</strong>
                     </div>
                 </div>
 
@@ -844,9 +1141,9 @@
                 <div class="campo" style="margin-top:14px;">
                     <label for="ficha-admin-tipo-espacio"><strong>Función o Tipo de Espacio *</strong></label>
                     <select id="ficha-admin-tipo-espacio" style="font-weight:600;">
-                        <option value="COMERCIAL">🟢 Puesto Comercial (2.00 m × 2.00 m) - Apto para Reserva</option>
-                        <option value="INTERSECCION">🚧 Paso Peatonal / Intersección de Calle (Espacio Libre)</option>
-                        <option value="DEFENSA_CIVIL">🚒 Zona de Seguridad Defensa Civil / CENEPRED (Hidrante)</option>
+                        <option value="COMERCIAL">Puesto Comercial (2.00 m × 2.00 m) - Apto para Reserva</option>
+                        <option value="INTERSECCION">Paso Peatonal / Intersección de Calle (Espacio Libre)</option>
+                        <option value="DEFENSA_CIVIL">Zona de Seguridad Defensa Civil / CENEPRED (Hidrante)</option>
                     </select>
                     <small class="helper-text">Si coincide con una bocacalle o hidrante, elija Intersección o Defensa Civil para mantener el paso despejado.</small>
                 </div>
@@ -873,12 +1170,12 @@
             <div class="modal-footer-multi">
                 <div class="footer-left-actions">
                     <button type="button" id="btn-ficha-admin-eliminar" class="btn-eliminar-puesto">
-                        🗑️ Eliminar este Casillero
+                        <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> Eliminar este Casillero
                     </button>
                 </div>
                 <div class="footer-right-actions">
                     <button type="button" id="btn-ficha-admin-guardar" class="btn-submit-alta">
-                        💾 Guardar Casillero
+                        <svg class="ui-icon" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Guardar Casillero
                     </button>
                 </div>
             </div>
@@ -926,7 +1223,7 @@
                 </div>
 
                 <div class="reserva-condiciones-box">
-                    <strong>📌 Condiciones Reglamentarias Municipales:</strong>
+                    <strong> Condiciones Reglamentarias Municipales:</strong>
                     <ul>
                         <li>Dispone de un plazo perentorio de <strong>24 horas</strong> tras confirmar para abonar en caja municipal.</li>
                         <li>Por regla municipal anti-acaparamiento, cada ciudadano (DNI) solo puede postular a <strong>un (1) solo puesto</strong>.</li>
@@ -938,7 +1235,7 @@
             <div class="modal-footer">
                 <button type="button" id="btn-cancelar-modal-reserva" class="btn-cancel-alta">Cancelar</button>
                 <button type="button" id="btn-confirmar-modal-reserva" class="btn-confirmar-grande">
-                    🟢 Confirmar Reserva de este Puesto
+                    Confirmar Reserva de este Puesto
                 </button>
             </div>
         </div>
@@ -951,7 +1248,7 @@
         <div class="modal-dialog modal-dialog-sm">
             <div class="modal-header">
                 <div>
-                    <span class="badge-catastro-oficial">📏 Tramo Trazado</span>
+                    <span class="badge-catastro-oficial"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/></svg> Tramo Trazado</span>
                     <h3 id="preguntar-puestos-titulo">Configurar Puestos en Línea</h3>
                 </div>
                 <button type="button" class="modal-close-btn" id="btn-cerrar-modal-preguntar">&times;</button>
@@ -976,6 +1273,55 @@
                     </button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- MODAL INSTITUCIONAL: MARCO LEGAL Y TÉRMINOS Y CONDICIONES (FSAH) -->
+    <!-- ============================================================== -->
+    <div id="modal-terminos-legales" class="modal-backdrop hidden">
+        <div class="modal-dialog modal-dialog-lg modal-legal-dialog">
+            <div class="modal-header modal-header-legal">
+                <div>
+                    <span class="badge-catastro-oficial"><svg class="ui-icon" viewBox="0 0 24 24"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg> Marco Normativo y Regulatorio</span>
+                    <h3 style="margin-top:4px;">Términos y Condiciones del Uso del Espacio Público Ferial</h3>
+                    <small style="color:var(--muni-gray);">Municipalidad Provincial de Huamanga &bull; Subgerencia de Comercio, Mercados y Fiscalización</small>
+                </div>
+                <button type="button" class="modal-close-btn" id="btn-cerrar-modal-legal">&times;</button>
+            </div>
+
+            <div class="modal-body modal-legal-body">
+                <article class="articulo-legal">
+                    <h4>Artículo 1. Marco Jurídico Aplicable y Naturaleza de la Autorización</h4>
+                    <p>El uso del espacio público ferial y la delimitación de casilleros comerciales temporales se rige estrictamente por lo dispuesto en la <strong>Ley Orgánica de Municipalidades (Ley N° 27972)</strong>, el <strong>Texto Único Ordenado del Código Tributario</strong>, las Ordenanzas Municipales vigentes de la Municipalidad Provincial de Huamanga y las directivas técnicas de <strong>CENEPRED y Defensa Civil</strong>.</p>
+                    <p>La adjudicación de un casillero ferial constituye una <em>autorización municipal temporal, intransferible y a título precario</em> por el plazo de vigencia de la feria respectiva. En ningún caso confiere derechos reales de propiedad, posesión o arrendamiento sobre la vía o acera pública.</p>
+
+                    <h4>Artículo 2. Regla Estricta Anti-Acaparamiento y Titularidad Única</h4>
+                    <p>Para garantizar la democratización del acceso comercial de los ciudadanos empadronados, rige el principio de <strong>un (1) casillero ferial por ciudadano titular (DNI único)</strong>. El sistema informático aplica validaciones atómicas que bloquean cualquier intento de duplicidad o acaparamiento.</p>
+                    <p>Queda terminantemente prohibido el subarriendo, cesión, traspaso o venta de los derechos de adjudicación del casillero. La contravención de esta cláusula causará la inmediata revocación de la autorización, la incautación del puesto por la Policía Municipal / Fiscalización y la inhabilitación del comerciante por dos (2) años del registro municipal.</p>
+
+                    <h4>Artículo 3. Plazo Perentorio de Pago TUPA (24 Horas)</h4>
+                    <p>La postulación exitosa y confirmación de reserva efectuada en la plataforma digital tiene una validez improrrogable de <strong>veinticuatro (24) horas naturales</strong>. Dentro de este plazo, el ciudadano deberá abonar la tasa de uso de vía pública en las Cajas de la Municipalidad Provincial de Huamanga.</p>
+                    <p>Transcurridas las 24 horas sin acreditación de pago, la reserva quedará <strong>automáticamente cancelada y el casillero volverá al estado DISPONIBLE</strong> en el catastro cartográfico para su postulación por otros ciudadanos, sin derecho a reclamo.</p>
+
+                    <h4>Artículo 4. Obligaciones de Seguridad, Aforo y Defensa Civil (CENEPRED)</h4>
+                    <ul>
+                        <li><strong>Dimensiones exactas:</strong> El comerciante ocupará estrictamente el área reglamentaria autorizada de 2.00 m × 2.00 m (4.00 m²), sin invadir aceras peatonales o calzada.</li>
+                        <li><strong>Corredores de evacuación:</strong> Queda prohibido colocar mercadería, sombrillas o estructuras en el corredor central de emergencia (mínimo 3.00 m de ancho libre).</li>
+                        <li><strong>Zonas de seguridad e hidrantes:</strong> No se autorizará ni permitirá la ocupación de espacios frente a tomas de agua de bomberos, cruces peatonales o rampas de accesibilidad.</li>
+                        <li><strong>Carga eléctrica:</strong> El consumo de artefactos declarados no podrá exceder la capacidad asignada del sector comercial (tope máximo municipal de 15.00 kW).</li>
+                    </ul>
+
+                    <h4>Artículo 5. Protección de Datos Personales (Ley N° 29733)</h4>
+                    <p>En cumplimiento de la <strong>Ley N° 29733 de Protección de Datos Personales</strong>, los datos recabados en el empadronamiento digital y el proceso de reserva serán incorporados en los bancos de datos de administración pública ferial de la Municipalidad Provincial de Huamanga. Su tratamiento responde exclusivamente a finalidades de fiscalización, adjudicación formal y seguridad ciudadana, garantizándose los derechos de acceso, rectificación y cancelación conforme a ley.</p>
+                </article>
+            </div>
+
+            <div class="modal-footer modal-legal-footer">
+                <button type="button" id="btn-entendido-legal" class="btn-submit-alta" style="background:var(--muni-primary);min-width:180px;">
+                    <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> Entendido y Aceptado
+                </button>
+            </div>
         </div>
     </div>
 

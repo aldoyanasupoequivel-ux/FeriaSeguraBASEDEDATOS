@@ -190,26 +190,137 @@ document.addEventListener('DOMContentLoaded', () => {
     // 3. Evento Logout
     btnCerrarSesion.addEventListener('click', cerrarSesion);
 
-    // 4. Navegación de pestañas en panel Superadmin
+    // 4. Navegación de pestañas en panel Superadmin (AdminLTE 4)
+    window.cambiarTabSuperadmin = function(targetId) {
+        document.querySelectorAll('.lte-nav-link').forEach(t => {
+            if (t.dataset.tab === targetId) t.classList.add('active');
+            else t.classList.remove('active');
+        });
+        document.querySelectorAll('#seccion-superadmin .tab-pane').forEach(p => p.classList.add('hidden'));
+
+        const targetPane = document.getElementById(targetId);
+        if (targetPane) {
+            targetPane.classList.remove('hidden');
+        }
+
+        const breadcrumbTxt = document.getElementById('lte-breadcrumb-active');
+        if (breadcrumbTxt) {
+            if (targetId === 'tab-dashboard-kpi') breadcrumbTxt.innerText = 'Dashboard Ejecutivo';
+            else if (targetId === 'tab-matriz-acl') breadcrumbTxt.innerText = 'Matriz de Acceso (ACL)';
+            else if (targetId === 'tab-servidores') breadcrumbTxt.innerText = 'Directorio de Servidores';
+            else if (targetId === 'tab-bitacora') breadcrumbTxt.innerText = 'Bitácora de Auditoría';
+        }
+
+        if (targetId === 'tab-dashboard-kpi') {
+            cargarDashboardMetricasSuperadmin();
+        } else if (targetId === 'tab-matriz-acl') {
+            cargarMatrizAcl();
+        } else if (targetId === 'tab-servidores') {
+            cargarDirectorioServidores();
+        } else if (targetId === 'tab-bitacora') {
+            cargarBitacoraAuditoria();
+        }
+    };
+
+    document.querySelectorAll('.lte-nav-link[data-tab]').forEach(tab => {
+        tab.addEventListener('click', () => window.cambiarTabSuperadmin(tab.dataset.tab));
+    });
+
     document.querySelectorAll('.tab-link').forEach(tab => {
-        tab.addEventListener('click', () => {
-            document.querySelectorAll('.tab-link').forEach(t => t.classList.remove('active'));
-            document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('hidden'));
+        tab.addEventListener('click', () => window.cambiarTabSuperadmin(tab.dataset.tab));
+    });
 
-            tab.classList.add('active');
-            const targetId = tab.dataset.tab;
-            const targetPane = document.getElementById(targetId);
-            if (targetPane) {
-                targetPane.classList.remove('hidden');
-            }
+    document.querySelectorAll('[data-nav]').forEach(btn => {
+        btn.addEventListener('click', () => window.cambiarTabSuperadmin(btn.dataset.nav));
+    });
 
-            if (targetId === 'tab-servidores') {
-                cargarDirectorioServidores();
-            } else if (targetId === 'tab-bitacora') {
-                cargarBitacoraAuditoria();
+    // Colapsar / Expandir Sidebar AdminLTE (Desktop: mini-sidebar | Móvil: slide-over drawer)
+    const btnToggleSidebar = document.getElementById('btn-toggle-sidebar');
+    const sidebarBackdrop = document.getElementById('lte-sidebar-backdrop');
+    const btnCerrarSidebarMovil = document.getElementById('btn-cerrar-sidebar-movil');
+
+    function cerrarDrawerMovil() {
+        seccionSuperadmin.classList.remove('lte-mobile-drawer-open');
+        if (sidebarBackdrop) sidebarBackdrop.classList.add('hidden');
+    }
+
+    if (btnToggleSidebar) {
+        btnToggleSidebar.addEventListener('click', () => {
+            if (window.innerWidth <= 960) {
+                const estaAbierto = seccionSuperadmin.classList.toggle('lte-mobile-drawer-open');
+                if (sidebarBackdrop) sidebarBackdrop.classList.toggle('hidden', !estaAbierto);
+            } else {
+                seccionSuperadmin.classList.toggle('lte-sidebar-collapsed');
             }
         });
+    }
+
+    if (sidebarBackdrop) sidebarBackdrop.addEventListener('click', cerrarDrawerMovil);
+    if (btnCerrarSidebarMovil) btnCerrarSidebarMovil.addEventListener('click', cerrarDrawerMovil);
+
+    document.querySelectorAll('.lte-nav-link').forEach(link => {
+        link.addEventListener('click', () => {
+            if (window.innerWidth <= 960) cerrarDrawerMovil();
+        });
     });
+
+    // Modal Marco Legal (Términos y Condiciones Ley N° 27972)
+    const modalLegal = document.getElementById('modal-terminos-legales');
+    const btnCerrarModalLegal = document.getElementById('btn-cerrar-modal-legal');
+    const btnEntendidoLegal = document.getElementById('btn-entendido-legal');
+
+    document.querySelectorAll('.btn-abrir-terminos, .link-terminos-legales').forEach(el => {
+        el.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (modalLegal) modalLegal.classList.remove('hidden');
+        });
+    });
+
+    if (btnCerrarModalLegal) {
+        btnCerrarModalLegal.addEventListener('click', () => {
+            if (modalLegal) modalLegal.classList.add('hidden');
+        });
+    }
+
+    if (btnEntendidoLegal) {
+        btnEntendidoLegal.addEventListener('click', () => {
+            if (modalLegal) modalLegal.classList.add('hidden');
+            const check = document.getElementById('reg-terminos-check');
+            if (check) check.checked = true;
+        });
+    }
+
+    // Controles de Bitácora de Auditoría (Búsqueda y Filtros en Tiempo Real)
+    const inputBuscarAuditoria = document.getElementById('input-buscar-auditoria');
+    const selectFiltroAuditoriaModulo = document.getElementById('select-filtro-auditoria-modulo');
+    const btnRefrescarAuditoria = document.getElementById('btn-refrescar-auditoria');
+
+    let timerBusquedaAuditoria = null;
+    if (inputBuscarAuditoria) {
+        inputBuscarAuditoria.addEventListener('input', () => {
+            clearTimeout(timerBusquedaAuditoria);
+            timerBusquedaAuditoria = setTimeout(() => {
+                const mod = selectFiltroAuditoriaModulo ? selectFiltroAuditoriaModulo.value : 'TODOS';
+                cargarBitacoraAuditoria(mod, inputBuscarAuditoria.value);
+            }, 300);
+        });
+    }
+
+    if (selectFiltroAuditoriaModulo) {
+        selectFiltroAuditoriaModulo.addEventListener('change', () => {
+            const busq = inputBuscarAuditoria ? inputBuscarAuditoria.value : '';
+            cargarBitacoraAuditoria(selectFiltroAuditoriaModulo.value, busq);
+        });
+    }
+
+    if (btnRefrescarAuditoria) {
+        btnRefrescarAuditoria.addEventListener('click', () => {
+            const mod = selectFiltroAuditoriaModulo ? selectFiltroAuditoriaModulo.value : 'TODOS';
+            const busq = inputBuscarAuditoria ? inputBuscarAuditoria.value : '';
+            cargarBitacoraAuditoria(mod, busq);
+            mostrarNotificacion('Bitácora de auditoría actualizada.');
+        });
+    }
 
     // 5. Filtro de Módulo en Matriz ACL
     filtroModulo.addEventListener('change', () => {
@@ -218,10 +329,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // 6. Botón recargar matriz
+    // 6. Botón sincronizar panel completo
     btnRecargarMatriz.addEventListener('click', async () => {
-        await cargarMatrizAcl();
-        mostrarNotificacion('Matriz de Control de Acceso actualizada.');
+        await Promise.all([
+            cargarDashboardMetricasSuperadmin(),
+            cargarMatrizAcl(),
+            cargarBitacoraAuditoria()
+        ]);
+        mostrarNotificacion('Datos del panel sincronizados correctamente.');
     });
 
     // 7. Formulario de alta de funcionarios
@@ -377,6 +492,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
+            // Validación de Marco Legal (Ley N° 27972 y Ley N° 29733)
+            const terminosCheck = document.getElementById('reg-terminos-check');
+            if (terminosCheck && !terminosCheck.checked) {
+                regErrorGeneral.innerText = 'Debe declarar bajo juramento y aceptar los Términos y Condiciones del Uso del Espacio Público Ferial conforme a Ley N° 27972 y Ley N° 29733.';
+                regErrorGeneral.classList.remove('hidden');
+                terminosCheck.focus();
+                return;
+            }
+
             btnSubmitRegistro.disabled = true;
             btnSubmitRegistro.innerText = 'Registrando en PostgreSQL...';
 
@@ -517,11 +641,22 @@ function iniciarSesionEnUI(usuario, token, permisos) {
     // Ocultar login
     seccionLogin.classList.add('hidden');
 
+    const mainContainer = document.getElementById('main-app-container');
+    const headerGob = document.querySelector('.header-gob');
+
     if (usuario.rol === 'SUPERADMIN') {
+        if (mainContainer) mainContainer.classList.add('full-bleed-mode');
+        if (headerGob) headerGob.classList.add('header-full-bleed');
         seccionSuperadmin.classList.remove('hidden');
         seccionOperativa.classList.add('hidden');
-        cargarMatrizAcl();
+        if (window.cambiarTabSuperadmin) {
+            window.cambiarTabSuperadmin('tab-dashboard-kpi');
+        } else {
+            cargarMatrizAcl();
+        }
     } else {
+        if (mainContainer) mainContainer.classList.remove('full-bleed-mode');
+        if (headerGob) headerGob.classList.remove('header-full-bleed');
         seccionSuperadmin.classList.add('hidden');
         seccionOperativa.classList.remove('hidden');
         renderizarVistaOperativa(usuario, permisos);
@@ -532,6 +667,11 @@ function cerrarSesion() {
     sesionActiva = null;
     matrizData = null;
     localStorage.removeItem('fsah_auth_session');
+
+    const mainContainer = document.getElementById('main-app-container');
+    const headerGob = document.querySelector('.header-gob');
+    if (mainContainer) mainContainer.classList.remove('full-bleed-mode');
+    if (headerGob) headerGob.classList.remove('header-full-bleed');
 
     if (intervalReloj24h) clearInterval(intervalReloj24h);
     if (boxReservaComerciante) boxReservaComerciante.classList.add('hidden');
@@ -762,11 +902,116 @@ async function registrarNuevoServidor(e) {
 }
 
 // ============================================================================
-// BITÁCORA DE AUDITORÍA
+// DASHBOARD EJECUTIVO ADMINLTE 4 & MÉTRICAS KPI (REGLA 60-30-10)
 // ============================================================================
-async function cargarBitacoraAuditoria() {
+async function cargarDashboardMetricasSuperadmin() {
+    if (!sesionActiva) return;
     try {
-        const res = await fetch('/api/auditoria', {
+        const res = await fetch('/api/superadmin/dashboard-metricas', {
+            headers: { 'Authorization': `Bearer ${sesionActiva.token}` }
+        });
+
+        const json = await res.json();
+        if (!res.ok || !json.ok) return;
+
+        const m = json.data;
+
+        const totalUsuarios = m.usuarios ? m.usuarios.total : (m.total_usuarios || 0);
+        const totalFuncionarios = m.usuarios ? m.usuarios.funcionarios : (m.total_funcionarios || 0);
+        const totalPermisos = m.seguridad ? m.seguridad.permisosActivos : (m.permisos_activos || 0);
+        const totalAuditoria = m.seguridad ? m.seguridad.totalEventosAuditoria : (m.total_auditoria || 0);
+        const totalPuestos = m.catastro ? m.catastro.puestosTotal : (m.total_puestos || 0);
+        const puestosDisponibles = m.catastro ? m.catastro.disponibles : (m.puestos_disponibles || 0);
+        const puestosReservados = m.catastro ? m.catastro.reservados : (m.puestos_reservados || 0);
+        const puestosBloqueados = m.catastro ? m.catastro.bloqueados : (m.puestos_bloqueados || 0);
+        const eventosRecientes = m.eventosRecientes || m.recientes_auditoria || [];
+
+        // Actualizar Small Box 1: Azul (Usuarios y Funcionarios)
+        const elTotalUsuarios = document.getElementById('kpi-total-usuarios');
+        const elSubUsuarios = document.getElementById('kpi-sub-usuarios');
+        if (elTotalUsuarios) elTotalUsuarios.innerText = totalUsuarios;
+        if (elSubUsuarios) elSubUsuarios.innerText = `${totalFuncionarios} funcionarios asignados`;
+
+        // Actualizar Small Box 2: Verde (Permisos ACL Activos)
+        const elPermisosActivos = document.getElementById('kpi-permisos-activos');
+        const elBadgePermisos = document.getElementById('badge-total-permisos');
+        if (elPermisosActivos) elPermisosActivos.innerText = totalPermisos;
+        if (elBadgePermisos) elBadgePermisos.innerText = totalPermisos;
+
+        // Actualizar Small Box 3: Amarillo (Catastro y Puestos)
+        const elTotalPuestos = document.getElementById('kpi-total-puestos');
+        const elSubPuestos = document.getElementById('kpi-sub-puestos');
+        if (elTotalPuestos) elTotalPuestos.innerText = totalPuestos;
+        if (elSubPuestos) elSubPuestos.innerText = `${puestosDisponibles} disp • ${puestosReservados} res`;
+
+        // Actualizar Small Box 4: Rojo (Auditoría Integral de Seguridad)
+        const elTotalAuditoria = document.getElementById('kpi-total-auditoria');
+        const elBadgeAuditoria = document.getElementById('badge-total-auditoria');
+        if (elTotalAuditoria) elTotalAuditoria.innerText = totalAuditoria;
+        if (elBadgeAuditoria) elBadgeAuditoria.innerText = totalAuditoria;
+
+        const elBadgeServidores = document.getElementById('badge-total-servidores');
+        if (elBadgeServidores) elBadgeServidores.innerText = totalFuncionarios;
+
+        // Barras de ocupación territorial y cumplimiento CENEPRED
+        const basePuestos = totalPuestos > 0 ? totalPuestos : 1;
+        const pctDisp = totalPuestos > 0 ? Math.round((puestosDisponibles / basePuestos) * 100) : 100;
+        const pctRes = totalPuestos > 0 ? Math.round((puestosReservados / basePuestos) * 100) : 0;
+        const pctBloq = totalPuestos > 0 ? Math.round((puestosBloqueados / basePuestos) * 100) : 0;
+
+        const barDisp = document.getElementById('bar-puestos-disp');
+        const barDispTxt = document.getElementById('bar-puestos-disp-txt');
+        if (barDisp) barDisp.style.width = `${pctDisp}%`;
+        if (barDispTxt) barDispTxt.innerText = `${pctDisp}% (${puestosDisponibles} puestos)`;
+
+        const barRes = document.getElementById('bar-puestos-res');
+        const barResTxt = document.getElementById('bar-puestos-res-txt');
+        if (barRes) barRes.style.width = `${pctRes}%`;
+        if (barResTxt) barResTxt.innerText = `${pctRes}% (${puestosReservados} puestos)`;
+
+        const barBloq = document.getElementById('bar-puestos-bloq');
+        const barBloqTxt = document.getElementById('bar-puestos-bloq-txt');
+        if (barBloq) barBloq.style.width = `${pctBloq}%`;
+        if (barBloqTxt) barBloqTxt.innerText = `${pctBloq}% (${puestosBloqueados} puestos)`;
+
+        // Flujo reciente de auditoría en timeline
+        const feed = document.getElementById('lista-eventos-recientes-kpi');
+        if (feed && eventosRecientes && eventosRecientes.length > 0) {
+            feed.innerHTML = '';
+            eventosRecientes.slice(0, 6).forEach(ev => {
+                const li = document.createElement('li');
+                li.className = 'lte-timeline-item';
+                const colorDot = ev.modulo === 'SEGURIDAD' ? 'lte-dot-blue' :
+                                ev.modulo === 'CATASTRO' ? 'lte-dot-yellow' :
+                                ev.modulo === 'RESERVAS' ? 'lte-dot-green' : 'lte-dot-red';
+                const hora = new Date(ev.fecha_hora).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                li.innerHTML = `
+                    <span class="lte-dot ${colorDot}"></span>
+                    <div class="lte-timeline-content">
+                        <small class="lte-time">${hora} &bull; <strong>${ev.usuario_responsable}</strong> [${ev.modulo || 'SISTEMA'}]</small>
+                        <p><strong>${ev.accion}:</strong> ${ev.detalle}</p>
+                    </div>
+                `;
+                feed.appendChild(li);
+            });
+        }
+    } catch (err) {
+        console.error('Error cargando métricas de superadmin:', err);
+    }
+}
+
+// ============================================================================
+// BITÁCORA DE AUDITORÍA INTEGRAL (DEBE GUARDARSE TODO)
+// Búsqueda en tiempo real, filtros por módulo y badges 60-30-10
+// ============================================================================
+async function cargarBitacoraAuditoria(modulo = 'TODOS', busqueda = '') {
+    if (!sesionActiva) return;
+    try {
+        const url = new URL('/api/auditoria', window.location.origin);
+        if (modulo && modulo !== 'TODOS') url.searchParams.set('modulo', modulo);
+        if (busqueda && busqueda.trim()) url.searchParams.set('busqueda', busqueda.trim());
+
+        const res = await fetch(url.toString(), {
             headers: { 'Authorization': `Bearer ${sesionActiva.token}` }
         });
 
@@ -774,19 +1019,49 @@ async function cargarBitacoraAuditoria() {
         if (!res.ok || !json.ok) return;
 
         cuerpoTablaAuditoria.innerHTML = '';
+
+        if (json.data.length === 0) {
+            cuerpoTablaAuditoria.innerHTML = `
+                <tr>
+                    <td colspan="7" style="text-align:center;padding:24px;color:#94a3b8;">
+                        No se encontraron registros de auditoría que coincidan con la búsqueda.
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        // Actualizar badge y etiqueta de total
+        const badgeAud = document.getElementById('badge-total-auditoria');
+        if (badgeAud && (!busqueda || busqueda.trim() === '')) {
+            badgeAud.innerText = json.data.length;
+        }
+        const lblTotalAud = document.getElementById('lbl-total-auditoria-registros');
+        if (lblTotalAud) {
+            lblTotalAud.innerText = `Mostrando ${json.data.length} registro(s) de auditoría.`;
+        }
+
         json.data.forEach(item => {
             const tr = document.createElement('tr');
-            const fechaStr = new Date(item.fecha_hora).toLocaleTimeString('es-PE', {
+            const fechaStr = new Date(item.fecha_hora).toLocaleString('es-PE', {
+                day: '2-digit', month: '2-digit', year: 'numeric',
                 hour: '2-digit', minute: '2-digit', second: '2-digit'
             });
 
+            const mod = item.modulo || 'SISTEMA';
+            const badgeCls = mod === 'SEGURIDAD' ? 'badge-mod-seguridad' :
+                            mod === 'AUTENTICACION' ? 'badge-mod-autenticacion' :
+                            mod === 'CATASTRO' ? 'badge-mod-catastro' :
+                            mod === 'RESERVAS' ? 'badge-mod-reservas' : 'badge-mod-empadronamiento';
+
             tr.innerHTML = `
-                <td>#${item.id_auditoria}</td>
-                <td><small>${fechaStr}</small></td>
-                <td><code>${item.usuario_responsable}</code></td>
-                <td><strong>${item.accion}</strong></td>
-                <td>${item.detalle}</td>
-                <td><small>${item.ip_origen}</small></td>
+                <td><code style="font-size:0.76rem;">#${item.id_auditoria}</code></td>
+                <td><small style="font-size:0.78rem;">${fechaStr}</small></td>
+                <td><strong>${item.usuario_responsable}</strong></td>
+                <td><span class="badge-audit-modulo ${badgeCls}">${mod}</span></td>
+                <td><strong style="color:#183B46;">${item.accion}</strong></td>
+                <td style="font-size:0.82rem;">${item.detalle}</td>
+                <td><small style="font-family:monospace;">${item.ip_origen}</small></td>
             `;
             cuerpoTablaAuditoria.appendChild(tr);
         });
@@ -805,37 +1080,48 @@ function renderizarVistaOperativa(usuario, permisos) {
     const listaPermisos = document.getElementById('op-permisos-lista');
     const sprintInfo = document.getElementById('op-sprint-info');
 
-    rolBadge.innerText = usuario.rol;
-    titulo.innerText = `Bienvenido(a), ${usuario.nombre_completo}`;
+    if (rolBadge) rolBadge.innerText = usuario.rol;
+    if (titulo) titulo.innerText = `Bienvenido(a), ${usuario.nombre_completo}`;
 
-    if (usuario.funcionario) {
-        desc.innerText = `Código: ${usuario.funcionario.codigo_institucional} | Área: ${usuario.funcionario.area_municipal} (${usuario.funcionario.cargo})`;
-    } else {
-        desc.innerText = `Identificador de Acceso: ${usuario.identificador} (${usuario.tipo_identificador})`;
+    if (desc) {
+        if (usuario.funcionario) {
+            desc.innerText = `Código: ${usuario.funcionario.codigo_institucional} | Área: ${usuario.funcionario.area_municipal} (${usuario.funcionario.cargo})`;
+        } else {
+            desc.innerText = `Identificador de Acceso: ${usuario.identificador} (${usuario.tipo_identificador})`;
+        }
     }
 
-    listaPermisos.innerHTML = '';
-    if (permisos && permisos.length > 0) {
-        permisos.forEach(p => {
-            const span = document.createElement('span');
-            span.className = 'item-permiso-tag';
-            span.innerText = `✓ ${p}`;
-            listaPermisos.appendChild(span);
-        });
-    } else {
-        listaPermisos.innerHTML = '<span style="color:var(--muni-gray);">Sin permisos activos asignados.</span>';
+    if (listaPermisos) {
+        listaPermisos.innerHTML = '';
+        if (permisos && permisos.length > 0) {
+            permisos.forEach(p => {
+                const span = document.createElement('span');
+                span.className = 'item-permiso-tag';
+                span.innerText = `${p}`;
+                listaPermisos.appendChild(span);
+            });
+        } else {
+            listaPermisos.innerHTML = '<span style="color:var(--muni-gray);">Sin permisos activos asignados.</span>';
+        }
+    }
+
+    if (sprintInfo) {
+        if (usuario.rol === 'ADMIN_MUNICIPAL') {
+            sprintInfo.innerHTML = `Perfil enlazado con la Historia <strong>FSAH-5 (Catastro de Vías y Puestos 2x2m - Edson Huaman)</strong>.`;
+        } else if (usuario.rol === 'COMERCIANTE') {
+            sprintInfo.innerHTML = `Perfil ciudadano enlazado con las Historias <strong>FSAH-6 (Empadronamiento - Jhover Vasquez)</strong> y <strong>FSAH-7 (Reserva Concurrente - Erik Ayala)</strong>.`;
+        } else if (usuario.rol === 'FISCALIZADOR') {
+            sprintInfo.innerHTML = `Perfil enlazado con el módulo de inspección móvil y actas de infracción en vía pública.`;
+        }
     }
 
     if (usuario.rol === 'ADMIN_MUNICIPAL') {
-        sprintInfo.innerHTML = `Perfil enlazado con la Historia <strong>FSAH-5 (Catastro de Vías y Puestos 2x2m - Edson Huaman)</strong>.`;
         if (boxReservaComerciante) boxReservaComerciante.classList.add('hidden');
         inicializarModuloCatastro();
     } else if (usuario.rol === 'COMERCIANTE') {
-        sprintInfo.innerHTML = `Perfil ciudadano enlazado con las Historias <strong>FSAH-6 (Empadronamiento - Jhover Vasquez)</strong> y <strong>FSAH-7 (Reserva Concurrente - Erik Ayala)</strong>.`;
         if (boxCatastroAdmin) boxCatastroAdmin.classList.add('hidden');
         inicializarModuloReservas();
     } else if (usuario.rol === 'FISCALIZADOR') {
-        sprintInfo.innerHTML = `Perfil enlazado con el módulo de inspección móvil y actas de infracción en vía pública.`;
         if (boxReservaComerciante) boxReservaComerciante.classList.add('hidden');
         if (boxCatastroAdmin) boxCatastroAdmin.classList.add('hidden');
     }
@@ -992,9 +1278,9 @@ function crearMapaLeaflet(containerId) {
     });
 
     const capasBase = {
-        '🗺️ Google Calles': capaGoogleCalles,
-        '🛰️ Google Satélite': capaGoogleSatelite,
-        '🌐 OpenStreetMap': capaOSM
+        'Google Calles': capaGoogleCalles,
+        'Google Satélite': capaGoogleSatelite,
+        'OpenStreetMap': capaOSM
     };
     L.control.layers(capasBase, null, { position: 'topright' }).addTo(map);
     L.control.scale({ imperial: false, metric: true, position: 'bottomleft' }).addTo(map);
@@ -1020,11 +1306,11 @@ async function cargarTableroFeriasAdmin() {
         if (feriasCache.length === 0) {
             adminFeriasGrid.innerHTML = `
                 <div style="grid-column: 1 / -1; background:#F8FAFC; border:2px dashed #CBD5E1; border-radius:8px; padding:40px; text-align:center;">
-                    <span style="font-size:2.5rem;">🏛️</span>
+                    <span class="empty-state-icon"><svg class="ui-icon" viewBox="0 0 24 24"><line x1="3" y1="22" x2="21" y2="22"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 2 20 7 4 7"/></svg></span>
                     <h4 style="margin:10px 0 4px 0; color:var(--muni-primary);">No hay ferias municipales registradas aún</h4>
                     <p style="color:var(--muni-gray); margin-bottom:16px;">Haga clic en el botón superior para crear la primera feria y delimitar sus calles en el mapa.</p>
                     <button type="button" class="btn-crear-feria-hero" onclick="window.abrirModalCrearFeria()">
-                        ➕ CREAR NUEVA FERIA
+                        CREAR NUEVA FERIA
                     </button>
                 </div>
             `;
@@ -1035,33 +1321,45 @@ async function cargarTableroFeriasAdmin() {
             const card = document.createElement('div');
             card.className = 'feria-card-item';
 
-            const imgUrl = feria.imagen_url || 'https://images.unsplash.com/photo-1513151233558-d860c5398176?w=600&auto=format&fit=crop&q=80';
             const fInicio = feria.fecha_inicio ? new Date(feria.fecha_inicio).toLocaleDateString('es-PE') : '-';
             const fFin = feria.fecha_fin ? new Date(feria.fecha_fin).toLocaleDateString('es-PE') : '-';
+            const tieneImg = Boolean(feria.imagen_url && feria.imagen_url.trim());
 
-            card.innerHTML = `
+            const mediaHtml = tieneImg ? `
                 <div class="feria-card-media">
-                    <img src="${imgUrl}" alt="${feria.nombre}" class="feria-card-img" onerror="this.src='https://images.unsplash.com/photo-1513151233558-d860c5398176?w=600&auto=format&fit=crop&q=80'">
+                    <img src="${feria.imagen_url.trim()}" alt="${feria.nombre}" class="feria-card-img" onerror="this.style.display='none'; this.parentElement.classList.add('feria-card-media-no-img');">
                     <span class="feria-card-badge-top">${feria.ordenanza_municipal}</span>
                 </div>
+            ` : `
+                <div class="feria-card-media feria-card-media-no-img">
+                    <div class="feria-media-no-img-content">
+                        <svg class="ui-icon no-img-icon" viewBox="0 0 24 24"><line x1="3" y1="22" x2="21" y2="22"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 2 20 7 4 7"/></svg>
+                        <span class="no-img-label">Feria Municipal</span>
+                    </div>
+                    <span class="feria-card-badge-top">${feria.ordenanza_municipal}</span>
+                </div>
+            `;
+
+            card.innerHTML = `
+                ${mediaHtml}
                 <div class="feria-card-body">
                     <h4 class="feria-card-title">${feria.nombre}</h4>
                     <div class="feria-card-meta">
-                        <div class="feria-card-meta-row"><span>📍</span> <strong>${feria.ubicacion_calle || 'Vía Pública'}</strong></div>
-                        <div class="feria-card-meta-row"><span>📅</span> ${fInicio} al ${fFin}</div>
-                        <div class="feria-card-meta-row"><span>🏷️</span> Giro: <strong>${feria.giro_comercial || 'ARTESANIAS'}</strong></div>
+                        <div class="feria-card-meta-row"><span class="meta-icon"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span> <span>${feria.ubicacion_calle || 'Vía Pública'}</span></div>
+                        <div class="feria-card-meta-row"><span class="meta-icon"><svg class="ui-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span> <span>${fInicio} al ${fFin}</span></div>
                     </div>
                     <div class="feria-card-pills">
-                        <span class="pill-cupo-disponible">🟢 ${feria.puestos_disponibles || 0} disponibles</span>
-                        <span style="background:#FEF3C7; color:#92400E; font-size:0.75rem; font-weight:700; padding:3px 8px; border-radius:12px; border:1px solid #FCD34D;">🟡 ${feria.puestos_reservados || 0} reservados</span>
-                        <span style="background:#F1F5F9; color:#475569; font-size:0.75rem; font-weight:700; padding:3px 8px; border-radius:12px; border:1px solid #CBD5E1;">Total: ${feria.total_puestos || 0} casilleros</span>
+                        <span class="pill-cupo-disponible">${feria.puestos_disponibles || 0} disponibles</span>
+                        <span class="pill-cupo-reservado">${feria.puestos_reservados || 0} reservados</span>
+                        <span class="pill-cupo-total">Total: ${feria.total_puestos || 0}</span>
                     </div>
                     <div class="feria-card-footer">
                         <button type="button" class="btn-card-primary btn-administrar-feria" data-id="${feria.id_feria}">
-                            🗺️ Administrar y Delimitar Plano
+                            <svg class="ui-icon" viewBox="0 0 24 24"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+                            <span>Administrar Plano</span>
                         </button>
                         <button type="button" class="btn-card-danger btn-eliminar-feria" data-id="${feria.id_feria}" title="Eliminar Feria">
-                            🗑️
+                            <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                         </button>
                     </div>
                 </div>
@@ -1096,7 +1394,7 @@ async function cargarTableroFeriasAdmin() {
                     const json = await res.json();
                     if (!res.ok || !json.ok) throw new Error(json.error || 'Error al eliminar feria.');
 
-                    mostrarNotificacion(`🗑️ ${json.mensaje}`);
+                    mostrarNotificacion(`${json.mensaje}`);
                     await cargarTableroFeriasAdmin();
                 } catch (err) {
                     mostrarNotificacion(err.message, true);
@@ -1228,19 +1526,19 @@ function activarModoEditor(nuevoModo) {
             adminMap.getContainer().classList.add('mapa-tracing-mode');
         }
         if (trazadoTemporal.length === 0) {
-            editorTextoInstruccion.innerHTML = '📍 <strong>Paso 1:</strong> Haga clic en el mapa sobre el <strong>INICIO (Punto A)</strong> de la línea.';
+            editorTextoInstruccion.innerHTML = '<strong>Paso 1:</strong> Haga clic en el mapa sobre el <strong>INICIO (Punto A)</strong> de la línea.';
         } else if (trazadoTemporal.length === 1) {
-            editorTextoInstruccion.innerHTML = '📍 <strong>Paso 2:</strong> Mueva el cursor y haga clic sobre el <strong>FIN (Punto B)</strong> de la línea.';
+            editorTextoInstruccion.innerHTML = '<strong>Paso 2:</strong> Mueva el cursor y haga clic sobre el <strong>FIN (Punto B)</strong> de la línea.';
         }
     } else if (modoEditorActual === 'EDITAR_LINEA') {
         if (btnTrazarNuevaLinea) btnTrazarNuevaLinea.classList.remove('active');
         if (btnModoEstamparPuesto) btnModoEstamparPuesto.classList.remove('active');
-        editorTextoInstruccion.innerHTML = '🧩 <strong>Línea Activa:</strong> Puede arrastrar los pines <strong>A y B</strong> para estirar/orientar, o <strong>✥ Mover Fila</strong> para desplazarla en bloque (tipo Word). Ajuste la cantidad con los botones <strong>[+]</strong> y <strong>[-]</strong>.';
+        editorTextoInstruccion.innerHTML = '<strong>Línea Activa:</strong> Puede arrastrar los pines <strong>A y B</strong> para estirar/orientar, o <strong>Mover Fila</strong> para desplazarla en bloque (tipo Word). Ajuste la cantidad con los botones <strong>[+]</strong> y <strong>[-]</strong>.';
     } else if (modoEditorActual === 'ESTAMPAR_PUESTO') {
         if (btnTrazarNuevaLinea) btnTrazarNuevaLinea.classList.remove('active');
         if (btnModoEstamparPuesto) btnModoEstamparPuesto.classList.add('active');
         if (toolbarEstamparAviso) toolbarEstamparAviso.classList.remove('hidden');
-        editorTextoInstruccion.innerHTML = '🎯 <strong>Modo Puesto Individual:</strong> Mueva el cursor para ubicar el casillero (se alinea magnéticamente a las calles). Haga clic para fijar.';
+        editorTextoInstruccion.innerHTML = '<strong>Modo Puesto Individual:</strong> Mueva el cursor para ubicar el casillero (se alinea magnéticamente a las calles). Haga clic para fijar.';
     }
 }
 
@@ -1258,8 +1556,8 @@ function configurarEventosMapaAdmin() {
             if (trazadoTemporal.length === 0) {
                 // Clic 1: Punto A
                 trazadoTemporal = [e.latlng];
-                editorTextoInstruccion.innerHTML = '📍 <strong>Paso 2:</strong> Mueva el cursor y haga clic para marcar el <strong>FIN (Punto B)</strong> de la línea.';
-                mostrarNotificacion('📍 Punto A (Inicio) marcado. Haga clic en el Punto B.');
+                editorTextoInstruccion.innerHTML = '<strong>Paso 2:</strong> Mueva el cursor y haga clic para marcar el <strong>FIN (Punto B)</strong> de la línea.';
+                mostrarNotificacion('Punto A (Inicio) marcado. Haga clic en el Punto B.');
 
                 // Dibujar pin temporal
                 L.circleMarker(e.latlng, {
@@ -1383,7 +1681,7 @@ function configurarPopupPreguntarPuestos() {
             activarModoEditor('EDITAR_LINEA');
             renderizarTodoEnMapaAdmin();
 
-            mostrarNotificacion(`✅ ${nuevaLinea.nombre} creada con ${cantidad} casilleros escalados.`);
+            mostrarNotificacion(`${nuevaLinea.nombre} creada con ${cantidad} casilleros escalados.`);
         };
     }
 }
@@ -1656,7 +1954,7 @@ function actualizarInfoLineaSeleccionada() {
     if (!linea) return;
 
     if (inputCantidadPuestosLinea) inputCantidadPuestosLinea.value = linea.cantidadPuestos;
-    if (infoTrazadoMetros) infoTrazadoMetros.innerText = `📏 ${linea.longitudMetros ? linea.longitudMetros.toFixed(1) : '0.0'} m`;
+    if (infoTrazadoMetros) infoTrazadoMetros.innerText = `${linea.longitudMetros ? linea.longitudMetros.toFixed(1) : '0.0'} m`;
 }
 
 function seleccionarLinea(idLinea) {
@@ -1781,7 +2079,7 @@ function estamparPuestoIndividualEnCoord(latlng) {
 
     activarModoEditor('EDITAR_LINEA');
     renderizarTodoEnMapaAdmin();
-    mostrarNotificacion(`✅ Casillero individual ${codigo} fijado en el plano.`);
+    mostrarNotificacion(`Casillero individual ${codigo} fijado en el plano.`);
 }
 
 function actualizarMetricasAdminEditor() {
@@ -1863,7 +2161,7 @@ function configurarEventosFichaAdmin() {
             modalFichaAdmin.classList.add('hidden');
             renderizarTodoEnMapaAdmin();
             actualizarMetricasAdminEditor();
-            mostrarNotificacion(`💾 Casillero ${puestoEditandoAdmin.codigo_puesto} actualizado.`);
+            mostrarNotificacion(`Casillero ${puestoEditandoAdmin.codigo_puesto} actualizado.`);
         };
     }
 
@@ -1884,7 +2182,7 @@ function configurarEventosFichaAdmin() {
             modalFichaAdmin.classList.add('hidden');
             renderizarTodoEnMapaAdmin();
             actualizarMetricasAdminEditor();
-            mostrarNotificacion('🗑️ Casillero eliminado del plano.');
+            mostrarNotificacion('Casillero eliminado del plano.');
         };
     }
 }
@@ -1931,7 +2229,7 @@ async function guardarPlanoFeriaEnServidor() {
         const json = await res.json();
         if (!res.ok || !json.ok) throw new Error(json.error || 'Error al guardar el plano.');
 
-        mostrarNotificacion(`✅ ¡Feria '${feriaEnEdicion.nombre}' guardada y publicada oficialmente!`);
+        mostrarNotificacion(`¡Feria '${feriaEnEdicion.nombre}' guardada y publicada oficialmente!`);
 
         // Regresar al tablero de ferias
         adminViewEditor.classList.add('hidden');
@@ -1941,7 +2239,7 @@ async function guardarPlanoFeriaEnServidor() {
         mostrarNotificacion(err.message, true);
     } finally {
         btnGuardarPlanoFeria.disabled = false;
-        btnGuardarPlanoFeria.innerText = '💾 Guardar y Publicar Plano';
+        btnGuardarPlanoFeria.innerText = 'Guardar y Publicar Plano';
     }
 }
 
@@ -1956,6 +2254,21 @@ window.abrirModalCrearFeria = function() {
     const fechaFin = new Date(Date.now() + 15 * 24 * 60 * 60 * 1000);
     wizFechaInicio.value = hoy.toISOString().split('T')[0];
     wizFechaFin.value = fechaFin.toISOString().split('T')[0];
+
+    // Variable de imagen local para la nueva feria (solo si el usuario sube un archivo)
+    window.imagenFeriaSubida = '';
+
+    const emptyUploadBox = document.getElementById('wiz-upload-empty');
+    const filledUploadBox = document.getElementById('wiz-upload-filled');
+    const imgPreview = document.getElementById('wiz-img-preview');
+    const inputImgFile = document.getElementById('wiz-imagen-file');
+    const filenameSpan = document.getElementById('wiz-upload-filename');
+
+    if (emptyUploadBox) emptyUploadBox.classList.remove('hidden');
+    if (filledUploadBox) filledUploadBox.classList.add('hidden');
+    if (imgPreview) imgPreview.src = '';
+    if (inputImgFile) inputImgFile.value = '';
+    if (filenameSpan) filenameSpan.innerText = '';
 
     modalWizardFeria.classList.remove('hidden');
 };
@@ -1972,6 +2285,56 @@ function configurarModalCrearFeria() {
     if (btnCerrarWizard) btnCerrarWizard.onclick = cerrarWizard;
     if (btnCancelarWizard1) btnCancelarWizard1.onclick = cerrarWizard;
 
+    // Configuración exclusiva de Subida Local de Imagen (o sin imagen)
+    const inputImgFile = document.getElementById('wiz-imagen-file');
+    const btnSubirImg = document.getElementById('btn-cambiar-imagen-file');
+    const btnReemplazarImg = document.getElementById('btn-reemplazar-imagen');
+    const btnQuitarImg = document.getElementById('btn-quitar-imagen');
+    const imgPreview = document.getElementById('wiz-img-preview');
+    const emptyUploadBox = document.getElementById('wiz-upload-empty');
+    const filledUploadBox = document.getElementById('wiz-upload-filled');
+    const filenameSpan = document.getElementById('wiz-upload-filename');
+
+    const dispararSelectorArchivo = () => {
+        if (inputImgFile) inputImgFile.click();
+    };
+
+    if (btnSubirImg) btnSubirImg.onclick = dispararSelectorArchivo;
+    if (btnReemplazarImg) btnReemplazarImg.onclick = dispararSelectorArchivo;
+
+    if (btnQuitarImg) {
+        btnQuitarImg.onclick = () => {
+            window.imagenFeriaSubida = '';
+            if (inputImgFile) inputImgFile.value = '';
+            if (imgPreview) imgPreview.src = '';
+            if (filenameSpan) filenameSpan.innerText = '';
+            if (emptyUploadBox) emptyUploadBox.classList.remove('hidden');
+            if (filledUploadBox) filledUploadBox.classList.add('hidden');
+            mostrarNotificacion('Imagen retirada. La feria se creará sin imagen.');
+        };
+    }
+
+    if (inputImgFile) {
+        inputImgFile.onchange = (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            if (file.size > 8 * 1024 * 1024) {
+                mostrarNotificacion('La imagen seleccionada supera el límite de 8 MB.', true);
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (evt) => {
+                window.imagenFeriaSubida = evt.target.result;
+                if (imgPreview) imgPreview.src = window.imagenFeriaSubida;
+                if (filenameSpan) filenameSpan.innerText = file.name;
+                if (emptyUploadBox) emptyUploadBox.classList.add('hidden');
+                if (filledUploadBox) filledUploadBox.classList.remove('hidden');
+                mostrarNotificacion('Imagen cargada correctamente desde su equipo.');
+            };
+            reader.readAsDataURL(file);
+        };
+    }
+
     if (formCrearFeriaModal) {
         formCrearFeriaModal.onsubmit = async (e) => {
             e.preventDefault();
@@ -1980,14 +2343,14 @@ function configurarModalCrearFeria() {
             const ordenanza = wizFeriaOrdenanza.value.trim();
             const inicio = wizFechaInicio.value;
             const fin = wizFechaFin.value;
-            const giro = wizFeriaGiro.value;
+            const giro = (wizFeriaGiro && wizFeriaGiro.value) ? wizFeriaGiro.value : 'MULTISECTORIAL';
             const ubicacion = wizFeriaUbicacion.value.trim();
             const desc = wizFeriaDesc.value.trim();
 
-            const inputImgUrl = document.getElementById('wiz-imagen-url');
-            const imagen = (inputImgUrl && inputImgUrl.value) 
-                ? inputImgUrl.value 
-                : 'https://images.unsplash.com/photo-1513151233558-d860c5398176?w=600&auto=format&fit=crop&q=80';
+            // Solo se asigna imagen si el usuario subió un archivo; caso contrario se registra vacía
+            const imagen = (window.imagenFeriaSubida && window.imagenFeriaSubida.trim()) 
+                ? window.imagenFeriaSubida.trim() 
+                : '';
 
             try {
                 const res = await fetch('/api/catastro/ferias', {
@@ -2013,7 +2376,7 @@ function configurarModalCrearFeria() {
                 const json = await res.json();
                 if (!res.ok || !json.ok) throw new Error(json.error || 'Error al registrar la feria.');
 
-                mostrarNotificacion(`✅ Feria '${json.data.nombre}' registrada en borrador. Delimite los trazos en el mapa...`);
+                mostrarNotificacion(`Feria '${json.data.nombre}' registrada en borrador. Delimite los trazos en el mapa...`);
                 cerrarWizard();
 
                 // Abrir inmediatamente el editor de plano para esta nueva feria
@@ -2048,7 +2411,7 @@ function configurarBotonesEditorPlano() {
         btnTrazarNuevaLinea.onclick = () => {
             trazadoTemporal = [];
             activarModoEditor('TRAZAR_CALLE');
-            mostrarNotificacion('✏️ Modo Trazado: Haga clic en el Punto A para iniciar la nueva hilera.');
+            mostrarNotificacion('Modo Trazado: Haga clic en el Punto A para iniciar la nueva hilera.');
         };
     }
 
@@ -2134,7 +2497,7 @@ function configurarBotonesEditorPlano() {
             }
 
             renderizarTodoEnMapaAdmin();
-            mostrarNotificacion(`🗑️ ${linea.nombre} eliminada.`);
+            mostrarNotificacion(`${linea.nombre} eliminada.`);
         };
     }
 
@@ -2171,33 +2534,46 @@ async function cargarCatalogoFeriasComerciante() {
             const card = document.createElement('div');
             card.className = 'feria-card-item';
 
-            const imgUrl = feria.imagen_url || 'https://images.unsplash.com/photo-1513151233558-d860c5398176?w=600&auto=format&fit=crop&q=80';
             const fInicio = feria.fecha_inicio ? new Date(feria.fecha_inicio).toLocaleDateString('es-PE') : '-';
             const fFin = feria.fecha_fin ? new Date(feria.fecha_fin).toLocaleDateString('es-PE') : '-';
             const disponibles = feria.puestos_disponibles || 0;
+            const tieneImg = Boolean(feria.imagen_url && feria.imagen_url.trim());
 
             const badgeCupo = disponibles > 0 
-                ? `<span class="pill-cupo-disponible">🟢 ${disponibles} puestos disponibles</span>`
-                : `<span class="pill-cupo-agotado">🔴 Sin cupos libres</span>`;
+                ? `<span class="pill-cupo-disponible">${disponibles} puestos disponibles</span>`
+                : `<span class="pill-cupo-agotado">Sin cupos libres</span>`;
 
-            card.innerHTML = `
+            const mediaHtml = tieneImg ? `
                 <div class="feria-card-media">
-                    <img src="${imgUrl}" alt="${feria.nombre}" class="feria-card-img" onerror="this.src='https://images.unsplash.com/photo-1513151233558-d860c5398176?w=600&auto=format&fit=crop&q=80'">
+                    <img src="${feria.imagen_url.trim()}" alt="${feria.nombre}" class="feria-card-img" onerror="this.style.display='none'; this.parentElement.classList.add('feria-card-media-no-img');">
                     <span class="feria-card-badge-top">${feria.ordenanza_municipal}</span>
                 </div>
+            ` : `
+                <div class="feria-card-media feria-card-media-no-img">
+                    <div class="feria-media-no-img-content">
+                        <svg class="ui-icon no-img-icon" viewBox="0 0 24 24"><line x1="3" y1="22" x2="21" y2="22"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 2 20 7 4 7"/></svg>
+                        <span class="no-img-label">Feria Municipal</span>
+                    </div>
+                    <span class="feria-card-badge-top">${feria.ordenanza_municipal}</span>
+                </div>
+            `;
+
+            card.innerHTML = `
+                ${mediaHtml}
                 <div class="feria-card-body">
                     <h4 class="feria-card-title">${feria.nombre}</h4>
                     <div class="feria-card-meta">
-                        <div class="feria-card-meta-row"><span>📍</span> <strong>${feria.ubicacion_calle || 'Vía Pública'}</strong></div>
-                        <div class="feria-card-meta-row"><span>📅</span> ${fInicio} al ${fFin}</div>
-                        <div class="feria-card-meta-row"><span>🏷️</span> Giro: <strong>${feria.giro_comercial || 'ARTESANIAS'}</strong></div>
+                        <div class="feria-card-meta-row"><span class="meta-icon"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span> <span>${feria.ubicacion_calle || 'Vía Pública'}</span></div>
+                        <div class="feria-card-meta-row"><span class="meta-icon"><svg class="ui-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span> <span>${fInicio} al ${fFin}</span></div>
                     </div>
                     <div class="feria-card-pills">
                         ${badgeCupo}
+                        <span class="pill-cupo-total">Total: ${feria.total_puestos || 0}</span>
                     </div>
                     <div class="feria-card-footer">
                         <button type="button" class="btn-card-primary btn-ver-plano-feria" data-id="${feria.id_feria}">
-                            🗺️ Ver Plano y Reservar Puesto
+                            <svg class="ui-icon" viewBox="0 0 24 24"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+                            <span>Ver Plano y Reservar Puesto</span>
                         </button>
                     </div>
                 </div>
@@ -2372,24 +2748,24 @@ function cargarPlanoFeriaComerciante(feria) {
                 <strong>${p.codigo_puesto}</strong> (2.00 m × 2.00 m = 4.00 m²)<br>
                 Tarifa TUPA: <strong>S/ ${precio}.00</strong><br>
                 Estado: <strong>${p.estado}</strong><br>
-                ${p.estado === 'DISPONIBLE' ? '<strong style="color:#15803D;">✓ Haz clic para ver ficha y reservar</strong>' : ''}
+                ${p.estado === 'DISPONIBLE' ? '<strong style="color:#15803D;">Haz clic para ver ficha y reservar</strong>' : ''}
             `, { direction: 'top', className: 'puesto-geo-tooltip' });
 
             polygon.on('click', () => {
                 if (p.estado === 'DISPONIBLE') {
                     abrirModalReservaComerciante(p);
                 } else if (p.estado === 'RESERVADO') {
-                    mostrarNotificacion(`⚠️ El puesto ${p.codigo_puesto} está reservado (plazo de 24 horas para pago en caja).`, true);
+                    mostrarNotificacion(`El puesto ${p.codigo_puesto} está reservado (plazo de 24 horas para pago en caja).`, true);
                 } else if (p.estado === 'AUTORIZADO') {
-                    mostrarNotificacion(`🔴 El puesto ${p.codigo_puesto} ya fue adjudicado a otro comerciante.`, true);
+                    mostrarNotificacion(`El puesto ${p.codigo_puesto} ya fue adjudicado a otro comerciante.`, true);
                 } else {
-                    mostrarNotificacion(`⛔ El puesto ${p.codigo_puesto} no está disponible.`, true);
+                    mostrarNotificacion(`El puesto ${p.codigo_puesto} no está disponible.`, true);
                 }
             });
         } else {
             polygon.bindTooltip(`
                 <strong>${p.codigo_puesto}</strong><br>
-                ${p.tipo_espacio === 'INTERSECCION' ? '🚧 Cruce de Calle / Paso Peatonal Libre' : '🚒 Zona de Seguridad CENEPRED / Hidrante'}<br>
+                ${p.tipo_espacio === 'INTERSECCION' ? 'Cruce de Calle / Paso Peatonal Libre' : 'Zona de Seguridad CENEPRED / Hidrante'}<br>
                 <em>Espacio libre por normativa de seguridad</em>
             `, { direction: 'top', className: 'puesto-geo-tooltip' });
         }
@@ -2463,7 +2839,7 @@ function configurarModalReservaComerciante() {
                 const data = await res.json();
 
                 if (res.ok && data.exito) {
-                    mostrarNotificacion('✅ Reserva cancelada. El casillero ha quedado libre.');
+                    mostrarNotificacion('Reserva cancelada. El casillero ha quedado libre.');
                     const bannerActiva = document.getElementById('banner-reserva-activa-comerciante');
                     if (bannerActiva) bannerActiva.classList.add('hidden');
                     if (bannerExitoReserva) bannerExitoReserva.classList.add('hidden');
@@ -2537,7 +2913,7 @@ function configurarModalReservaComerciante() {
                     if (bannerExitoReserva) bannerExitoReserva.classList.remove('hidden');
                     iniciarTemporizador24h(fechaFin);
 
-                    mostrarNotificacion('✅ ¡Reserva confirmada exitosamente por 24 horas!');
+                    mostrarNotificacion('¡Reserva confirmada exitosamente por 24 horas!');
                     
                     // Refrescar estado y mapa
                     puestoSeleccionadoParaReserva.estado = 'RESERVADO';
@@ -2558,13 +2934,13 @@ function configurarModalReservaComerciante() {
                     if (alertaAntiacaparamiento) alertaAntiacaparamiento.classList.add('hidden');
                     if (alertaConcurrencia) alertaConcurrencia.classList.remove('hidden');
 
-                    mostrarNotificacion('⚠️ Conflicto de Concurrencia: Puesto tomado por otro comerciante.', true);
+                    mostrarNotificacion('Conflicto de Concurrencia: Puesto tomado por otro comerciante.', true);
                 } else if (res.status === 400 && data.codigo === 'LIMITE_PUESTO_EXCEDIDO') {
                     if (bannerExitoReserva) bannerExitoReserva.classList.add('hidden');
                     if (alertaConcurrencia) alertaConcurrencia.classList.add('hidden');
                     if (alertaAntiacaparamiento) alertaAntiacaparamiento.classList.remove('hidden');
 
-                    mostrarNotificacion('⛔ Regla Anti-Acaparamiento: Límite de 1 puesto por ciudadano.', true);
+                    mostrarNotificacion('Regla Anti-Acaparamiento: Límite de 1 puesto por ciudadano.', true);
                 } else {
                     mostrarNotificacion(data.error || 'Ocurrió un error al procesar la reserva.', true);
                 }
@@ -2572,7 +2948,7 @@ function configurarModalReservaComerciante() {
                 mostrarNotificacion(`Error de conexión: ${err.message}`, true);
             } finally {
                 btnConfirmarModalReserva.disabled = false;
-                btnConfirmarModalReserva.innerText = '🟢 Confirmar Reserva de este Puesto';
+                btnConfirmarModalReserva.innerText = 'Confirmar Reserva de este Puesto';
             }
         };
     }

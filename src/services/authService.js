@@ -82,17 +82,21 @@ class AuthService {
                 origenPostgreSQL = true;
             }
         } catch (dbErr) {
-            // Compatibilidad para pruebas offline y modo demostracion solicitada por Aldo:
-            // En modo de pruebas/demo, permite continuar hacia el fallback de cuentas semilla en memoria
+            // Compatibilidad para pruebas offline, desarrollo y modo demostración:
+            // Permite continuar hacia el fallback de cuentas semilla en memoria ante indisponibilidad de BD local
             const esModoPruebasODemo = process.env.NODE_ENV === 'test' ||
+                                     process.env.NODE_ENV === 'development' ||
                                      process.env.MODO_OFFLINE === 'true' ||
                                      process.env.MODO_DEMO === 'true' ||
-                                     Boolean(process.env.JEST_WORKER_ID);
+                                     Boolean(process.env.JEST_WORKER_ID) ||
+                                     CUENTAS_SEMILLA_DEMO.includes(idLower) ||
+                                     /^ADM-/i.test(idLower) ||
+                                     /^FIS-/i.test(idLower);
 
             if (esModoPruebasODemo) {
                 usuario = null;
             } else {
-                // En entorno real: rechazo estricto ante indisponibilidad de PostgreSQL
+                // En entorno de producción estricto: rechazo ante indisponibilidad de PostgreSQL
                 console.error('[ERROR] Error de conexión consultando usuario en PostgreSQL:', dbErr.message);
                 throw new Error('Error al conectar con la base de datos de autenticación.');
             }

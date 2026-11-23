@@ -11,6 +11,7 @@ const authService = require('./src/services/authService');
 const aclService = require('./src/services/aclService');
 const reservaService = require('./src/services/reservaService');
 const catastroService = require('./src/services/catastroService');
+const auditoriaService = require('./src/services/auditoriaService');
 const comerciantesRouter = require('./src/routes/comerciantes');
 const { db, inicializarMatrizACL } = require('./src/db');
 
@@ -19,7 +20,8 @@ const PORT = process.env.PORT || 3000;
 
 // Middlewares globales
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '15mb' }));
+app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/imagenes', express.static(path.join(__dirname, 'imagenes')));
 
@@ -169,11 +171,54 @@ app.post('/api/usuarios/funcionarios', requerirPermiso('USUARIOS_CREAR_FUNCIONAR
     }
 });
 
-// 6. Consultar Bitácora de Auditoría de Seguridad
+// 6. Consultar Bitácora de Auditoría de Seguridad (Filtros, Búsqueda y Paginación AdminLTE)
 app.get('/api/auditoria', requerirPermiso('AUDITORIA_CONSULTAR'), (req, res) => {
     try {
-        const bitacora = aclService.obtenerAuditoria();
-        return res.json({ ok: true, data: bitacora });
+        const { modulo, busqueda, limite } = req.query;
+        const bitacora = auditoriaService.listarAuditoria({ modulo, busqueda, limite });
+        return res.json({ ok: true, data: bitacora, total: bitacora.length });
+    } catch (err) {
+        return res.status(500).json({ ok: false, error: err.message });
+    }
+});
+
+// 6.b Métricas Consolidadas para el Dashboard Superadmin (Estilo AdminLTE 4)
+app.get('/api/superadmin/dashboard-metricas', requerirPermiso('AUDITORIA_CONSULTAR'), (req, res) => {
+    try {
+        const totalUsuarios = (db.usuarios || []).length;
+        const totalFuncionarios = (db.funcionarios_perfil || []).length;
+        const totalComerciantes = (db.comerciantes || []).length;
+        const totalFerias = (db.ferias || []).length;
+        const totalPuestos = (db.puestos || []).length;
+        const puestosDisponibles = (db.puestos || []).filter(p => p.estado === 'DISPONIBLE').length;
+        const puestosReservados = (db.puestos || []).filter(p => p.estado === 'RESERVADO').length;
+        const puestosBloqueados = (db.puestos || []).filter(p => p.estado === 'BLOQUEADO').length;
+        const totalPermisosActivos = (db.matriz_acl_rol || []).filter(m => m.estado_switch === true).length;
+        const totalEventosAuditoria = (db.auditoria_seguridad || []).length;
+        const eventosRecientes = (db.auditoria_seguridad || []).slice(-6).reverse();
+
+        return res.json({
+            ok: true,
+            data: {
+                usuarios: {
+                    total: totalUsuarios,
+                    funcionarios: totalFuncionarios,
+                    comerciantes: totalComerciantes
+                },
+                catastro: {
+                    ferias: totalFerias,
+                    puestosTotal: totalPuestos,
+                    disponibles: puestosDisponibles,
+                    reservados: puestosReservados,
+                    bloqueados: puestosBloqueados
+                },
+                seguridad: {
+                    permisosActivos: totalPermisosActivos,
+                    totalEventosAuditoria: totalEventosAuditoria
+                },
+                eventosRecientes
+            }
+        });
     } catch (err) {
         return res.status(500).json({ ok: false, error: err.message });
     }
@@ -510,9 +555,9 @@ app.delete('/api/catastro/puestos/:id', requerirPermiso('PUESTOS_GENERAR_MASIVO'
 if (require.main === module) {
     app.listen(PORT, () => {
         console.log(`================================================================`);
-        console.log(`🏛️  SISTEMA FERIASEGURA AYACUCHO HUAMANGA (FSAH)`);
-        console.log(`🛡️  Módulo de Seguridad y Matriz ACL activo en el puerto ${PORT}`);
-        console.log(`🌐  URL Local: http://localhost:${PORT}`);
+        console.log(`SISTEMA FERIASEGURA AYACUCHO HUAMANGA (FSAH)`);
+        console.log(`Módulo de Seguridad y Matriz ACL activo en el puerto ${PORT}`);
+        console.log(`URL Local: http://localhost:${PORT}`);
         console.log(`================================================================`);
     });
 }

@@ -6,6 +6,7 @@
 // ============================================================================
 
 const connection = require('../db/connection');
+const auditoriaService = require('./auditoriaService');
 const { hashearPassword, validarPoliticaPassword } = require('./passwordService');
 
 // Categorías de giros comerciales documentadas para el proyecto FeriaSegura
@@ -307,6 +308,13 @@ async function registrarComerciante(datos) {
 
         // 9. Confirmar transaccion
         await client.query('COMMIT');
+
+        auditoriaService.registrarEvento({
+            usuario_responsable: datos.dni,
+            modulo: 'EMPADRONAMIENTO',
+            accion: 'EMPADRONAMIENTO_CIUDADANO',
+            detalle: `Ciudadano ${datos.nombres.trim()} ${datos.apellidos.trim()} empadronado exitosamente con DNI ${datos.dni} en giro ${datos.giro_comercial}.`
+        });
 
         // 10. Retornar datos seguros sin exponer contraseñas
         return {
