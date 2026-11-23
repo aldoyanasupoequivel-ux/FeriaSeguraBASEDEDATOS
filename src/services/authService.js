@@ -277,6 +277,30 @@ class AuthService {
     }
 
     /**
+     * Genera un token base64 para sesiones y pruebas
+     */
+    generarToken(payload) {
+        return Buffer.from(JSON.stringify({
+            ...payload,
+            exp: payload.exp || Date.now() + 8 * 60 * 60 * 1000
+        })).toString('base64');
+    }
+
+    /**
+     * Verifica y decodifica un token
+     */
+    verificarToken(token) {
+        try {
+            if (!token) return null;
+            const payload = JSON.parse(Buffer.from(token, 'base64').toString('utf8'));
+            if (payload.exp && Date.now() > payload.exp) return null;
+            return payload;
+        } catch {
+            return null;
+        }
+    }
+
+    /**
      * Middleware de verificación de permisos ACL en tiempo real
      */
     verificarAutorizacion(id_rol, clave_permiso) {

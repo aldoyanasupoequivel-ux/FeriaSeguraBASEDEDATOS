@@ -12,6 +12,7 @@ const aclService = require('./src/services/aclService');
 const reservaService = require('./src/services/reservaService');
 const catastroService = require('./src/services/catastroService');
 const auditoriaService = require('./src/services/auditoriaService');
+const credencialService = require('./src/services/credencialService');
 const comerciantesRouter = require('./src/routes/comerciantes');
 const { db, inicializarMatrizACL } = require('./src/db');
 
@@ -314,6 +315,210 @@ app.get('/api/puestos', (req, res) => {
         return res.json({ ok: true, data: db.puestos || [] });
     } catch (error) {
         return res.status(500).json({ ok: false, error: error.message });
+    }
+});
+
+// ============================================================================
+// HISTORIA FSAH-10: EMISIÓN DE FICHA MUNICIPAL OFICIAL CON QR FIRMADO EN PDF
+// Autor: Aldo Marcos Yanasupo Esquivel (Product Owner / Dev 1)
+// Criterio 1: Descarga de documento PDF oficial con membrete municipal y QR firmado (HMAC-SHA256)
+// Criterio 2: Denegación estricta con mensaje oficial si el pago no está AUTORIZADO
+// ============================================================================
+
+function construirDatosCredencial(reserva) {
+    const comerciante = (db.comerciantes || []).find(c => c.id_comerciante === reserva.id_comerciante);
+    const usuario = comerciante ? (db.usuarios || []).find(u => u.id_usuario === comerciante.id_usuario) : null;
+    const puesto = (db.puestos || []).find(p => p.id_puesto === reserva.id_puesto);
+    const sector = puesto ? (db.sectores || []).find(s => s.id_sector === puesto.id_sector) : null;
+    const feria = sector ? (db.ferias || []).find(f => f.id_feria === sector.id_feria) : (db.ferias && db.ferias[0] ? db.ferias[0] : null);
+
+    const titular = usuario ? `${usuario.nombres} ${usuario.apellidos}` : 'Comerciante Empadronado';
+    const dni = comerciante ? comerciante.dni : (usuario ? usuario.identificador : '45871234');
+    const codigo_puesto = puesto ? puesto.codigo_puesto : `P-${reserva.id_puesto}`;
+    const nombre_feria = feria ? feria.nombre : 'Feria Municipal Huamanga Segura 2026';
+    const ordenanza = feria ? feria.ordenanza_municipal : 'OM-045-2026-MPH';
+    const giro = comerciante ? (comerciante.giro_comercial || 'General') : (feria ? feria.giro_comercial : 'Artesanías y Escultura');
+    const ubicacion = (feria && feria.calle_referencial) ? feria.calle_referencial : (sector ? sector.nombre_sector : 'Vía Pública Reglamentaria');
+
+    return {
+        id_reserva: reserva.id_reserva,
+        id_puesto: reserva.id_puesto,
+        codigo_puesto,
+        id_feria: feria ? feria.id_feria : 1,
+        feria: nombre_feria,
+        ordenanza,
+        titular,
+        dni,
+        giro_comercial: giro,
+        ubicacion_calle: ubicacion,
+        fecha_inicio: feria ? feria.fecha_inicio : '2026-11-23',
+        fecha_fin: feria ? feria.fecha_fin : '2026-12-08',
+        nro_operacion_tupa: reserva.nro_operacion_tupa || `TUPA-2026-00${reserva.id_reserva}`,
+        estado: reserva.estado_reserva || reserva.estado,
+        estado_reserva: reserva.estado_reserva || reserva.estado
+    };
+}
+
+// Descargar credencial oficial en PDF por ID de reserva
+app.get('/api/reservas/:id/credencial.pdf', async (req, res) => {
+    try {
+        const idReserva = parseInt(req.params.id, 10);
+        const reserva = (db.reservas || []).find(r => r.id_reserva === idReserva);
+
+        if (!reserva) {
+            return res.status(404).json({ ok: false, error: 'Reserva no encontrada en el sistema.' });
+        }
+
+        const estado = reserva.estado_reserva || reserva.estado;
+
+        // Criterio 2: Validación estricta de estado AUTORIZADO
+        if (estado !== 'AUTORIZADO' && estado !== 'AUTORIZADA') {
+            return res.status(403).json({
+                ok: false,
+                error: credencialService.MENSAJE_PAGO_REQUERIDO
+            });
+        }
+
+        // Criterio 1: Generar documento PDF oficial con QR firmado
+        const datos = construirDatosCredencial(reserva);
+        const pdfBuffer = await credencialService.generarCredencialPDF(datos);
+
+        auditoriaService.registrarEvento({
+            usuario_responsable: datos.titular,
+            modulo: 'QR',
+            accion: 'CREDENCIAL_DESCARGADA',
+            detalle: `Descarga de credencial oficial en PDF para puesto ${datos.codigo_puesto} (FSAH-10).`
+        });
+
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="Ficha_Municipal_Puesto_${datos.codigo_puesto}.pdf"`);
+        return res.send(pdfBuffer);
+    } catch (err) {
+        if (err.message === credencialService.MENSAJE_PAGO_REQUERIDO) {
+            return res.status(403).json({ ok: false, error: err.message });
+        }
+        return res.status(500).json({ ok: false, error: err.message });
+    }
+});
+
+// Descargar credencial activa en PDF del comerciante autenticado
+app.get('/api/reservas/mi-credencial/pdf', async (req, res) => {
+    try {
+        // Soporte para token por query param (descarga directa) o cabecera Authorization
+        let token = req.query.token;
+        if (!token && req.headers.authorization && req.headers.authorization.startsWith('Bearer ')) {
+            token = req.headers.authorization.split(' ')[1];
+        }
+
+        let id_comerciante = 1;
+        if (token) {
+            const dec = authService.verificarToken(token);
+            if (dec && dec.id_usuario) {
+                const com = (db.comerciantes || []).find(c => c.id_usuario === dec.id_usuario);
+                if (com) id_comerciante = com.id_comerciante;
+            }
+        }
+
+        const reserva = (db.reservas || []).find(r =>
+            r.id_comerciante === id_comerciante &&
+            ['PENDIENTE_PAGO', 'PAGO_EN_REVISION', 'AUTORIZADO', 'AUTORIZADA'].includes(r.estado_reserva)
+        );
+
+        if (!reserva) {
+            return res.status(404).json({ ok: false, error: 'No cuenta con ninguna postulación o reserva activa.' });
+        }
+
+        const estado = reserva.estado_reserva || reserva.estado;
+
+        // Criterio 2: Si está en RESERVADO, PENDIENTE_PAGO o PAGO_EN_REVISION -> HTTP 403
+        if (estado !== 'AUTORIZADO' && estado !== 'AUTORIZADA') {
+            return res.status(403).json({
+                ok: false,
+                error: credencialService.MENSAJE_PAGO_REQUERIDO
+            });
+        }
+
+        // Criterio 1: Emisión exitosa de Ficha Oficial
+        const datos = construirDatosCredencial(reserva);
+        const pdfBuffer = await credencialService.generarCredencialPDF(datos);
+
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="Ficha_Municipal_Puesto_${datos.codigo_puesto}.pdf"`);
+        return res.send(pdfBuffer);
+    } catch (err) {
+        if (err.message === credencialService.MENSAJE_PAGO_REQUERIDO) {
+            return res.status(403).json({ ok: false, error: err.message });
+        }
+        return res.status(500).json({ ok: false, error: err.message });
+    }
+});
+
+// Endpoint para validar/aprobar pago TUPA (Simulación FSAH-9 para completar el flujo a AUTORIZADO)
+app.post('/api/reservas/mi-reserva/aprobar-pago', requerirPermiso('PUESTO_POSTULAR'), async (req, res) => {
+    try {
+        let id_comerciante = 1;
+        if (req.usuario) {
+            if (req.usuario.id_comerciante) {
+                id_comerciante = req.usuario.id_comerciante;
+            } else {
+                const com = (db.comerciantes || []).find(c => c.id_usuario === req.usuario.id_usuario);
+                if (com) id_comerciante = com.id_comerciante;
+            }
+        }
+
+        const reserva = (db.reservas || []).find(r =>
+            r.id_comerciante === id_comerciante &&
+            ['PENDIENTE_PAGO', 'PAGO_EN_REVISION', 'AUTORIZADO', 'AUTORIZADA'].includes(r.estado_reserva)
+        );
+
+        if (!reserva) {
+            return res.status(404).json({ ok: false, error: 'No cuenta con una reserva activa para validar.' });
+        }
+
+        reserva.estado_reserva = 'AUTORIZADO';
+        reserva.nro_operacion_tupa = `OP-TUPA-${Date.now().toString().slice(-6)}`;
+
+        const puesto = (db.puestos || []).find(p => p.id_puesto === reserva.id_puesto);
+        if (puesto) {
+            puesto.estado = 'AUTORIZADO';
+        }
+
+        auditoriaService.registrarEvento({
+            usuario_responsable: req.usuario ? req.usuario.identificador : 'CAJA_MUNICIPAL',
+            modulo: 'TUPA',
+            accion: 'PAGO_TUPA_VALIDADO',
+            detalle: `Pago de tasa TUPA confirmado. Postulación para Puesto ${puesto ? puesto.codigo_puesto : reserva.id_puesto} pasa a estado AUTORIZADO.`
+        });
+
+        return res.json({
+            ok: true,
+            mensaje: 'Pago TUPA validado con éxito. Estado actualizado a AUTORIZADO.',
+            reserva
+        });
+    } catch (err) {
+        return res.status(500).json({ ok: false, error: err.message });
+    }
+});
+
+// Endpoint de verificación criptográfica de QR (fiscalización en campo FSAH-11)
+app.post('/api/credenciales/verificar-qr', (req, res) => {
+    try {
+        const { qrData } = req.body;
+        if (!qrData) {
+            return res.status(400).json({ ok: false, error: 'Falta la información del código QR a verificar.' });
+        }
+
+        const esValido = credencialService.verificarFirmaQR(qrData);
+        return res.json({
+            ok: true,
+            valido: esValido,
+            datos: esValido ? qrData : null,
+            mensaje: esValido
+                ? 'Firma digital válida: Credencial oficial legítima emitida por la Municipalidad Provincial de Huamanga.'
+                : 'ALERTA DE SEGURIDAD: Firma digital inválida o credencial adulterada.'
+        });
+    } catch (err) {
+        return res.status(500).json({ ok: false, error: err.message });
     }
 });
 

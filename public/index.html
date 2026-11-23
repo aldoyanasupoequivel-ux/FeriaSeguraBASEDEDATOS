@@ -783,11 +783,19 @@
                             <div class="banner-exito-content">
                                 <span class="icono-exito"><svg class="ui-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
                                 <div class="texto-exito-box">
-                                    <h4>¡Usted ya cuenta con una Reserva Activa!</h4>
+                                    <h4 id="titulo-exito-cat">¡Usted ya cuenta con una Reserva Activa!</h4>
                                     <p id="texto-exito-tupa-cat">Dispone de 24 horas para abonar la tasa TUPA en caja municipal.</p>
-                                    <div class="temporizador-24h-box">
+                                    <div class="temporizador-24h-box" id="box-temporizador-cat">
                                         <span>⏳ Tiempo restante para abonar en caja:</span>
                                         <strong id="contador-24h-reloj-cat">23:59:59</strong>
+                                    </div>
+                                    <div class="acciones-credencial-cat" style="margin-top: 10px; display: flex; gap: 10px; flex-wrap: wrap;">
+                                        <button type="button" id="btn-descargar-ficha-pdf-cat" class="btn-clean-primary" style="background:#183B46; color:#F4F2EC; font-weight:600; padding:8px 14px; border-radius:6px; font-size:12px; display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+                                            <svg class="ui-icon" viewBox="0 0 24 24" style="stroke:currentColor; width:15px; height:15px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Descargar Autorización Oficial (PDF)
+                                        </button>
+                                        <button type="button" id="btn-simular-pago-tupa-cat" class="btn-clean-secondary" title="Simular validación de pago TUPA (FSAH-9)" style="background:#C5A15D; color:#14262E; font-weight:600; padding:8px 12px; border-radius:6px; font-size:12px; border:none; cursor:pointer;">
+                                            Validar Pago TUPA (Simulación)
+                                        </button>
                                     </div>
                                 </div>
                             </div>
@@ -813,18 +821,26 @@
                             </p>
                         </div>
 
-                        <!-- Banner de Reserva Activa del Comerciante con opción de Cancelación/Liberación -->
+                        <!-- Banner de Reserva Activa del Comerciante con opción de Cancelación/Liberación y Descarga -->
                         <div id="banner-reserva-activa-comerciante" class="banner-reserva-activa-box hidden">
                             <div class="reserva-activa-left">
                                 <span class="icono-reserva-pill"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/></svg></span>
                                 <div>
                                     <h4 id="texto-reserva-activa-puesto">Puesto Reservado: MC-ART-01</h4>
-                                    <p>Su reserva está vigente por 24 horas para pago TUPA. Puede cancelar si desea postular a otro casillero.</p>
+                                    <p id="texto-reserva-activa-sub">Su reserva está vigente por 24 horas para pago TUPA. Puede cancelar si desea postular a otro casillero.</p>
                                 </div>
                             </div>
-                            <button type="button" id="btn-cancelar-mi-reserva" class="btn-cancel-reserva-activa">
-                                <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg> Cancelar Reserva / Elegir otro puesto
-                            </button>
+                            <div class="reserva-activa-actions" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                                <button type="button" id="btn-descargar-ficha-pdf" class="btn-clean-primary" style="background:#183B46; color:#F4F2EC; font-weight:600; padding:8px 14px; border-radius:6px; font-size:12px; display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+                                    <svg class="ui-icon" viewBox="0 0 24 24" style="stroke:currentColor; width:15px; height:15px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Descargar Autorización Oficial (PDF)
+                                </button>
+                                <button type="button" id="btn-simular-pago-tupa" class="btn-clean-secondary" title="Simular validación municipal de pago TUPA (FSAH-9)" style="background:#C5A15D; color:#14262E; font-weight:600; padding:8px 12px; border-radius:6px; font-size:12px; border:none; cursor:pointer;">
+                                    Validar Pago TUPA (Simulación)
+                                </button>
+                                <button type="button" id="btn-cancelar-mi-reserva" class="btn-cancel-reserva-activa">
+                                    <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg> Cancelar Reserva / Elegir otro puesto
+                                </button>
+                            </div>
                         </div>
 
                         <!-- Alertas de Concurrencia en Plano -->
@@ -842,11 +858,19 @@
                             <div class="banner-exito-content">
                                 <span class="icono-exito"><svg class="ui-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
                                 <div class="texto-exito-box">
-                                    <h4>¡Reserva Confirmada Exitosamente!</h4>
+                                    <h4 id="titulo-exito-plano">¡Reserva Confirmada Exitosamente!</h4>
                                     <p id="texto-exito-tupa">Dispone de un plazo perentorio de 24 horas (vence el <strong id="fecha-vencimiento-texto">-</strong>) para abonar la tasa TUPA en caja municipal.</p>
-                                    <div class="temporizador-24h-box">
+                                    <div class="temporizador-24h-box" id="box-temporizador-plano">
                                         <span>⏳ Plazo perentorio para pago TUPA:</span>
                                         <strong id="contador-24h-reloj">23:59:59</strong>
+                                    </div>
+                                    <div class="acciones-credencial-plano" style="margin-top: 10px; display: flex; gap: 10px; flex-wrap: wrap;">
+                                        <button type="button" id="btn-descargar-ficha-pdf-banner" class="btn-clean-primary" style="background:#183B46; color:#F4F2EC; font-weight:600; padding:8px 14px; border-radius:6px; font-size:12px; display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+                                            <svg class="ui-icon" viewBox="0 0 24 24" style="stroke:currentColor; width:15px; height:15px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Descargar Autorización Oficial (PDF)
+                                        </button>
+                                        <button type="button" id="btn-simular-pago-tupa-banner" class="btn-clean-secondary" title="Simular validación de pago TUPA (FSAH-9)" style="background:#C5A15D; color:#14262E; font-weight:600; padding:8px 12px; border-radius:6px; font-size:12px; border:none; cursor:pointer;">
+                                            Validar Pago TUPA (Simulación)
+                                        </button>
                                     </div>
                                 </div>
                             </div>
