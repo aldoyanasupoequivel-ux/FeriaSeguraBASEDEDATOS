@@ -9184,3 +9184,242 @@ textarea:focus-visible {
     font-size: 0.75rem;
     color: #5B6B73;
 }
+
+/* ==========================================================================
+   SISTEMA RESPONSIVE INTEGRAL (MÓVILES 320px–640px, TABLETS 768px–1024px)
+   Garantiza cero desbordamiento horizontal, modales desplazables y botones táctiles
+   ========================================================================== */
+
+html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+.table-responsive,
+.table-wrapper,
+.lte-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.modal-tupa-dialog,
+.modal-visor-zoom-dialog {
+    max-height: 92vh;
+    max-height: 92dvh;
+    display: flex;
+    flex-direction: column;
+}
+
+.modal-tupa-body {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    flex: 1 1 auto;
+}
+
+.modal-tupa-footer {
+    flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+    .admin-tupa-table,
+    .table-historial-fiscalizacion {
+        min-width: 580px;
+    }
+
+    .admin-tupa-conciliacion-card {
+        padding: 16px 14px;
+    }
+
+    .admin-tupa-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+
+    .admin-tupa-header-actions {
+        justify-content: space-between;
+        width: 100%;
+    }
+
+    .editor-top-nav,
+    .plano-comerciante-header,
+    .banner-reserva-activa-box {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 12px !important;
+    }
+
+    .reserva-activa-actions {
+        width: 100%;
+    }
+
+    .reserva-activa-actions button {
+        flex: 1 1 100%;
+        justify-content: center;
+        min-height: 44px;
+    }
+
+    .comerciante-ficha-card,
+    .puesto-ficha-card {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+    }
+}
+
+@media (max-width: 640px) {
+    /* Grillas de tarjetas a 1 columna fluida incluso en celulares de 320px-360px */
+    .ferias-grid-admin,
+    .catalogo-cards-grid,
+    .ferias-grid-comerciante {
+        grid-template-columns: 1fr !important;
+        gap: 16px !important;
+    }
+
+    /* Modalidad eléctrica y catálogo de artefactos a 1 columna táctil */
+    .elec-modalidad-selector,
+    .lista-artefactos-grid {
+        grid-template-columns: 1fr !important;
+    }
+
+    .btn-qty {
+        width: 34px;
+        height: 34px;
+        font-size: 1rem;
+    }
+
+    .input-qty {
+        width: 36px;
+        height: 34px;
+    }
+
+    /* Modales adaptados a pantalla móvil sin cortar botones inferiores */
+    .modal-backdrop {
+        padding: 10px !important;
+        align-items: flex-end;
+    }
+
+    .modal-dialog,
+    .modal-tupa-dialog,
+    .modal-visor-zoom-dialog,
+    .modal-dialog-wizard {
+        width: 100% !important;
+        max-width: 100% !important;
+        max-height: 92dvh !important;
+        border-radius: 14px !important;
+        margin: auto 0;
+    }
+
+    .modal-header-tupa,
+    .modal-header-observar,
+    .modal-header {
+        padding: 14px 16px !important;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .modal-tupa-body,
+    .modal-body,
+    .fisc-form-body {
+        padding: 14px 16px !important;
+    }
+
+    .modal-tupa-footer,
+    .modal-footer,
+    .modal-footer-multi,
+    .modal-footer-wizard {
+        flex-direction: column-reverse !important;
+        align-items: stretch !important;
+        gap: 8px !important;
+        padding: 12px 16px !important;
+    }
+
+    .modal-tupa-footer button,
+    .modal-footer button,
+    .modal-footer-multi button,
+    .modal-footer-wizard button,
+    .footer-left-actions,
+    .footer-right-actions {
+        width: 100% !important;
+        justify-content: center !important;
+        min-height: 44px;
+    }
+
+    /* Visor de Voucher con Zoom adaptado a celular */
+    .visor-zoom-toolbar {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .visor-voucher-viewport {
+        height: 48vh;
+        height: 48dvh;
+    }
+
+    #visor-voucher-meta-info {
+        width: 100%;
+        text-align: center;
+        margin-bottom: 4px;
+    }
+
+    /* Tarjeta de aviso de voucher observado en móvil */
+    .aviso-voucher-observado-card {
+        flex-direction: column;
+        padding: 14px 16px;
+        gap: 10px;
+    }
+
+    .aviso-obs-actions,
+    .acciones-credencial-cat,
+    .acciones-credencial-plano {
+        flex-direction: column;
+        align-items: stretch !important;
+        width: 100%;
+    }
+
+    .btn-subsanar-voucher-cta,
+    .acciones-credencial-cat button,
+    .acciones-credencial-plano button {
+        width: 100%;
+        justify-content: center;
+        min-height: 44px;
+    }
+
+    /* Resumen TUPA y Ficha Fija en móvil */
+    .tupa-resumen-card {
+        padding: 10px 12px;
+        gap: 8px 14px;
+    }
+
+    .ficha-datos-fijos {
+        grid-template-columns: 1fr !important;
+        gap: 8px !important;
+    }
+
+    /* Fiscalización y Actas en móvil */
+    .fiscalizacion-header-bar {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 14px 16px;
+    }
+
+    .fiscalizacion-badge-inspector {
+        align-items: flex-start;
+        width: 100%;
+    }
+
+    .qr-reader-container {
+        min-height: 230px;
+    }
+
+    /* Evitar auto-zoom forzado de iOS Safari al tocar inputs en celular */
+    input[type="text"],
+    input[type="password"],
+    input[type="tel"],
+    input[type="number"],
+    input[type="date"],
+    select,
+    textarea {
+        font-size: 16px !important;
+    }
+}
