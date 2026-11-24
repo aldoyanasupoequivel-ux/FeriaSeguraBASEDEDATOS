@@ -8154,3 +8154,546 @@ textarea:focus-visible {
     border-color: #C5A15D;
     background: #EAE6DC;
 }
+
+/* ==========================================================================
+   HISTORIA FSAH-12: REGISTRO MÓVIL DE ACTAS DE INFRACCIÓN (PALETA 60-30-10)
+   ========================================================================== */
+
+.fisc-seccion-actas-header {
+    background: #FFFFFF;
+    border: 1px solid #E2DDD3;
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-top: 8px;
+}
+
+.fisc-grid-layout {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 20px;
+    align-items: start;
+}
+
+@media (max-width: 900px) {
+    .fisc-grid-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+.fisc-form-card, .fisc-historial-card {
+    background: #FFFFFF;
+    border: 1px solid #E2DDD3;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 1px 4px rgba(24, 59, 70, 0.04);
+}
+
+.fisc-card-header {
+    background: #FAF8F5;
+    border-bottom: 1px solid #E2DDD3;
+    padding: 14px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.fisc-card-header h4 {
+    margin: 0;
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: #183B46;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.fisc-card-header h4 .ui-icon {
+    width: 17px;
+    height: 17px;
+    stroke: #183B46;
+}
+
+.badge-correlativo {
+    background: #F4F2EC;
+    color: #183B46;
+    border: 1px solid #D9D4C7;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 4px;
+}
+
+.badge-fisc-count {
+    background: #F4F2EC;
+    color: #5B6B73;
+    border: 1px solid #E2DDD3;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 4px;
+}
+
+.fisc-form-body {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.form-group-fisc {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.label-fisc {
+    font-size: 0.85rem;
+    color: #14262E;
+}
+
+.label-fisc .req {
+    color: #9E3B3B;
+    font-weight: 700;
+}
+
+.select-fisc-clean {
+    width: 100%;
+    padding: 9px 12px;
+    font-size: 0.86rem;
+    border: 1px solid #D9D4C7;
+    border-radius: 6px;
+    background: #FFFFFF;
+    color: #14262E;
+    transition: border-color 0.15s ease;
+}
+
+.select-fisc-clean:focus {
+    border-color: #183B46;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(24, 59, 70, 0.08);
+}
+
+.fisc-input-with-action {
+    display: flex;
+    gap: 8px;
+}
+
+.btn-fisc-icon-action {
+    background: #F4F2EC;
+    border: 1px solid #D9D4C7;
+    border-radius: 6px;
+    padding: 0 12px;
+    cursor: pointer;
+    color: #183B46;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+}
+
+.btn-fisc-icon-action:hover {
+    background: #EAE6DC;
+    border-color: #C5A15D;
+}
+
+.fisc-expediente-box {
+    background: #FAF8F5;
+    border: 1px solid #E2DDD3;
+    border-left: 3px solid #C5A15D;
+    padding: 10px 14px;
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 0.82rem;
+}
+
+.expediente-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.exp-lbl {
+    color: #5B6B73;
+    font-weight: 600;
+}
+
+.exp-val {
+    color: #14262E;
+}
+
+.tag-status-mini {
+    background: #E8F5E9;
+    color: #15803D;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: 700;
+}
+
+.tag-carga-mini {
+    background: #F4F2EC;
+    color: #183B46;
+    border: 1px solid #E2DDD3;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    margin-left: 4px;
+}
+
+.tipificacion-info-box {
+    background: #FDF4F4;
+    border: 1px solid #F3D2D2;
+    border-left: 3px solid #9E3B3B;
+    border-radius: 6px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.tip-gravedad-tag {
+    align-self: flex-start;
+    background: #9E3B3B;
+    color: #FFFFFF;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    padding: 2px 7px;
+    border-radius: 4px;
+}
+
+.tip-gravedad-tag.gravedad-grave {
+    background: #B45309;
+}
+
+.tip-gravedad-tag.gravedad-leve {
+    background: #C5A15D;
+    color: #14262E;
+}
+
+.tip-base-legal {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: #7F2B2B;
+}
+
+.tip-desc {
+    font-size: 0.79rem;
+    color: #5C2828;
+    margin: 0;
+}
+
+.error-msg-fisc {
+    color: #9E3B3B;
+    font-size: 0.79rem;
+    font-weight: 600;
+    margin-top: 2px;
+    display: block;
+}
+
+.textarea-fisc-clean {
+    width: 100%;
+    padding: 10px 12px;
+    font-size: 0.86rem;
+    border: 1px solid #D9D4C7;
+    border-radius: 6px;
+    font-family: inherit;
+    color: #14262E;
+    resize: vertical;
+}
+
+.textarea-fisc-clean:focus {
+    border-color: #183B46;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(24, 59, 70, 0.08);
+}
+
+.helper-text-fisc {
+    color: #5B6B73;
+    font-size: 0.74rem;
+}
+
+.fisc-photo-dropzone {
+    border: 1.5px dashed #C5A15D;
+    border-radius: 8px;
+    padding: 16px;
+    text-align: center;
+    background: #FAF8F5;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+}
+
+.fisc-photo-dropzone:hover {
+    border-color: #183B46;
+    background: #FFFFFF;
+}
+
+.hidden-file-input {
+    display: none;
+}
+
+.photo-prompt-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    color: #5B6B73;
+}
+
+.photo-prompt-content p {
+    margin: 0;
+    font-size: 0.82rem;
+    color: #14262E;
+}
+
+.photo-btn-label {
+    background: #183B46;
+    color: #FFFFFF;
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 6px 14px;
+    border-radius: 6px;
+    display: inline-block;
+}
+
+.photo-preview-container {
+    position: relative;
+    border-radius: 6px;
+    overflow: hidden;
+    max-height: 220px;
+}
+
+.photo-preview-img {
+    width: 100%;
+    max-height: 220px;
+    object-fit: cover;
+    display: block;
+    border-radius: 6px;
+}
+
+.photo-preview-overlay {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+}
+
+.btn-remove-photo {
+    background: rgba(158, 59, 59, 0.94);
+    color: #FFFFFF;
+    border: none;
+    padding: 5px 10px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    border-radius: 4px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.fisc-test-photo-bar {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+}
+
+.btn-link-action {
+    background: none;
+    border: none;
+    color: #183B46;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.btn-link-action:hover {
+    color: #C5A15D;
+}
+
+.btn-guardar-acta-hero {
+    background: #9E3B3B;
+    color: #FFFFFF;
+    border: none;
+    width: 100%;
+    min-height: 44px;
+    padding: 12px 20px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    border-radius: 6px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.2s ease;
+}
+
+.btn-guardar-acta-hero:hover {
+    background: #7F2B2B;
+    transform: translateY(-1px);
+}
+
+.btn-guardar-acta-hero:disabled {
+    background: #94A3B8;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.fisc-alert-box {
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 0.84rem;
+    font-weight: 600;
+}
+
+.fisc-alert-box.success {
+    background: #ECFDF5;
+    color: #15803D;
+    border: 1px solid #A7F3D0;
+}
+
+.fisc-alert-box.error {
+    background: #FEF2F2;
+    color: #9E3B3B;
+    border: 1px solid #FECACA;
+}
+
+.fisc-actas-timeline {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-height: 580px;
+    overflow-y: auto;
+}
+
+.fisc-actas-timeline:empty {
+    display: none;
+}
+
+.fisc-empty-state {
+    text-align: center;
+    padding: 36px 20px;
+    color: #5B6B73;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.fisc-empty-state p {
+    margin: 4px 0 0 0;
+    font-weight: 600;
+    font-size: 0.88rem;
+    color: #14262E;
+}
+
+.fisc-empty-state small {
+    font-size: 0.76rem;
+    color: #72828A;
+    max-width: 280px;
+}
+
+.acta-ticket-card {
+    background: #FAF8F5;
+    border: 1px solid #E2DDD3;
+    border-left: 4px solid #9E3B3B;
+    border-radius: 6px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.acta-ticket-card.gravedad-grave {
+    border-left-color: #B45309;
+}
+
+.acta-ticket-card.gravedad-leve {
+    border-left-color: #C5A15D;
+}
+
+.acta-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.acta-numero-tag {
+    font-size: 0.84rem;
+    font-weight: 800;
+    color: #183B46;
+}
+
+.acta-fecha-tag {
+    font-size: 0.72rem;
+    color: #5B6B73;
+}
+
+.acta-puesto-info {
+    font-size: 0.8rem;
+    color: #14262E;
+}
+
+.acta-puesto-info strong {
+    color: #183B46;
+}
+
+.acta-falta-badge {
+    align-self: flex-start;
+    background: #FDF4F4;
+    color: #9E3B3B;
+    border: 1px solid #F3D2D2;
+    font-size: 0.71rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 4px;
+}
+
+.acta-falta-badge.falta-grave {
+    background: #FEF3C7;
+    color: #92400E;
+    border-color: #FDE68A;
+}
+
+.acta-obs-text {
+    font-size: 0.8rem;
+    color: #334155;
+    background: #FFFFFF;
+    padding: 8px 10px;
+    border-radius: 4px;
+    border: 1px solid #E2DDD3;
+    margin: 0;
+}
+
+.acta-foto-thumb-box {
+    margin-top: 2px;
+}
+
+.acta-foto-thumb {
+    width: 100%;
+    max-height: 140px;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid #D9D4C7;
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+}
+
+.acta-foto-thumb:hover {
+    opacity: 0.9;
+}

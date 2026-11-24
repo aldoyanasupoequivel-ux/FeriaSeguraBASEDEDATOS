@@ -16,6 +16,7 @@ const controlElectricoService = require('./src/services/controlElectricoService'
 const credencialService = require('./src/services/credencialService');
 const fiscalizacionService = require('./src/services/fiscalizacionService');
 const pagoService = require('./src/services/pagoService');
+const infraccionService = require('./src/services/infraccionService');
 const comerciantesRouter = require('./src/routes/comerciantes');
 const { db, inicializarMatrizACL } = require('./src/db');
 
@@ -1054,6 +1055,139 @@ app.post('/api/pagos/:id_pago/conciliar', requerirPermiso('PAGOS_VALIDAR'), asyn
             ok: false,
             error: err.message
         });
+    }
+});
+
+// Iniciar servidor solo si es ejecutado directamente (permite importarlo en pruebas Jest)
+// ============================================================================
+// ENDPOINTS: REGISTRO MÓVIL DE ACTAS DE INFRACCIÓN (FSAH-12 / HU-09 - Erik Ayala)
+// ============================================================================
+
+function requerirAccesoFiscalizacion(req, res, next) {
+    const authHeader = req.headers['authorization'];
+    if (!authHeader) {
+        return res.status(401).json({ ok: false, error: 'No autorizado. Debe iniciar sesión.' });
+    }
+    try {
+        const token = authHeader.replace('Bearer ', '');
+        const payload = JSON.parse(Buffer.from(token, 'base64').toString('utf8'));
+        if (payload.exp && Date.now() > payload.exp) {
+            return res.status(401).json({ ok: false, error: 'Sesión expirada.' });
+        }
+        const permitido =
+            aclService.verificarPermiso(payload.id_rol, 'ACTAS_LEVANTAR_SANCION') ||
+            aclService.verificarPermiso(payload.id_rol, 'QR_ESCANEAR_MOVIL') ||
+            aclService.verificarPermiso(payload.id_rol, 'AUDITORIA_CONSULTAR');
+
+        if (!permitido) {
+            return res.status(403).json({
+                ok: false,
+                error: 'Acceso Denegado (403 Forbidden)',
+                mensaje: 'Su rol no cuenta con permisos de fiscalización o auditoría en la Matriz ACL.'
+            });
+        }
+        req.usuario = payload;
+        next();
+    } catch (_) {
+        return res.status(401).json({ ok: false, error: 'Token inválido.' });
+    }
+}
+
+// 1. Catálogo oficial de infracciones tipificadas
+app.get('/api/infracciones/catalogo', (req, res) => {
+    try {
+        const catalogo = infraccionService.listarCatalogoInfracciones();
+        return res.json({ ok: true, data: catalogo });
+    } catch (error) {
+        return res.status(500).json({ ok: false, error: error.message });
+    }
+});
+
+// 2. Registrar acta de infracción en vía pública con foto (Criterios 1 y 2 de HU-09)
+app.post('/api/infracciones/actas', requerirPermiso('ACTAS_LEVANTAR_SANCION'), (req, res) => {
+    try {
+        const { id_puesto, tipo_infraccion, observacion, foto_evidencia_url, foto_evidencia } = req.body;
+        // Identidad tomada estrictamente del token autenticado (impide suplantación)
+        const id_fiscalizador = req.usuario.id_usuario;
+
+        const resultado = infraccionService.registrarActaInfraccion({
+            id_puesto,
+            id_fiscalizador,
+            tipo_infraccion,
+            observacion,
+            foto_evidencia_url: foto_evidencia_url || foto_evidencia || null,
+            ip_origen: req.ip || req.connection.remoteAddress || '127.0.0.1'
+        });
+
+        return res.status(201).json(resultado);
+    } catch (error) {
+        if (error.codigo === 'TIPIFICACION_REQUERIDA' || error.codigo === 'TIPIFICACION_INVALIDA') {
+            return res.status(422).json({
+                ok: false,
+                error: error.message,
+                codigo: error.codigo,
+                campo: error.campo
+            });
+        }
+        return res.status(400).json({ ok: false, error: error.message });
+    }
+});
+
+// 3. Consultar actas levantadas por el fiscalizador en sesión
+app.get('/api/infracciones/mis-actas', requerirPermiso('ACTAS_LEVANTAR_SANCION'), (req, res) => {
+    try {
+        const idFiscalizador = req.usuario ? req.usuario.id_usuario : null;
+        const actas = infraccionService.listarActasPorFiscalizador(idFiscalizador);
+        return res.json({ ok: true, data: actas });
+    } catch (error) {
+        return res.status(500).json({ ok: false, error: error.message });
+    }
+});
+
+// 4. Consultar historial de actas y titular activo de un puesto específico
+app.get('/api/infracciones/puesto/:id_puesto', requerirAccesoFiscalizacion, (req, res) => {
+    try {
+        const idPuestoNum = parseInt(req.params.id_puesto, 10);
+        const actas = infraccionService.listarActasPorPuesto(req.params.id_puesto);
+        const reservaActiva = (db.reservas || []).find(r =>
+            r.id_puesto === idPuestoNum &&
+            ['PENDIENTE_PAGO', 'PAGO_EN_REVISION', 'AUTORIZADO', 'AUTORIZADA'].includes(r.estado_reserva)
+        );
+        let titular_actual = null;
+        if (reservaActiva) {
+            const com = (db.comerciantes || []).find(c => c.id_comerciante === reservaActiva.id_comerciante);
+            titular_actual = {
+                id_reserva: reservaActiva.id_reserva,
+                estado_reserva: reservaActiva.estado_reserva,
+                total_potencia_w: reservaActiva.total_potencia_w || 0,
+                nombre_completo: com ? `${com.nombres} ${com.apellidos}` : 'Comerciante Empadronado',
+                dni: com ? com.dni : '-',
+                giro_comercial: com ? com.giro_comercial : 'GENERAL'
+            };
+        }
+        return res.json({ ok: true, data: actas, titular_actual });
+    } catch (error) {
+        return res.status(500).json({ ok: false, error: error.message });
+    }
+});
+
+// 5. Consultar expediente sancionador del comerciante
+app.get('/api/infracciones/comerciante/:id_comerciante', requerirAccesoFiscalizacion, (req, res) => {
+    try {
+        const expediente = infraccionService.obtenerExpedienteComerciante(req.params.id_comerciante);
+        return res.json({ ok: true, data: expediente });
+    } catch (error) {
+        return res.status(404).json({ ok: false, error: error.message });
+    }
+});
+
+// 6. Listado general de actas (fiscalización y auditoría)
+app.get('/api/infracciones/todas', requerirAccesoFiscalizacion, (req, res) => {
+    try {
+        const actas = infraccionService.listarTodasActas();
+        return res.json({ ok: true, data: actas });
+    } catch (error) {
+        return res.status(500).json({ ok: false, error: error.message });
     }
 });
 
