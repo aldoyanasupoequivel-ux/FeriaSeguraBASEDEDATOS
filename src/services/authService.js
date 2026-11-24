@@ -186,7 +186,9 @@ class AuthService {
                 if (!existeEnMemoria) {
                     db.comerciantes.push({
                         ...perfilComerciante,
-                        id_usuario: usuario.id_usuario
+                        id_usuario: usuario.id_usuario,
+                        nombres: usuario.nombres,
+                        apellidos: usuario.apellidos
                     });
                 }
             }

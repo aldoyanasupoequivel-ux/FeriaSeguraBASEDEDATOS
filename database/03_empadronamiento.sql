@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS comerciantes (
 
     -- Restricción CHECK: Giros comerciales documentados oficialmente en el catastro
     CONSTRAINT chk_comerciantes_giro
-        CHECK (giro_comercial IN ('ARTESANIAS', 'TEXTILES', 'GASTRONOMIA', 'BAZAR'))
+        CHECK (giro_comercial IN ('ARTESANIAS', 'TEXTILES', 'GASTRONOMIA', 'BAZAR', 'OTROS'))
 );
 
 -- NOTA ARQUITECTÓNICA SOBRE ÍNDICES:

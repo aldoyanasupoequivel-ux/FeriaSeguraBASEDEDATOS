@@ -14,8 +14,11 @@ const {
 
 describe('FSAH-15: Servicio de Contraseñas Seguras (scrypt OWASP)', () => {
 
-    describe('Validacion de Politica de Contraseñas (Minimo 15 caracteres)', () => {
-        test('Caso 1: Contraseña o frase de longitud valida (>= 15 y <= 64) es aceptada', () => {
+    describe('Validacion de Politica de Contraseñas (Minimo 8 caracteres)', () => {
+        test('Caso 1: Contraseña o frase de longitud valida (>= 8 y <= 64) es aceptada', () => {
+            const res0 = validarPoliticaPassword('Clave12#'); // 8 caracteres exactos
+            expect(res0.valido).toBe(true);
+
             const res1 = validarPoliticaPassword('HuamangaSegura2026#Exito');
             expect(res1.valido).toBe(true);
 
@@ -24,10 +27,10 @@ describe('FSAH-15: Servicio de Contraseñas Seguras (scrypt OWASP)', () => {
             expect(res2.valido).toBe(true);
         });
 
-        test('Caso 2: Contraseña con longitud inferior a 15 caracteres es rechazada', () => {
-            const res = validarPoliticaPassword('ClaveCorta123#'); // 14 caracteres
+        test('Caso 2: Contraseña con longitud inferior a 8 caracteres es rechazada', () => {
+            const res = validarPoliticaPassword('Clave12'); // 7 caracteres
             expect(res.valido).toBe(false);
-            expect(res.mensaje).toContain('al menos 15 caracteres');
+            expect(res.mensaje).toContain('al menos 8 caracteres');
         });
 
         test('Caso 3: Contraseña que supera la longitud maxima de 64 caracteres es rechazada', () => {

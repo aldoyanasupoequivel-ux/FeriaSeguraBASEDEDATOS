@@ -22,10 +22,10 @@ const SCRYPT_CONFIG = Object.freeze({
     maxmem: 256 * 1024 * 1024 // 256 MB maximo de memoria para derivacion segura
 });
 
-// Politica moderna de contraseñas seguras para cuentas ciudadanas sin MFA
-// Longitud minima de 15 caracteres; permite frases de contraseña sin restricciones arbitrarias
+// Politica de contraseñas seguras para cuentas del sistema municipal
+// Longitud minima de 8 caracteres; permite frases de contraseña hasta 64 caracteres
 const PASSWORD_POLICY = Object.freeze({
-    minLength: 15,
+    minLength: 8,
     maxLength: 64
 });
 

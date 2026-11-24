@@ -146,6 +146,13 @@ class AclService {
             throw new Error('Solo se pueden crear funcionarios con rol ADMIN_MUNICIPAL o FISCALIZADOR.');
         }
 
+        const passInicial = password !== undefined && password !== null && String(password) !== ''
+            ? String(password)
+            : 'Muni2026#';
+        if (passInicial.length < 8) {
+            throw new Error('La contraseña debe contener al menos 8 caracteres.');
+        }
+
         // Generar correlativo institucional
         const prefijo = rolNum === 2 ? 'ADM' : 'FIS';
         const year = new Date().getFullYear();
@@ -157,7 +164,7 @@ class AclService {
             id_usuario: nuevoIdUsuario,
             identificador: codigoInstitucional,
             tipo_identificador: 'CODIGO_INSTITUCIONAL',
-            password_hash: password || 'Muni2026#',
+            password_hash: passInicial,
             nombres: nombres.trim(),
             apellidos: apellidos.trim(),
             email: email ? email.trim() : `${codigoInstitucional.toLowerCase()}@munihuamanga.gob.pe`,

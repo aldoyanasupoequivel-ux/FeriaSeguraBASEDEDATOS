@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistema Integrado FeriaSegura - Municipalidad Provincial de Huamanga</title>
-    <link rel="stylesheet" href="styles.css?v=3">
+    <link rel="stylesheet" href="styles.css?v=4">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -213,6 +213,7 @@
                                 <option value="TEXTILES">Textiles y Confecciones</option>
                                 <option value="GASTRONOMIA">Gastronomía y Comidas Típicas</option>
                                 <option value="BAZAR">Bazar y Artículos Varios</option>
+                                <option value="OTROS">Otros</option>
                             </select>
                         </div>
                     </div>
@@ -226,15 +227,15 @@
                     <!-- Fila 5: Contraseña y Confirmación -->
                     <div class="form-row-2">
                         <div class="campo">
-                            <label for="reg-password">Contraseña (Mínimo 15 caracteres) *</label>
-                            <input type="password" id="reg-password" name="password" placeholder="Al menos 15 caracteres" minlength="15" maxlength="64" required autocomplete="new-password">
+                            <label for="reg-password">Contraseña (Mínimo 8 caracteres) *</label>
+                            <input type="password" id="reg-password" name="password" placeholder="Al menos 8 caracteres" minlength="8" maxlength="64" required autocomplete="new-password">
                         </div>
                         <div class="campo">
                             <label for="reg-password-confirm">Confirmar Contraseña *</label>
-                            <input type="password" id="reg-password-confirm" name="password_confirm" placeholder="Repita la contraseña" minlength="15" maxlength="64" required autocomplete="new-password">
+                            <input type="password" id="reg-password-confirm" name="password_confirm" placeholder="Repita la contraseña" minlength="8" maxlength="64" required autocomplete="new-password">
                         </div>
                     </div>
-                    <small class="helper-text helper-security">Política municipal de seguridad: La contraseña debe contar con al menos 15 caracteres para proteger su cuenta ciudadana.</small>
+                    <small class="helper-text helper-security">Política municipal de seguridad: La contraseña debe contar con al menos 8 caracteres para proteger su cuenta.</small>
 
                     <!-- Aceptación Obligatoria de Términos y Condiciones (Marco Legal) -->
                     <div class="campo campo-checkbox-legal">
@@ -550,8 +551,8 @@
                                         <input type="text" id="alta-cargo" required placeholder="Cargo desempeñado">
                                     </div>
                                     <div class="campo">
-                                        <label for="alta-pass">Contraseña Inicial</label>
-                                        <input type="text" id="alta-pass" value="Muni2026#" required>
+                                        <label for="alta-pass">Contraseña Inicial (Mín. 8 caracteres)</label>
+                                        <input type="text" id="alta-pass" value="Muni2026#" minlength="8" maxlength="64" required>
                                     </div>
                                     <div class="form-buttons-alta">
                                         <button type="submit" class="btn-submit-alta">Generar Código y Guardar</button>
@@ -2043,6 +2044,6 @@
     <!-- Toast de Notificaciones -->
     <div id="toast-notificacion" class="toast-box hidden"></div>
 
-    <script src="app.js?v=3"></script>
+    <script src="app.js?v=4"></script>
 </body>
 </html>

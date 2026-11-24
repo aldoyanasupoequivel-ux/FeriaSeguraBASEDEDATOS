@@ -14,7 +14,8 @@ const GIROS_PERMITIDOS = Object.freeze([
     'ARTESANIAS',
     'TEXTILES',
     'GASTRONOMIA',
-    'BAZAR'
+    'BAZAR',
+    'OTROS'
 ]);
 
 // Longitudes maximas definidas en el esquema relacional de PostgreSQL

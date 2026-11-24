@@ -154,17 +154,18 @@ describe('FSAH-14: Validación de Estructura de DNI (8 dígitos) - Jest', () => 
             expect(res.errores.some(e => e.includes('giro comercial'))).toBe(true);
         });
 
-        test('Caso 24: Aceptacion de cada uno de los 4 giros comerciales oficiales', () => {
+        test('Caso 24: Aceptacion de cada uno de los 5 giros comerciales oficiales (incluyendo OTROS)', () => {
+            expect(GIROS_PERMITIDOS).toContain('OTROS');
             for (const giro of GIROS_PERMITIDOS) {
                 const res = validarDatosRegistro({ ...datosBaseValidos, giro_comercial: giro });
                 expect(res.valido).toBe(true);
             }
         });
 
-        test('Caso 25: Rechazo de contraseña que incumple politica de seguridad (menos de 15 caracteres)', () => {
+        test('Caso 25: Rechazo de contraseña que incumple politica de seguridad (menos de 8 caracteres)', () => {
             const res = validarDatosRegistro({ ...datosBaseValidos, password: 'corta' });
             expect(res.valido).toBe(false);
-            expect(res.errores.some(e => e.includes('al menos 15 caracteres'))).toBe(true);
+            expect(res.errores.some(e => e.includes('al menos 8 caracteres'))).toBe(true);
         });
 
         test('Caso 26: Rechazo cuando se envia un tipo de dato no objeto o nulo', () => {

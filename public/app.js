@@ -191,7 +191,7 @@ document.addEventListener('DOMContentLoaded', () => {
     btnCerrarSesion.addEventListener('click', cerrarSesion);
 
     // 4. Navegación de pestañas en panel Superadmin (AdminLTE 4)
-    window.cambiarTabSuperadmin = function(targetId) {
+    window.cambiarTabSuperadmin = function (targetId) {
         document.querySelectorAll('.lte-nav-link').forEach(t => {
             if (t.dataset.tab === targetId) t.classList.add('active');
             else t.classList.remove('active');
@@ -478,8 +478,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            if (password.length < 15) {
-                regErrorGeneral.innerText = 'La contraseña debe contener al menos 15 caracteres según la política municipal de seguridad.';
+            if (password.length < 8) {
+                regErrorGeneral.innerText = 'La contraseña debe contener al menos 8 caracteres según la política municipal de seguridad.';
                 regErrorGeneral.classList.remove('hidden');
                 document.getElementById('reg-password').focus();
                 return;
@@ -869,6 +869,11 @@ async function registrarNuevoServidor(e) {
     const cargo = document.getElementById('alta-cargo').value;
     const password = document.getElementById('alta-pass').value;
 
+    if (!password || password.length < 8) {
+        mostrarNotificacion('La contraseña debe contener al menos 8 caracteres.', true);
+        return;
+    }
+
     try {
         const respuesta = await fetch('/api/usuarios/funcionarios', {
             method: 'POST',
@@ -993,8 +998,8 @@ async function cargarDashboardMetricasSuperadmin() {
                 const li = document.createElement('li');
                 li.className = 'lte-timeline-item';
                 const colorDot = ev.modulo === 'SEGURIDAD' ? 'lte-dot-blue' :
-                                ev.modulo === 'CATASTRO' ? 'lte-dot-yellow' :
-                                ev.modulo === 'RESERVAS' ? 'lte-dot-green' : 'lte-dot-red';
+                    ev.modulo === 'CATASTRO' ? 'lte-dot-yellow' :
+                        ev.modulo === 'RESERVAS' ? 'lte-dot-green' : 'lte-dot-red';
                 const hora = new Date(ev.fecha_hora).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
                 li.innerHTML = `
                     <span class="lte-dot ${colorDot}"></span>
@@ -1061,9 +1066,9 @@ async function cargarBitacoraAuditoria(modulo = 'TODOS', busqueda = '') {
 
             const mod = item.modulo || 'SISTEMA';
             const badgeCls = mod === 'SEGURIDAD' ? 'badge-mod-seguridad' :
-                            mod === 'AUTENTICACION' ? 'badge-mod-autenticacion' :
-                            mod === 'CATASTRO' ? 'badge-mod-catastro' :
-                            mod === 'RESERVAS' ? 'badge-mod-reservas' : 'badge-mod-empadronamiento';
+                mod === 'AUTENTICACION' ? 'badge-mod-autenticacion' :
+                    mod === 'CATASTRO' ? 'badge-mod-catastro' :
+                        mod === 'RESERVAS' ? 'badge-mod-reservas' : 'badge-mod-empadronamiento';
 
             tr.innerHTML = `
                 <td><code style="font-size:0.76rem;">#${item.id_auditoria}</code></td>
@@ -2263,7 +2268,7 @@ async function guardarPlanoFeriaEnServidor() {
 // ============================================================================
 // MODAL ASISTENTE: CREAR NUEVA FERIA MUNICIPAL (ESTADO BORRADOR)
 // ============================================================================
-window.abrirModalCrearFeria = function() {
+window.abrirModalCrearFeria = function () {
     if (!modalWizardFeria) return;
     formCrearFeriaModal.reset();
 
@@ -2365,8 +2370,8 @@ function configurarModalCrearFeria() {
             const desc = wizFeriaDesc.value.trim();
 
             // Solo se asigna imagen si el usuario subió un archivo; caso contrario se registra vacía
-            const imagen = (window.imagenFeriaSubida && window.imagenFeriaSubida.trim()) 
-                ? window.imagenFeriaSubida.trim() 
+            const imagen = (window.imagenFeriaSubida && window.imagenFeriaSubida.trim())
+                ? window.imagenFeriaSubida.trim()
                 : '';
 
             try {
@@ -2556,7 +2561,7 @@ async function cargarCatalogoFeriasComerciante() {
             const disponibles = feria.puestos_disponibles || 0;
             const tieneImg = Boolean(feria.imagen_url && feria.imagen_url.trim());
 
-            const badgeCupo = disponibles > 0 
+            const badgeCupo = disponibles > 0
                 ? `<span class="pill-cupo-disponible">${disponibles} puestos disponibles</span>`
                 : `<span class="pill-cupo-agotado">Sin cupos libres</span>`;
 
@@ -3369,11 +3374,11 @@ function configurarModalReservaComerciante() {
                     if (bannerExitoReserva) bannerExitoReserva.classList.remove('hidden');
                     iniciarTemporizador24h(fechaFin);
 
-                    const mensajeExito = data.carga_electrica 
+                    const mensajeExito = data.carga_electrica
                         ? `¡Reserva confirmada con suministro eléctrico de ${data.carga_electrica.potencia_declarada_kw} kW!`
                         : '¡Reserva confirmada exitosamente por 24 horas!';
                     mostrarNotificacion(mensajeExito);
-                    
+
                     // Refrescar estado y mapa
                     puestoSeleccionadoParaReserva.estado = 'RESERVADO';
                     if (feriaSeleccionadaComerciante) {
@@ -3499,7 +3504,7 @@ function iniciarTemporizador24h(fechaFin) {
         if (diff <= 0) {
             if (contador24hReloj) contador24hReloj.innerText = '00:00:00 (EXPIRADO)';
             clearInterval(intervalReloj24h);
-            
+
             // Criterio 2: Expiración por Falta de Pago - cancelar automáticamente y liberar puesto
             fetch('/api/pagos/verificar-expiracion', { method: 'POST' })
                 .then(r => r.json())
@@ -3510,7 +3515,7 @@ function iniciarTemporizador24h(fechaFin) {
                         if (feriaSeleccionadaComerciante) cargarPlanoFeriaComerciante(feriaSeleccionadaComerciante);
                     }
                 })
-                .catch(() => {});
+                .catch(() => { });
             return;
         }
 
@@ -4146,12 +4151,12 @@ async function iniciarCamaraFiscalizacion() {
             config,
             (decodedText) => {
                 if (navigator.vibrate) {
-                    try { navigator.vibrate([100, 50, 100]); } catch (_) {}
+                    try { navigator.vibrate([100, 50, 100]); } catch (_) { }
                 }
                 detenerEscanerFiscalizacion();
                 procesarVerificacionQR(decodedText);
             },
-            () => {}
+            () => { }
         );
 
         escanerFiscalizacionActivo = true;
@@ -4166,7 +4171,7 @@ async function iniciarCamaraFiscalizacion() {
                     detenerEscanerFiscalizacion();
                     procesarVerificacionQR(decodedText);
                 },
-                () => {}
+                () => { }
             );
             escanerFiscalizacionActivo = true;
             if (scannerStatusText) scannerStatusText.innerText = 'Escaneando con cámara secundaria...';
@@ -4184,7 +4189,7 @@ async function detenerEscanerFiscalizacion() {
     if (html5QrCodeInstance && escanerFiscalizacionActivo) {
         try {
             await html5QrCodeInstance.stop();
-        } catch (_) {}
+        } catch (_) { }
         escanerFiscalizacionActivo = false;
     }
 
@@ -4535,7 +4540,7 @@ function configurarEventosActasFiscalizacion() {
                             if (expCarga) expCarga.innerText = '0 W';
                         }
                     })
-                    .catch(() => {});
+                    .catch(() => { });
             }
         });
     }
@@ -4703,51 +4708,51 @@ function ejecutarLevantamientoActa() {
         },
         body: JSON.stringify(payload)
     })
-    .then(r => r.json().then(data => ({ status: r.status, data })))
-    .then(res => {
-        if (btnGuardar) {
-            btnGuardar.disabled = false;
-            btnGuardar.innerHTML = `<svg class="ui-icon" style="stroke:currentColor;" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 12 18 16 14"/></svg><span>GUARDAR Y EMITIR ACTA DE INFRACCIÓN</span>`;
-        }
-
-        if (res.status === 201 && (res.data.ok || res.data.exito)) {
-            const acta = res.data.data;
-            mostrarAlertaFisc(res.data.mensaje, 'success');
-            mostrarNotificacion(`Acta ${acta.numero_acta} emitida y vinculada al expediente.`);
-
-            if (inputObs) inputObs.value = '';
-            if (selectTip) selectTip.value = '';
-            const tipInfoBox = document.getElementById('fisc-tipificacion-info');
-            if (tipInfoBox) tipInfoBox.classList.add('hidden');
-
-            fotoEvidenciaActual = null;
-            const previewContainer = document.getElementById('photo-preview-container');
-            const photoPrompt = document.getElementById('photo-prompt');
-            const fileInput = document.getElementById('input-fisc-foto');
-            if (previewContainer) previewContainer.classList.add('hidden');
-            if (photoPrompt) photoPrompt.classList.remove('hidden');
-            if (fileInput) fileInput.value = '';
-
-            agregarActaATimeline(acta, true);
-            actualizarContadorActas();
-            cargarHistorialFiscalizacion();
-        } else {
-            const errMsg = res.data.error || res.data.mensaje || 'No se pudo registrar el acta de infracción.';
-            mostrarAlertaFisc(errMsg, 'error');
-            mostrarNotificacion(errMsg, true);
-            if ((res.data.codigo === 'TIPIFICACION_REQUERIDA' || res.data.codigo === 'TIPIFICACION_INVALIDA') && errTip) {
-                errTip.innerText = errMsg;
-                errTip.classList.remove('hidden');
+        .then(r => r.json().then(data => ({ status: r.status, data })))
+        .then(res => {
+            if (btnGuardar) {
+                btnGuardar.disabled = false;
+                btnGuardar.innerHTML = `<svg class="ui-icon" style="stroke:currentColor;" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 12 18 16 14"/></svg><span>GUARDAR Y EMITIR ACTA DE INFRACCIÓN</span>`;
             }
-        }
-    })
-    .catch(err => {
-        if (btnGuardar) {
-            btnGuardar.disabled = false;
-            btnGuardar.innerHTML = '<span>GUARDAR Y EMITIR ACTA DE INFRACCIÓN</span>';
-        }
-        mostrarAlertaFisc('Error de red al conectar con el servidor: ' + err.message, 'error');
-    });
+
+            if (res.status === 201 && (res.data.ok || res.data.exito)) {
+                const acta = res.data.data;
+                mostrarAlertaFisc(res.data.mensaje, 'success');
+                mostrarNotificacion(`Acta ${acta.numero_acta} emitida y vinculada al expediente.`);
+
+                if (inputObs) inputObs.value = '';
+                if (selectTip) selectTip.value = '';
+                const tipInfoBox = document.getElementById('fisc-tipificacion-info');
+                if (tipInfoBox) tipInfoBox.classList.add('hidden');
+
+                fotoEvidenciaActual = null;
+                const previewContainer = document.getElementById('photo-preview-container');
+                const photoPrompt = document.getElementById('photo-prompt');
+                const fileInput = document.getElementById('input-fisc-foto');
+                if (previewContainer) previewContainer.classList.add('hidden');
+                if (photoPrompt) photoPrompt.classList.remove('hidden');
+                if (fileInput) fileInput.value = '';
+
+                agregarActaATimeline(acta, true);
+                actualizarContadorActas();
+                cargarHistorialFiscalizacion();
+            } else {
+                const errMsg = res.data.error || res.data.mensaje || 'No se pudo registrar el acta de infracción.';
+                mostrarAlertaFisc(errMsg, 'error');
+                mostrarNotificacion(errMsg, true);
+                if ((res.data.codigo === 'TIPIFICACION_REQUERIDA' || res.data.codigo === 'TIPIFICACION_INVALIDA') && errTip) {
+                    errTip.innerText = errMsg;
+                    errTip.classList.remove('hidden');
+                }
+            }
+        })
+        .catch(err => {
+            if (btnGuardar) {
+                btnGuardar.disabled = false;
+                btnGuardar.innerHTML = '<span>GUARDAR Y EMITIR ACTA DE INFRACCIÓN</span>';
+            }
+            mostrarAlertaFisc('Error de red al conectar con el servidor: ' + err.message, 'error');
+        });
 }
 
 function mostrarAlertaFisc(mensaje, tipo) {

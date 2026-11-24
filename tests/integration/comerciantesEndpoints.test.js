@@ -146,7 +146,7 @@ describe('FSAH-15: Pruebas Funcionales e Integradas de Endpoints HTTP', () => {
             expect(data.error).toContain('giro comercial');
         });
 
-        test('Caso 6: Rechazo con HTTP 400 ante contraseña menor a 15 caracteres', async () => {
+        test('Caso 6: Rechazo con HTTP 400 ante contraseña menor a 8 caracteres', async () => {
             const res = await fetch(`${baseUrl}/api/comerciantes/registro`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -164,7 +164,7 @@ describe('FSAH-15: Pruebas Funcionales e Integradas de Endpoints HTTP', () => {
 
             expect(res.status).toBe(400);
             expect(data.ok).toBe(false);
-            expect(data.error).toContain('al menos 15 caracteres');
+            expect(data.error).toContain('al menos 8 caracteres');
         });
 
         test('Caso 7: Registro exitoso con HTTP 201 y persistencia real en PostgreSQL', async () => {
