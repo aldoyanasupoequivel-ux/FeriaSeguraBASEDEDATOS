@@ -2058,6 +2058,253 @@ input:disabled + .slider-toggle {
     cursor: not-allowed;
 }
 
+/* ============================================================================
+   ESTILOS: CONTROL DE SOBRECARGA ELÉCTRICA 15 kW (HU-05 / FSAH-8)
+   ============================================================================ */
+
+.reserva-electricidad-seccion {
+    background: #FFFFFF;
+    border: 1.5px solid #CBD5E1;
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    margin-bottom: 14px;
+}
+
+.elec-header-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.elec-header-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--teal-primary);
+}
+
+.elec-header-title svg {
+    width: 17px;
+    height: 17px;
+    color: #D97706;
+}
+
+.badge-cenepred-sm {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: #FEF3C7;
+    color: #92400E;
+    border: 1px solid #FDE68A;
+    border-radius: 999px;
+    padding: 2px 8px;
+}
+
+.elec-modalidad-selector {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.modalidad-opt {
+    cursor: pointer;
+    position: relative;
+}
+
+.modalidad-opt input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.modalidad-card {
+    display: flex;
+    flex-direction: column;
+    padding: 10px 12px;
+    background: #F8FAFC;
+    border: 1.5px solid #E2E8F0;
+    border-radius: var(--radius-sm);
+    transition: all 0.2s ease;
+}
+
+.modalidad-label {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--muni-dark);
+}
+
+.modalidad-card small {
+    font-size: 0.72rem;
+    color: var(--muni-gray);
+    margin-top: 2px;
+}
+
+.modalidad-opt input[type="radio"]:checked + .modalidad-card {
+    background: #F0FDF4;
+    border-color: #15803D;
+    box-shadow: 0 0 0 1px #15803D;
+}
+
+.modalidad-opt input[type="radio"]:checked + .modalidad-card .modalidad-label {
+    color: #15803D;
+}
+
+.panel-artefactos-box {
+    margin-top: 10px;
+    border-top: 1px dashed #CBD5E1;
+    padding-top: 12px;
+}
+
+.medidor-sector-box {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    margin-bottom: 12px;
+}
+
+.medidor-sector-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--muni-dark);
+    margin-bottom: 6px;
+}
+
+.medidor-capacidad-sub {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 6px;
+    font-size: 0.74rem;
+    color: var(--muni-gray);
+}
+
+.catalogo-artefactos-container {
+    margin-bottom: 12px;
+}
+
+.catalogo-art-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--muni-dark);
+    margin-bottom: 8px;
+}
+
+.lista-artefactos-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    max-height: 220px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.artefacto-card-item {
+    background: #FAF9F5;
+    border: 1px solid #E2DDD3;
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: border-color 0.15s ease;
+}
+
+.artefacto-card-item.activo {
+    background: #FFFFFF;
+    border-color: #183B46;
+    box-shadow: 0 1px 3px rgba(24, 59, 70, 0.08);
+}
+
+.artefacto-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-width: 65%;
+}
+
+.artefacto-nombre {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--muni-dark);
+    line-height: 1.25;
+}
+
+.artefacto-potencia-badge {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #D97706;
+    font-variant-numeric: tabular-nums;
+}
+
+.artefacto-qty-controls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.btn-qty {
+    width: 24px;
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #E2E8F0;
+    border: 1px solid #CBD5E1;
+    border-radius: 4px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--muni-dark);
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s ease;
+}
+
+.btn-qty:hover {
+    background: #CBD5E1;
+}
+
+.input-qty {
+    width: 28px;
+    text-align: center;
+    font-size: 0.8rem;
+    font-weight: 700;
+    border: 1px solid #CBD5E1;
+    border-radius: 4px;
+    padding: 2px 0;
+    background: #FFFFFF;
+    font-variant-numeric: tabular-nums;
+}
+
+.resumen-carga-declarada-card {
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.resumen-carga-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.82rem;
+    color: #1E3A8A;
+}
+
 /* Banner de la cabecera del comerciante */
 .comerciante-header-banner {
     display: flex;

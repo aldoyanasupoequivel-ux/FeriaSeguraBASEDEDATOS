@@ -188,24 +188,27 @@ const db = {
         }
     ],
 
-    // MÓDULO 4: TABLA TRANSACCIONAL DE RESERVAS Y CARGA ELÉCTRICA (FSAH-7 y FSAH-11)
+    // MÓDULO 4: TABLA TRANSACCIONAL DE RESERVAS Y CARGA ELÉCTRICA (FSAH-7, FSAH-8 y FSAH-11)
     reservas: [],
 
-    // Catálogo reglamentario de artefactos eléctricos (DICCIONARIO_DATOS_FERIASEGURA.md)
+    // MÓDULO 4: CONTROL ELÉCTRICO Y CATÁLOGO OFICIAL DE ARTEFACTOS (FSAH-8 / HU-05 - Erik Ayala)
     artefactos_catalogo: [
-        { id_artefacto: 1, nombre_equipo: 'Foco LED 20W', potencia_nominal_w: 20 },
-        { id_artefacto: 2, nombre_equipo: 'Balanza Digital Electrónica', potencia_nominal_w: 15 },
-        { id_artefacto: 3, nombre_equipo: 'Congeladora Vertical', potencia_nominal_w: 350 },
-        { id_artefacto: 4, nombre_equipo: 'Licuadora Comercial', potencia_nominal_w: 600 },
-        { id_artefacto: 5, nombre_equipo: 'Freidora Eléctrica', potencia_nominal_w: 1500 },
-        { id_artefacto: 6, nombre_equipo: 'Hervidor Eléctrico', potencia_nominal_w: 1200 },
-        { id_artefacto: 7, nombre_equipo: 'Exhibidora Iluminada', potencia_nominal_w: 80 }
+        { id_artefacto: 1, nombre_equipo: 'Foco LED de Alta Eficiencia (Iluminación básica)', potencia_nominal_w: 20 },
+        { id_artefacto: 2, nombre_equipo: 'Balanza Digital Comercial', potencia_nominal_w: 30 },
+        { id_artefacto: 3, nombre_equipo: 'Terminal Punto de Venta POS / Cobro', potencia_nominal_w: 50 },
+        { id_artefacto: 4, nombre_equipo: 'Laptop / Sistema de Facturación', potencia_nominal_w: 100 },
+        { id_artefacto: 5, nombre_equipo: 'Ventilador de Pedestal', potencia_nominal_w: 80 },
+        { id_artefacto: 6, nombre_equipo: 'Licuadora Industrial / Extractor de Jugos', potencia_nominal_w: 600 },
+        { id_artefacto: 7, nombre_equipo: 'Congeladora Pequeña para Helados/Carnes', potencia_nominal_w: 800 },
+        { id_artefacto: 8, nombre_equipo: 'Freidora Eléctrica Comercial', potencia_nominal_w: 1500 },
+        { id_artefacto: 9, nombre_equipo: 'Horno Microondas / Mantenedor de Calor', potencia_nominal_w: 1200 },
+        { id_artefacto: 10, nombre_equipo: 'Máquina de Café / Hervidor Eléctrico', potencia_nominal_w: 1000 }
     ],
 
     // Artefactos eléctricos declarados por reserva (3FN)
     reserva_artefactos: [
-        { id: 1, id_reserva: 101, id_artefacto: 1, cantidad: 2, potencia_subtotal_w: 40 },
-        { id: 2, id_reserva: 101, id_artefacto: 2, cantidad: 1, potencia_subtotal_w: 15 }
+        { id: 1, id_reserva: 101, id_artefacto: 1, cantidad: 2, potencia_nominal_w: 20, potencia_subtotal_w: 40 },
+        { id: 2, id_reserva: 101, id_artefacto: 2, cantidad: 1, potencia_nominal_w: 15, potencia_subtotal_w: 15 }
     ]
 };
 
@@ -458,6 +461,10 @@ function reiniciarCatastro() {
     ];
 
     db.reservas = [];
+    db.reserva_artefactos = [
+        { id: 1, id_reserva: 101, id_artefacto: 1, cantidad: 2, potencia_nominal_w: 20, potencia_subtotal_w: 40 },
+        { id: 2, id_reserva: 101, id_artefacto: 2, cantidad: 1, potencia_nominal_w: 15, potencia_subtotal_w: 15 }
+    ];
     mutexPuestos.clear();
 }
 
