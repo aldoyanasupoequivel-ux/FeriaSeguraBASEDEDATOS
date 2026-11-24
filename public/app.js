@@ -674,7 +674,11 @@ function cerrarSesion() {
     if (headerGob) headerGob.classList.remove('header-full-bleed');
 
     if (intervalReloj24h) clearInterval(intervalReloj24h);
+    if (boxCatastroAdmin) boxCatastroAdmin.classList.add('hidden');
     if (boxReservaComerciante) boxReservaComerciante.classList.add('hidden');
+    const boxFiscLogout = document.getElementById('box-fiscalizacion-movil');
+    if (boxFiscLogout) boxFiscLogout.classList.add('hidden');
+    ocultarResultadosFiscalizacion();
     detenerEscanerFiscalizacion();
 
     userSessionBar.classList.add('hidden');
@@ -1116,19 +1120,20 @@ function renderizarVistaOperativa(usuario, permisos) {
         }
     }
 
+    // Aislar estrictamente los contenedores operativos antes de activar el rol actual
+    const boxFiscOp = document.getElementById('box-fiscalizacion-movil');
+    if (boxCatastroAdmin) boxCatastroAdmin.classList.add('hidden');
+    if (boxReservaComerciante) boxReservaComerciante.classList.add('hidden');
+    if (boxFiscOp) boxFiscOp.classList.add('hidden');
+    ocultarResultadosFiscalizacion();
+    detenerEscanerFiscalizacion();
+
     if (usuario.rol === 'ADMIN_MUNICIPAL') {
-        if (boxReservaComerciante) boxReservaComerciante.classList.add('hidden');
-        detenerEscanerFiscalizacion();
         inicializarModuloCatastro();
     } else if (usuario.rol === 'COMERCIANTE') {
-        if (boxCatastroAdmin) boxCatastroAdmin.classList.add('hidden');
-        detenerEscanerFiscalizacion();
         inicializarModuloReservas();
-    } else if (usuario.rol === 'FISCALIZADOR' || (permisos && permisos.includes('QR_ESCANEAR_MOVIL'))) {
-        if (boxReservaComerciante) boxReservaComerciante.classList.add('hidden');
-        if (boxCatastroAdmin) boxCatastroAdmin.classList.add('hidden');
-        const boxFiscalizacionMovil = document.getElementById('box-fiscalizacion-movil');
-        if (boxFiscalizacionMovil) boxFiscalizacionMovil.classList.remove('hidden');
+    } else if (usuario.rol === 'FISCALIZADOR') {
+        if (boxFiscOp) boxFiscOp.classList.remove('hidden');
         inicializarModuloFiscalizacion(usuario);
     }
 }
