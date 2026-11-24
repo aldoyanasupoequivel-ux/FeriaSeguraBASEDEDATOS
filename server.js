@@ -15,6 +15,7 @@ const auditoriaService = require('./src/services/auditoriaService');
 const controlElectricoService = require('./src/services/controlElectricoService');
 const credencialService = require('./src/services/credencialService');
 const fiscalizacionService = require('./src/services/fiscalizacionService');
+const pagoService = require('./src/services/pagoService');
 const comerciantesRouter = require('./src/routes/comerciantes');
 const { db, inicializarMatrizACL } = require('./src/db');
 
@@ -911,6 +912,103 @@ app.delete('/api/catastro/puestos/:id', requerirPermiso('PUESTOS_GENERAR_MASIVO'
         });
     } catch (err) {
         return res.status(400).json({ ok: false, error: err.message });
+    }
+});
+
+// ============================================================================
+// ENDPOINTS: MÓDULO DE PAGOS TUPA Y COMPROBANTES (FSAH-9 / HU-06 - Edson Huaman)
+// ============================================================================
+
+// 1. Registrar o adjuntar comprobante de pago TUPA (Criterio 1: pasa a PAGO_EN_REVISION)
+app.post('/api/pagos/voucher', requerirPermiso('PAGOS_SUBIR_VOUCHER'), async (req, res) => {
+    try {
+        const { id_reserva, numero_recibo, voucher_foto_url, monto } = req.body;
+        const idComerciante = req.usuario ? (req.usuario.id_comerciante || req.usuario.id_usuario) : null;
+        const ipOrigen = req.ip || req.connection.remoteAddress;
+
+        const resultado = await pagoService.registrarComprobanteTupa(id_reserva, {
+            numero_recibo,
+            voucher_foto_url,
+            monto,
+            id_comerciante: idComerciante,
+            ipOrigen
+        });
+
+        return res.status(201).json(resultado);
+    } catch (err) {
+        const status = err.status || 400;
+        return res.status(status).json({
+            ok: false,
+            error: err.message,
+            codigo: err.codigo || 'ERROR_REGISTRO_VOUCHER'
+        });
+    }
+});
+
+// 2. Consultar comprobante y tiempo restante de una reserva
+app.get('/api/pagos/reserva/:id_reserva', async (req, res) => {
+    try {
+        const idReserva = req.params.id_reserva;
+        const pago = pagoService.obtenerPagoPorReserva(idReserva);
+        const tiempoRestante = pagoService.obtenerTiempoRestanteReserva(idReserva);
+
+        return res.json({
+            ok: true,
+            pago,
+            tiempo_restante: tiempoRestante
+        });
+    } catch (err) {
+        return res.status(500).json({ ok: false, error: err.message });
+    }
+});
+
+// 3. Evaluar y ejecutar expiración de reservas de 24 horas (Criterio 2: cancela y libera puesto a DISPONIBLE)
+app.post('/api/pagos/verificar-expiracion', async (req, res) => {
+    try {
+        const ipOrigen = req.ip || req.connection.remoteAddress;
+        const resultado = pagoService.verificarExpiracionReservas({ ipOrigen });
+        return res.json(resultado);
+    } catch (err) {
+        return res.status(500).json({ ok: false, error: err.message });
+    }
+});
+
+// 4. Listar pagos pendientes de revisión municipal (Para funcionario ADMIN_MUNICIPAL)
+app.get('/api/pagos/pendientes', requerirPermiso('PAGOS_VALIDAR'), async (req, res) => {
+    try {
+        const pendientes = pagoService.listarPagos({ estado: 'PENDIENTE' });
+        return res.json({
+            ok: true,
+            total: pendientes.length,
+            pagos: pendientes
+        });
+    } catch (err) {
+        return res.status(500).json({ ok: false, error: err.message });
+    }
+});
+
+// 5. Conciliar o validar comprobante TUPA (Aprobar o Observar)
+app.post('/api/pagos/:id_pago/conciliar', requerirPermiso('PAGOS_VALIDAR'), async (req, res) => {
+    try {
+        const idPago = req.params.id_pago;
+        const { accion, motivo_observacion } = req.body;
+        const idFuncionario = req.usuario ? req.usuario.id_usuario : null;
+        const ipOrigen = req.ip || req.connection.remoteAddress;
+
+        const resultado = pagoService.conciliarPago(idPago, {
+            accion,
+            id_funcionario: idFuncionario,
+            motivo_observacion,
+            ipOrigen
+        });
+
+        return res.json(resultado);
+    } catch (err) {
+        const status = err.status || 400;
+        return res.status(status).json({
+            ok: false,
+            error: err.message
+        });
     }
 });
 

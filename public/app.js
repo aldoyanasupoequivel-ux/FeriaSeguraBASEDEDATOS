@@ -2848,7 +2848,9 @@ async function verificarReservaActivaComerciante() {
 
             if (bannerActiva) bannerActiva.classList.remove('hidden');
 
+            reservaActivaComercianteCache = data.data;
             const esAutorizado = data.data.estado_reserva === 'AUTORIZADO' || data.data.estado_reserva === 'AUTORIZADA';
+            const esRevision = data.data.estado_reserva === 'PAGO_EN_REVISION';
 
             if (esAutorizado) {
                 // Estado AUTORIZADO (Criterio 1: Habilitado para descarga de ficha oficial)
@@ -2868,24 +2870,55 @@ async function verificarReservaActivaComerciante() {
                 if (btnSimularPlano) btnSimularPlano.classList.add('hidden');
                 if (btnSimularCat) btnSimularCat.classList.add('hidden');
                 if (btnSimularBanner) btnSimularBanner.classList.add('hidden');
+
+                const triggers = document.querySelectorAll('.btn-adjuntar-tupa-trigger');
+                triggers.forEach(t => t.classList.add('hidden'));
+            } else if (esRevision) {
+                // Estado PAGO_EN_REVISION: Voucher adjuntado (HU-06 Criterio 1)
+                if (txtPuesto) txtPuesto.innerHTML = `<span class="badge-pago-revision"><svg class="ui-icon" style="width:13px;height:13px;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 14 14"/></svg> PAGO EN REVISIÓN</span> Puesto ${codigoPuesto}`;
+                if (txtSub) txtSub.innerText = 'Su comprobante de tasa TUPA fue adjuntado correctamente y está siendo conciliado por la Subgerencia de Comercio.';
+                if (bannerActiva) {
+                    bannerActiva.classList.remove('hidden');
+                    bannerActiva.style.borderLeft = '4px solid #C5A15D';
+                }
+
+                if (tituloCat) tituloCat.innerHTML = `¡Pago en Revisión - Puesto ${codigoPuesto}!`;
+                if (txtCat) txtCat.innerText = 'Comprobante TUPA en validación municipal. Su autorización formal se emitirá al verificar el pago.';
+                if (boxRelojCat) boxRelojCat.classList.remove('hidden');
+                if (bannerCat) bannerCat.classList.remove('hidden');
+
+                if (btnCancelar) btnCancelar.classList.remove('hidden');
+
+                const triggers = document.querySelectorAll('.btn-adjuntar-tupa-trigger');
+                triggers.forEach(t => {
+                    t.classList.remove('hidden');
+                    t.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" style="stroke:currentColor; width:15px; height:15px;"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg> Ver / Actualizar Voucher TUPA';
+                });
+
+                if (data.data.fecha_vencimiento_24h) {
+                    iniciarTemporizador24h(new Date(data.data.fecha_vencimiento_24h));
+                }
             } else {
-                // Estado PENDIENTE_PAGO o PAGO_EN_REVISION (Criterio 2: Reserva activa con plazo perentorio de 24h)
-                if (txtPuesto) txtPuesto.innerText = `Tiene reservado el Puesto ${codigoPuesto}`;
-                if (txtSub) txtSub.innerText = 'Su reserva está vigente por 24 horas para pago TUPA. Puede cancelar si desea postular a otro casillero.';
+                // Estado PENDIENTE_PAGO (Criterio 2: Reserva activa con plazo perentorio de 24h)
+                if (txtPuesto) txtPuesto.innerHTML = `<span style="color:#D97706; font-weight:700;">⏳ RESERVA PENDIENTE:</span> Puesto ${codigoPuesto}`;
+                if (txtSub) txtSub.innerText = 'Su reserva está vigente por 24 horas para pago TUPA. Adjunte su comprobante antes del vencimiento.';
                 if (bannerActiva) {
                     bannerActiva.classList.remove('hidden');
                     bannerActiva.style.borderLeft = '4px solid #C5A15D';
                 }
 
                 if (tituloCat) tituloCat.innerText = '¡Usted ya cuenta con una Reserva Activa!';
-                if (txtCat) txtCat.innerText = 'Dispone de 24 horas para abonar la tasa TUPA en caja municipal.';
+                if (txtCat) txtCat.innerText = 'Dispone de 24 horas para abonar la tasa TUPA en caja municipal y adjuntar el comprobante.';
                 if (boxRelojCat) boxRelojCat.classList.remove('hidden');
                 if (bannerCat) bannerCat.classList.remove('hidden');
 
                 if (btnCancelar) btnCancelar.classList.remove('hidden');
-                if (btnSimularPlano) btnSimularPlano.classList.remove('hidden');
-                if (btnSimularCat) btnSimularCat.classList.remove('hidden');
-                if (btnSimularBanner) btnSimularBanner.classList.remove('hidden');
+
+                const triggers = document.querySelectorAll('.btn-adjuntar-tupa-trigger');
+                triggers.forEach(t => {
+                    t.classList.remove('hidden');
+                    t.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" style="stroke:currentColor; width:15px; height:15px;"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg> Adjuntar Comprobante TUPA';
+                });
 
                 if (data.data.fecha_vencimiento_24h) {
                     iniciarTemporizador24h(new Date(data.data.fecha_vencimiento_24h));
@@ -3428,6 +3461,8 @@ async function inicializarModuloReservas() {
         if (btn) btn.onclick = simularValidacionPagoTupa;
     });
 
+    inicializarModuloPagoTupa();
+
     // Mostrar catálogo de ferias por defecto
     comercianteViewPlano.classList.add('hidden');
     comercianteViewCatalogo.classList.remove('hidden');
@@ -3444,8 +3479,20 @@ function iniciarTemporizador24h(fechaFin) {
         const diff = fechaFin.getTime() - ahora;
 
         if (diff <= 0) {
-            if (contador24hReloj) contador24hReloj.innerText = '00:00:00 (PLAZO EXPIRADO)';
+            if (contador24hReloj) contador24hReloj.innerText = '00:00:00 (EXPIRADO)';
             clearInterval(intervalReloj24h);
+            
+            // Criterio 2: Expiración por Falta de Pago - cancelar automáticamente y liberar puesto
+            fetch('/api/pagos/verificar-expiracion', { method: 'POST' })
+                .then(r => r.json())
+                .then(res => {
+                    if (res && res.expiradas_canceladas > 0) {
+                        mostrarNotificacion('El plazo de 24 horas para adjuntar comprobante TUPA ha expirado. Su reserva fue cancelada.', true);
+                        verificarReservaActivaComerciante();
+                        if (feriaSeleccionadaComerciante) cargarPlanoFeriaComerciante(feriaSeleccionadaComerciante);
+                    }
+                })
+                .catch(() => {});
             return;
         }
 
@@ -3454,11 +3501,253 @@ function iniciarTemporizador24h(fechaFin) {
         const segundos = Math.floor((diff % (1000 * 60)) / 1000);
 
         const pad = (n) => String(n).padStart(2, '0');
-        if (contador24hReloj) contador24hReloj.innerText = `${pad(horas)}:${pad(minutos)}:${pad(segundos)}`;
+        const txtTiempo = `${pad(horas)}:${pad(minutos)}:${pad(segundos)}`;
+        if (contador24hReloj) contador24hReloj.innerText = txtTiempo;
+        const contadorRelojCat = document.getElementById('contador-24h-reloj-cat');
+        if (contadorRelojCat) contadorRelojCat.innerText = txtTiempo;
+        const relojModal = document.getElementById('tupa-reloj-modal');
+        if (relojModal) relojModal.innerText = txtTiempo;
     };
 
     actualizarReloj();
     intervalReloj24h = setInterval(actualizarReloj, 1000);
+}
+
+// ============================================================================
+// HISTORIA FSAH-9: CARGA Y VALIDACIÓN DE COMPROBANTE TUPA (HU-06 - Edson Huaman)
+// ============================================================================
+let voucherFotoBase64Tupa = null;
+
+const modalPagoTupa = document.getElementById('modal-pago-tupa');
+const btnCerrarModalPagoTupa = document.getElementById('btn-cerrar-modal-pago-tupa');
+const btnCancelarModalPagoTupa = document.getElementById('btn-cancelar-modal-pago-tupa');
+const btnConfirmarPagoTupa = document.getElementById('btn-confirmar-pago-tupa');
+const inputTupaIdReserva = document.getElementById('tupa-id-reserva');
+const inputTupaNumRecibo = document.getElementById('tupa-numero-recibo');
+const tupaVoucherDropzone = document.getElementById('tupa-voucher-dropzone');
+const tupaVoucherFile = document.getElementById('tupa-voucher-file');
+const tupaVoucherPlaceholder = document.getElementById('tupa-voucher-placeholder');
+const tupaVoucherPreviewBox = document.getElementById('tupa-voucher-preview-box');
+const tupaVoucherPreviewImg = document.getElementById('tupa-voucher-preview-img');
+const btnTupaQuitarFoto = document.getElementById('btn-tupa-quitar-foto');
+const btnTupaVoucherDemo = document.getElementById('btn-tupa-voucher-demo');
+const tupaAlertaMensaje = document.getElementById('tupa-alerta-mensaje');
+const tupaAlertaTexto = document.getElementById('tupa-alerta-texto');
+const tupaResumenPuesto = document.getElementById('tupa-resumen-puesto');
+const tupaRelojModal = document.getElementById('tupa-reloj-modal');
+
+function inicializarModuloPagoTupa() {
+    if (btnCerrarModalPagoTupa) btnCerrarModalPagoTupa.onclick = cerrarModalPagoTupa;
+    if (btnCancelarModalPagoTupa) btnCancelarModalPagoTupa.onclick = cerrarModalPagoTupa;
+    if (btnConfirmarPagoTupa) btnConfirmarPagoTupa.onclick = registrarPagoTupaSubmit;
+
+    // Conectar botones de apertura en banners
+    const triggers = document.querySelectorAll('.btn-adjuntar-tupa-trigger');
+    triggers.forEach(btn => {
+        btn.onclick = abrirModalPagoTupa;
+    });
+
+    // Dropzone de Voucher
+    if (tupaVoucherDropzone && tupaVoucherFile) {
+        tupaVoucherDropzone.onclick = (e) => {
+            if (e.target && e.target.id === 'btn-tupa-quitar-foto') return;
+            tupaVoucherFile.click();
+        };
+
+        tupaVoucherFile.onchange = (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (file) procesarArchivoVoucher(file);
+        };
+
+        tupaVoucherDropzone.ondragover = (e) => {
+            e.preventDefault();
+            tupaVoucherDropzone.style.borderColor = '#183B46';
+        };
+
+        tupaVoucherDropzone.ondragleave = (e) => {
+            e.preventDefault();
+            tupaVoucherDropzone.style.borderColor = '#C5A15D';
+        };
+
+        tupaVoucherDropzone.ondrop = (e) => {
+            e.preventDefault();
+            tupaVoucherDropzone.style.borderColor = '#C5A15D';
+            const file = e.dataTransfer.files && e.dataTransfer.files[0];
+            if (file) procesarArchivoVoucher(file);
+        };
+    }
+
+    if (btnTupaQuitarFoto) {
+        btnTupaQuitarFoto.onclick = (e) => {
+            e.stopPropagation();
+            limpiarFotoVoucher();
+        };
+    }
+
+    if (btnTupaVoucherDemo) {
+        btnTupaVoucherDemo.onclick = (e) => {
+            e.stopPropagation();
+            cargarVoucherDemoTupa();
+        };
+    }
+}
+
+function procesarArchivoVoucher(file) {
+    if (!file.type.startsWith('image/')) {
+        mostrarErrorModalTupa('El archivo seleccionado debe ser una imagen válida (JPG, PNG, WebP o SVG).');
+        return;
+    }
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+        establecerFotoVoucher(evt.target.result);
+    };
+    reader.readAsDataURL(file);
+}
+
+function establecerFotoVoucher(dataUrl) {
+    voucherFotoBase64Tupa = dataUrl;
+    if (tupaVoucherPreviewImg) tupaVoucherPreviewImg.src = dataUrl;
+    if (tupaVoucherPlaceholder) tupaVoucherPlaceholder.classList.add('hidden');
+    if (tupaVoucherPreviewBox) tupaVoucherPreviewBox.classList.remove('hidden');
+    ocultarErrorModalTupa();
+}
+
+function limpiarFotoVoucher() {
+    voucherFotoBase64Tupa = null;
+    if (tupaVoucherFile) tupaVoucherFile.value = '';
+    if (tupaVoucherPreviewImg) tupaVoucherPreviewImg.src = '';
+    if (tupaVoucherPlaceholder) tupaVoucherPlaceholder.classList.remove('hidden');
+    if (tupaVoucherPreviewBox) tupaVoucherPreviewBox.classList.add('hidden');
+}
+
+function cargarVoucherDemoTupa() {
+    const numRandom = Math.floor(1000 + Math.random() * 9000);
+    const codigoGenerado = `REC-2026-${numRandom}`;
+    if (inputTupaNumRecibo) inputTupaNumRecibo.value = codigoGenerado;
+
+    // Generar comprobante oficial de caja municipal en SVG con datos institucionales
+    const svgDemo = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240" width="400" height="240">
+        <rect width="400" height="240" fill="#FFFFFF" stroke="#183B46" stroke-width="3" rx="8"/>
+        <rect width="400" height="42" fill="#183B46" rx="8"/>
+        <text x="200" y="26" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#F4F2EC" text-anchor="middle">MUNICIPALIDAD PROVINCIAL DE HUAMANGA</text>
+        <text x="200" y="60" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#183B46" text-anchor="middle">CAJA MUNICIPAL - COMPROBANTE DE PAGO TUPA</text>
+        <line x1="20" y1="72" x2="380" y2="72" stroke="#E2DDD3" stroke-width="1.5"/>
+        <text x="30" y="95" font-family="monospace" font-size="12" fill="#14262E">N° COMPROBANTE : ${codigoGenerado}</text>
+        <text x="30" y="118" font-family="monospace" font-size="12" fill="#14262E">CONCEPTO       : TASA USO TEMPORAL DE VÍA</text>
+        <text x="30" y="141" font-family="monospace" font-size="12" fill="#14262E">FECHA EMISIÓN  : ${new Date().toLocaleDateString('es-PE')} ${new Date().toLocaleTimeString('es-PE')}</text>
+        <text x="30" y="164" font-family="monospace" font-size="12" fill="#14262E">PUESTO FERIAL  : REGISTRADO 2.00 x 2.00 m</text>
+        <line x1="20" y1="180" x2="380" y2="180" stroke="#E2DDD3" stroke-width="1.5"/>
+        <text x="30" y="210" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#15803D">TOTAL ABONADO : S/ 45.00</text>
+        <rect x="270" y="190" width="100" height="28" fill="#FEF3C7" stroke="#FCD34D" rx="4"/>
+        <text x="320" y="209" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#92400E" text-anchor="middle">PAGADO CAJA</text>
+    </svg>`;
+
+    const dataUrl = 'data:image/svg+xml;utf8,' + encodeURIComponent(svgDemo);
+    establecerFotoVoucher(dataUrl);
+    mostrarNotificacion('Comprobante demo de Caja Municipal cargado exitosamente.');
+}
+
+function mostrarErrorModalTupa(mensaje) {
+    if (tupaAlertaTexto) tupaAlertaTexto.innerText = mensaje;
+    if (tupaAlertaMensaje) tupaAlertaMensaje.classList.remove('hidden');
+}
+
+function ocultarErrorModalTupa() {
+    if (tupaAlertaMensaje) tupaAlertaMensaje.classList.add('hidden');
+}
+
+function abrirModalPagoTupa() {
+    if (!reservaActivaComercianteCache) {
+        mostrarNotificacion('No se encontró una reserva activa para adjuntar pago.', true);
+        return;
+    }
+
+    ocultarErrorModalTupa();
+    if (inputTupaIdReserva) inputTupaIdReserva.value = reservaActivaComercianteCache.id_reserva;
+
+    // Actualizar resumen
+    if (tupaResumenPuesto) {
+        tupaResumenPuesto.innerText = `Puesto #${reservaActivaComercianteCache.id_puesto}`;
+    }
+
+    const contadorReloj = document.getElementById('contador-24h-reloj');
+    if (tupaRelojModal && contadorReloj) {
+        tupaRelojModal.innerText = contadorReloj.innerText;
+    }
+
+    if (!voucherFotoBase64Tupa) {
+        limpiarFotoVoucher();
+        if (inputTupaNumRecibo) inputTupaNumRecibo.value = '';
+    }
+
+    if (modalPagoTupa) modalPagoTupa.classList.remove('hidden');
+}
+
+function cerrarModalPagoTupa() {
+    if (modalPagoTupa) modalPagoTupa.classList.add('hidden');
+    ocultarErrorModalTupa();
+}
+
+async function registrarPagoTupaSubmit() {
+    if (!sesionActiva || !sesionActiva.token) {
+        mostrarNotificacion('Sesión expirada. Inicie sesión nuevamente.', true);
+        return;
+    }
+
+    const idReserva = inputTupaIdReserva ? inputTupaIdReserva.value : null;
+    const numRecibo = inputTupaNumRecibo ? inputTupaNumRecibo.value.trim() : '';
+
+    if (!numRecibo) {
+        mostrarErrorModalTupa('Debe ingresar el número de comprobante o código de operación de caja.');
+        if (inputTupaNumRecibo) inputTupaNumRecibo.focus();
+        return;
+    }
+
+    if (!voucherFotoBase64Tupa) {
+        mostrarErrorModalTupa('Debe adjuntar la imagen o captura del voucher de pago (o hacer clic en "Cargar Comprobante Demo").');
+        return;
+    }
+
+    try {
+        if (btnConfirmarPagoTupa) {
+            btnConfirmarPagoTupa.disabled = true;
+            btnConfirmarPagoTupa.innerText = 'Registrando...';
+        }
+
+        const res = await fetch('/api/pagos/voucher', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${sesionActiva.token}`
+            },
+            body: JSON.stringify({
+                id_reserva: idReserva,
+                numero_recibo: numRecibo,
+                voucher_foto_url: voucherFotoBase64Tupa,
+                monto: 45.00
+            })
+        });
+
+        const data = await res.json();
+
+        if (res.ok && data.ok) {
+            cerrarModalPagoTupa();
+            mostrarNotificacion('¡Comprobante TUPA registrado con éxito! Su solicitud pasó a PAGO_EN_REVISION.');
+            await verificarReservaActivaComerciante();
+            if (feriaSeleccionadaComerciante) {
+                cargarPlanoFeriaComerciante(feriaSeleccionadaComerciante);
+            }
+        } else {
+            mostrarErrorModalTupa(data.error || 'No se pudo registrar el comprobante.');
+        }
+    } catch (err) {
+        mostrarErrorModalTupa('Error de conexión al registrar comprobante: ' + err.message);
+    } finally {
+        if (btnConfirmarPagoTupa) {
+            btnConfirmarPagoTupa.disabled = false;
+            btnConfirmarPagoTupa.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" style="stroke:currentColor;"><polyline points="20 6 9 17 4 12"/></svg> Registrar Comprobante TUPA';
+        }
+    }
 }
 
 // ============================================================================
