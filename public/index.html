@@ -11,6 +11,8 @@
     <!-- Leaflet & Mapas Satelitales Google Maps / OpenStreetMap -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <!-- Lector QR Móvil Oficial (Html5Qrcode) -->
+    <script src="/vendor/html5-qrcode.min.js"></script>
 </head>
 <body>
     <!-- Barra Superior Institucional -->
@@ -890,6 +892,275 @@
                                 <div class="legend-chip"><span class="dot-paso"></span> Paso Peatonal Libre</div>
                                 <div class="legend-chip"><span class="dot-gris"></span> Seguridad CENEPRED</div>
                             </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ========================================================== -->
+                <!-- MÓDULO DE FISCALIZACIÓN EN CAMPO CON LECTOR QR (FSAH-11)    -->
+                <!-- Subgerencia de Serenazgo y Fiscalización                   -->
+                <!-- ========================================================== -->
+                <div id="box-fiscalizacion-movil" class="box-fiscalizacion-movil hidden">
+                    <div class="fiscalizacion-header-bar">
+                        <div class="fiscalizacion-header-info">
+                            <span class="badge-fiscalizacion-oficial">
+                                <svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                                Subgerencia de Serenazgo y Fiscalización
+                            </span>
+                            <h3 class="fiscalizacion-titulo">Módulo Móvil de Fiscalización en Campo</h3>
+                            <p class="fiscalizacion-subtitulo">Escaneo óptico y verificación criptográfica HMAC-SHA256 de credenciales oficiales en vía pública.</p>
+                        </div>
+                        <div class="fiscalizacion-badge-inspector">
+                            <span class="inspector-label">Inspector Activo:</span>
+                            <strong id="fiscalizacion-inspector-codigo">FIS-2026-05</strong>
+                        </div>
+                    </div>
+
+                    <!-- Panel de Escaneo Activo -->
+                    <div id="fiscalizacion-panel-escaneo" class="fiscalizacion-panel-escaneo">
+                        <!-- Contenedor del Visor de Cámara -->
+                        <div class="scanner-card">
+                            <div class="scanner-top-controls">
+                                <span class="scanner-status-text" id="scanner-status-text">Cámara en espera. Presione "Iniciar Cámara QR".</span>
+                                <div class="scanner-quick-buttons">
+                                    <button type="button" id="btn-cambiar-camara" class="btn-scanner-action btn-sm hidden" title="Alternar cámara frontal/trasera">
+                                        <svg class="ui-icon" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                                        <span>Girar</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Visor del Lector QR -->
+                            <div id="qr-reader-container" class="qr-reader-container">
+                                <div id="qr-reader" class="qr-reader-viewport"></div>
+                                <!-- Retícula guía de encuadre óptico -->
+                                <div id="qr-reticle" class="qr-reticle hidden">
+                                    <div class="reticle-corner top-left"></div>
+                                    <div class="reticle-corner top-right"></div>
+                                    <div class="reticle-corner bottom-left"></div>
+                                    <div class="reticle-corner bottom-right"></div>
+                                    <div class="reticle-scanline"></div>
+                                    <span class="reticle-hint">Encuadre el código QR municipal aquí</span>
+                                </div>
+                                <!-- Placeholder cuando la cámara no está activa -->
+                                <div id="qr-placeholder" class="qr-placeholder">
+                                    <svg class="ui-icon qr-placeholder-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                                    <p>Cámara inactiva</p>
+                                    <small>Presione el botón inferior para activar la cámara del dispositivo móvil.</small>
+                                </div>
+                            </div>
+
+                            <!-- Botones de Acción de Cámara -->
+                            <div class="scanner-main-actions">
+                                <button type="button" id="btn-iniciar-camara" class="btn-fiscalizacion btn-iniciar">
+                                    <svg class="ui-icon" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                                    <span>INICIAR CÁMARA QR</span>
+                                </button>
+                                <button type="button" id="btn-detener-camara" class="btn-fiscalizacion btn-detener hidden">
+                                    <svg class="ui-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/></svg>
+                                    <span>DETENER ESCÁNER</span>
+                                </button>
+                            </div>
+
+                            <!-- Indicador de Verificación en Curso -->
+                            <div id="fiscalizacion-loading" class="fiscalizacion-loading hidden">
+                                <div class="spinner-circle"></div>
+                                <span>Verificando autorización en el servidor municipal...</span>
+                            </div>
+                        </div>
+
+                        <!-- Módulo de Simulación / Ingreso Alternativo para Pruebas en Escritorio -->
+                        <div class="fiscalizacion-simulador-card">
+                            <div class="simulador-header">
+                                <h4>Simulador y Pruebas de Campo</h4>
+                                <button type="button" id="btn-toggle-simulador" class="btn-link-clean">Cargar Datos Demo</button>
+                            </div>
+                            <p class="simulador-desc">Permite ingresar o seleccionar un payload QR para probar la fiscalización en equipos sin cámara.</p>
+                            <div class="simulador-presets">
+                                <button type="button" class="btn-preset btn-preset-conforme" id="btn-demo-conforme">QR Oficial Autorizado (CA 1)</button>
+                                <button type="button" class="btn-preset btn-preset-adulterado" id="btn-demo-adulterado">QR Firma Adulterada (CA 2)</button>
+                                <button type="button" class="btn-preset btn-preset-no-pago" id="btn-demo-no-pago">QR Sin Pago Validado (CA 2)</button>
+                            </div>
+                            <textarea id="fiscalizacion-manual-input" class="textarea-simulador" rows="2" placeholder='Pegue texto JSON del código QR o use los botones de arriba...'></textarea>
+                            <button type="button" id="btn-verificar-manual" class="btn-fiscalizacion btn-secundario">
+                                <span>Verificar Código QR Ingresado</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- ========================================================== -->
+                    <!-- RESULTADO: CRITERIO 1 (COMERCIANTE CONFORME - VERDE)       -->
+                    <!-- ========================================================== -->
+                    <div id="fiscalizacion-resultado-conforme" class="resultado-fiscalizacion resultado-conforme hidden">
+                        <div class="resultado-header-conforme">
+                            <div class="resultado-titulo-box">
+                                <span class="badge-estado-conforme">AUTORIZADO</span>
+                                <h3 class="resultado-titulo">Comerciante Autorizado Conforme</h3>
+                                <span class="resultado-subtitulo">Credencial municipal oficial y firma digital HMAC-SHA256 validada en base de datos.</span>
+                            </div>
+                            <div class="resultado-icono-conforme">
+                                <svg class="ui-icon icon-check-conforme" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                            </div>
+                        </div>
+
+                        <div class="resultado-body-conforme">
+                            <!-- Tarjeta de Identidad del Titular -->
+                            <div class="comerciante-ficha-card">
+                                <div class="comerciante-foto-wrapper">
+                                    <img id="conforme-foto-titular" src="" alt="Fotografía del comerciante titular" class="comerciante-foto-img">
+                                    <span class="foto-caption">Titular Empadronado</span>
+                                </div>
+                                <div class="comerciante-datos-grid">
+                                    <div class="dato-fiscalizacion">
+                                        <span class="label">Titular Adjudicatario</span>
+                                        <strong id="conforme-titular-nombre" class="value-highlight">-</strong>
+                                    </div>
+                                    <div class="dato-fiscalizacion">
+                                        <span class="label">Documento de Identidad</span>
+                                        <strong id="conforme-titular-dni" class="value-destacado">-</strong>
+                                    </div>
+                                    <div class="dato-fiscalizacion">
+                                        <span class="label">Giro Comercial Autorizado</span>
+                                        <span id="conforme-giro-comercial">-</span>
+                                    </div>
+                                    <div class="dato-fiscalizacion">
+                                        <span class="label">Condición SISFOH</span>
+                                        <span id="conforme-sisfoh">-</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Ficha del Puesto Asignado -->
+                            <div class="puesto-ficha-card">
+                                <div class="puesto-codigo-badge-wrapper">
+                                    <span class="puesto-label">Código de Puesto</span>
+                                    <strong id="conforme-codigo-puesto" class="puesto-codigo-text">-</strong>
+                                    <span class="puesto-dimension">2.00 m &times; 2.00 m (4.00 m&sup2;)</span>
+                                </div>
+                                <div class="puesto-detalles-grid">
+                                    <div class="dato-fiscalizacion">
+                                        <span class="label">Feria Municipal</span>
+                                        <span id="conforme-feria-nombre">-</span>
+                                    </div>
+                                    <div class="dato-fiscalizacion">
+                                        <span class="label">Ordenanza Reguladora</span>
+                                        <span id="conforme-ordenanza">-</span>
+                                    </div>
+                                    <div class="dato-fiscalizacion">
+                                        <span class="label">Sector y Ubicación</span>
+                                        <span id="conforme-ubicacion">-</span>
+                                    </div>
+                                    <div class="dato-fiscalizacion">
+                                        <span class="label">Período de Vigencia</span>
+                                        <span id="conforme-vigencia">-</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Lista de Artefactos Eléctricos Declarados -->
+                            <div class="artefactos-ficha-card">
+                                <div class="artefactos-card-header">
+                                    <h4>Carga Eléctrica Declarada (Seguridad CENEPRED)</h4>
+                                    <span id="conforme-carga-total-badge" class="badge-carga-total">Total: 0 W</span>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table-artefactos">
+                                        <thead>
+                                            <tr>
+                                                <th>Artefacto / Equipo</th>
+                                                <th class="text-center">Cant.</th>
+                                                <th class="text-right">Potencia Un.</th>
+                                                <th class="text-right">Subtotal</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="conforme-artefactos-tbody">
+                                            <!-- Inserción dinámica de filas -->
+                                        </tbody>
+                                        <tfoot>
+                                            <tr>
+                                                <th colspan="3">POTENCIA TOTAL ACUMULADA:</th>
+                                                <th id="conforme-total-potencia-cell" class="text-right">0 W</th>
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+                                <div class="cenepred-alerta-info" id="conforme-cenepred-alerta">
+                                    <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                                    <span>Tope máximo permitido: 15.00 kW por sector (Norma Técnica CENEPRED). Carga dentro del rango seguro.</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="resultado-footer-actions">
+                            <button type="button" id="btn-conforme-nuevo-escaneo" class="btn-fiscalizacion btn-iniciar">
+                                <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                                <span>ESCANEAR OTRO PUESTO</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- ========================================================== -->
+                    <!-- RESULTADO: CRITERIO 2 (CÓDIGO QR FALSO O ADULTERADO - ROJO) -->
+                    <!-- ========================================================== -->
+                    <div id="fiscalizacion-resultado-alerta" class="resultado-fiscalizacion resultado-no-valido hidden">
+                        <div class="resultado-header-alerta">
+                            <div class="resultado-icono-alerta">
+                                <svg class="ui-icon icon-alerta-grande" viewBox="0 0 24 24">
+                                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                                    <line x1="12" y1="9" x2="12" y2="13"/>
+                                    <line x1="12" y1="17" x2="12.01" y2="17"/>
+                                </svg>
+                            </div>
+                            <div class="resultado-titulo-box">
+                                <h3 class="resultado-titulo-alerta">AUTORIZACIÓN NO VÁLIDA O INEXISTENTE</h3>
+                                <span class="resultado-subtitulo-alerta">El código QR escaneado no cuenta con respaldo válido ni autorización activa en el sistema ferial municipal.</span>
+                            </div>
+                        </div>
+
+                        <div class="resultado-body-alerta">
+                            <div class="alerta-motivo-box">
+                                <span class="alerta-motivo-label">Dictamen de Fiscalización:</span>
+                                <p id="alerta-motivo-texto" class="alerta-motivo-texto">El código QR presentado carece de firma digital auténtica, pertenece a una postulación sin pago TUPA validado o no existe en los registros oficiales.</p>
+                            </div>
+
+                            <div class="alerta-instrucciones">
+                                <h4>Protocolo de Intervención en Vía Pública:</h4>
+                                <ul>
+                                    <li>Solicite al comerciante la exhibición de su DNI original y comprobante de caja municipal.</li>
+                                    <li>Verifique si el puesto corresponde a la numeración autorizada para este sector.</li>
+                                    <li>Si persiste la discrepancia, proceda conforme a la Ordenanza Municipal y levante el Acta de Infracción correspondiente.</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="resultado-footer-actions">
+                            <button type="button" id="btn-alerta-reintentar" class="btn-fiscalizacion btn-reintentar">
+                                <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                                <span>ESCANEAR NUEVAMENTE</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Historial Reciente de Inspecciones del Fiscalizador -->
+                    <div class="fiscalizacion-historial-card">
+                        <div class="historial-header">
+                            <h4>Bitácora de Fiscalización en Campo</h4>
+                            <button type="button" id="btn-actualizar-historial-fisc" class="btn-link-clean">Actualizar</button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table-historial-fiscalizacion">
+                                <thead>
+                                    <tr>
+                                        <th>Hora</th>
+                                        <th>Acción</th>
+                                        <th>Detalle de Inspección</th>
+                                        <th>Estado</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="fiscalizacion-historial-tbody">
+                                    <tr><td colspan="4" class="text-center">Sin intervenciones registradas en la jornada actual.</td></tr>
+                                </tbody>
+                            </table>
                         </div>
                     </div>
                 </div>

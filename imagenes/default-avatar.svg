@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <rect width="200" height="200" rx="100" fill="#183B46"/>
+  <circle cx="100" cy="100" r="95" fill="#F4F2EC" stroke="#C5A15D" stroke-width="2"/>
+  <g fill="#183B46">
+    <circle cx="100" cy="75" r="34" fill="#183B46"/>
+    <path d="M40 170 C40 128, 70 118, 100 118 C130 118, 160 128, 160 170 Z" fill="#183B46"/>
+    <circle cx="100" cy="118" r="8" fill="#C5A15D"/>
+  </g>
+  <rect x="50" y="165" width="100" height="20" rx="10" fill="#14262E"/>
+  <text x="100" y="179" font-family="Arial, sans-serif" font-size="10" font-weight="bold" fill="#F4F2EC" text-anchor="middle">TITULAR</text>
+</svg>
