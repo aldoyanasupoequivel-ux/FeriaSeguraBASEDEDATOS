@@ -234,6 +234,81 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.addEventListener('click', () => window.cambiarTabSuperadmin(btn.dataset.nav));
     });
 
+    // Conmutación de Módulos Operativos para SUPERADMIN (Acceso Total a Catastro, Reservas y Fiscalización)
+    window.volverAPanelSuperadmin = function () {
+        if (!sesionActiva || !sesionActiva.usuario || sesionActiva.usuario.rol !== 'SUPERADMIN') return;
+        const mainContainer = document.getElementById('main-app-container');
+        const headerGob = document.querySelector('.header-gob');
+        const barraSa = document.getElementById('superadmin-barra-operativa');
+
+        if (intervalReloj24h) clearInterval(intervalReloj24h);
+        detenerEscanerFiscalizacion();
+        ocultarResultadosFiscalizacion();
+
+        if (barraSa) barraSa.classList.add('hidden');
+        seccionOperativa.classList.add('hidden');
+        seccionSuperadmin.classList.remove('hidden');
+        if (mainContainer) mainContainer.classList.add('full-bleed-mode');
+        if (headerGob) headerGob.classList.add('header-full-bleed');
+
+        window.cambiarTabSuperadmin('tab-dashboard-kpi');
+    };
+
+    window.abrirModuloOperativoSuperadmin = function (modulo) {
+        if (!sesionActiva || !sesionActiva.usuario || sesionActiva.usuario.rol !== 'SUPERADMIN') return;
+        const mainContainer = document.getElementById('main-app-container');
+        const headerGob = document.querySelector('.header-gob');
+        const barraSa = document.getElementById('superadmin-barra-operativa');
+        const boxFiscOp = document.getElementById('box-fiscalizacion-movil');
+
+        // Salir de modo pantalla completa AdminLTE para mostrar vista operativa limpia
+        seccionSuperadmin.classList.remove('lte-mobile-drawer-open');
+        const backdrop = document.getElementById('lte-sidebar-backdrop');
+        if (backdrop) backdrop.classList.add('hidden');
+
+        seccionSuperadmin.classList.add('hidden');
+        seccionOperativa.classList.remove('hidden');
+        if (mainContainer) mainContainer.classList.remove('full-bleed-mode');
+        if (headerGob) headerGob.classList.remove('header-full-bleed');
+        if (barraSa) barraSa.classList.remove('hidden');
+
+        // Actualizar pestaña activa en barra superior Superadmin
+        document.querySelectorAll('.sa-op-tab').forEach(tab => {
+            tab.classList.toggle('active', tab.dataset.opModulo === modulo);
+        });
+
+        // Aislar contenedores antes de activar el módulo elegido
+        if (intervalReloj24h) clearInterval(intervalReloj24h);
+        if (boxCatastroAdmin) boxCatastroAdmin.classList.add('hidden');
+        if (boxReservaComerciante) boxReservaComerciante.classList.add('hidden');
+        if (boxFiscOp) boxFiscOp.classList.add('hidden');
+        ocultarResultadosFiscalizacion();
+        detenerEscanerFiscalizacion();
+
+        if (modulo === 'CATASTRO') {
+            inicializarModuloCatastro();
+        } else if (modulo === 'RESERVAS') {
+            inicializarModuloReservas();
+        } else if (modulo === 'FISCALIZACION') {
+            if (boxFiscOp) boxFiscOp.classList.remove('hidden');
+            inicializarModuloFiscalizacion(sesionActiva.usuario);
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    document.querySelectorAll('.btn-sa-modulo-op').forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (btn.dataset.opModulo) {
+                window.abrirModuloOperativoSuperadmin(btn.dataset.opModulo);
+            }
+        });
+    });
+
+    const btnSaVolverGob = document.getElementById('btn-sa-volver-gobernanza');
+    if (btnSaVolverGob) {
+        btnSaVolverGob.addEventListener('click', () => window.volverAPanelSuperadmin());
+    }
+
     // Colapsar / Expandir Sidebar AdminLTE (Desktop: mini-sidebar | Móvil: slide-over drawer)
     const btnToggleSidebar = document.getElementById('btn-toggle-sidebar');
     const sidebarBackdrop = document.getElementById('lte-sidebar-backdrop');
@@ -644,6 +719,9 @@ function iniciarSesionEnUI(usuario, token, permisos) {
     const mainContainer = document.getElementById('main-app-container');
     const headerGob = document.querySelector('.header-gob');
 
+    const barraSa = document.getElementById('superadmin-barra-operativa');
+    if (barraSa) barraSa.classList.add('hidden');
+
     if (usuario.rol === 'SUPERADMIN') {
         if (mainContainer) mainContainer.classList.add('full-bleed-mode');
         if (headerGob) headerGob.classList.add('header-full-bleed');
@@ -685,6 +763,8 @@ function cerrarSesion() {
     if (modalVisorAdmin) modalVisorAdmin.classList.add('hidden');
     const modalObsAdmin = document.getElementById('modal-observar-voucher-admin');
     if (modalObsAdmin) modalObsAdmin.classList.add('hidden');
+    const barraSaLogout = document.getElementById('superadmin-barra-operativa');
+    if (barraSaLogout) barraSaLogout.classList.add('hidden');
     ultimaObservacionNotificadaId = null;
     reservaActivaComercianteCache = null;
     ocultarResultadosFiscalizacion();

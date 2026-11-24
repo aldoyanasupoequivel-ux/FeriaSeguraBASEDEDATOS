@@ -240,6 +240,36 @@ app.get('/api/salud', (req, res) => {
     });
 });
 
+// Helper: Resolver (o provisionar para SUPERADMIN) el perfil de comerciante asociado al usuario autenticado
+function resolverIdComercianteAutenticado(usuario) {
+    if (!usuario) return 1;
+    if (usuario.id_comerciante) return usuario.id_comerciante;
+
+    const existente = (db.comerciantes || []).find(c => c.id_usuario === usuario.id_usuario);
+    if (existente) return existente.id_comerciante;
+
+    // Si SUPERADMIN opera el flujo de reservas/pagos/QR, provisionar ficha institucional sin colisionar con comerciantes reales
+    if (usuario.id_rol === 1) {
+        const nuevoId = 900 + (usuario.id_usuario || 1);
+        const uDb = (db.usuarios || []).find(u => u.id_usuario === usuario.id_usuario);
+        db.comerciantes.push({
+            id_comerciante: nuevoId,
+            id_usuario: usuario.id_usuario,
+            dni: '00000001',
+            nombres: uDb ? uDb.nombres : (usuario.nombres || 'Superadmin'),
+            apellidos: uDb ? uDb.apellidos : (usuario.apellidos || 'Municipal'),
+            telefono: '966000001',
+            direccion: 'Portal Municipal N° 44, Plaza Mayor de Huamanga',
+            giro_comercial: 'ARTESANIAS',
+            condicion_sisfoh: 'NO_EVALUADO',
+            estado_registro: 'ACTIVO'
+        });
+        return nuevoId;
+    }
+
+    return 1;
+}
+
 // 8. HISTORIA FSAH-7: RESERVAS CONCURRENTES Y ANTI-ACAPARAMIENTO (Erik Ayala)
 // Ruta protegida por la Matriz Dinámica ACL (Clave: PUESTO_POSTULAR)
 app.post('/api/reservas', requerirPermiso('PUESTO_POSTULAR'), async (req, res) => {
@@ -248,16 +278,7 @@ app.post('/api/reservas', requerirPermiso('PUESTO_POSTULAR'), async (req, res) =
 
         // Si no se envía id_comerciante, asociarlo al usuario autenticado
         if (!id_comerciante && req.usuario) {
-            if (req.usuario.id_comerciante) {
-                id_comerciante = req.usuario.id_comerciante;
-            } else {
-                const com = (db.comerciantes || []).find(c => c.id_usuario === req.usuario.id_usuario);
-                if (com) {
-                    id_comerciante = com.id_comerciante;
-                } else if (req.usuario.id_rol === 4) {
-                    id_comerciante = 1;
-                }
-            }
+            id_comerciante = resolverIdComercianteAutenticado(req.usuario);
         }
 
         const resultado = await reservaService.reservarPuesto(id_puesto, id_comerciante);
@@ -308,15 +329,7 @@ app.get('/api/reservas/mi-reserva', requerirPermiso('PUESTO_POSTULAR'), async (r
     try {
         pagoService.verificarExpiracionReservas({ ipOrigen: req.ip || '127.0.0.1' });
 
-        let id_comerciante = 1;
-        if (req.usuario) {
-            if (req.usuario.id_comerciante) {
-                id_comerciante = req.usuario.id_comerciante;
-            } else {
-                const com = (db.comerciantes || []).find(c => c.id_usuario === req.usuario.id_usuario);
-                if (com) id_comerciante = com.id_comerciante;
-            }
-        }
+        const id_comerciante = resolverIdComercianteAutenticado(req.usuario);
         const reserva = await reservaService.obtenerMiReserva(id_comerciante);
         if (reserva) {
             const puestoObj = (db.puestos || []).find(p => p.id_puesto === reserva.id_puesto);
@@ -347,15 +360,7 @@ app.get('/api/reservas/mi-reserva', requerirPermiso('PUESTO_POSTULAR'), async (r
 // 8.c Cancelar / liberar reserva activa para permitir postular a otro puesto
 app.delete('/api/reservas/mi-reserva', requerirPermiso('PUESTO_POSTULAR'), async (req, res) => {
     try {
-        let id_comerciante = 1;
-        if (req.usuario) {
-            if (req.usuario.id_comerciante) {
-                id_comerciante = req.usuario.id_comerciante;
-            } else {
-                const com = (db.comerciantes || []).find(c => c.id_usuario === req.usuario.id_usuario);
-                if (com) id_comerciante = com.id_comerciante;
-            }
-        }
+        const id_comerciante = resolverIdComercianteAutenticado(req.usuario);
         const resultado = await reservaService.cancelarReserva(id_comerciante);
         return res.json(resultado);
     } catch (error) {
@@ -405,11 +410,7 @@ app.post('/api/electricidad/declarar', requerirPermiso('CARGA_ELECTRICA_DECLARAR
 
         // Si no se envía id_reserva, buscar la reserva activa del comerciante autenticado
         if (!id_reserva && req.usuario) {
-            let idComerciante = req.usuario.id_comerciante;
-            if (!idComerciante) {
-                const com = (db.comerciantes || []).find(c => c.id_usuario === req.usuario.id_usuario);
-                if (com) idComerciante = com.id_comerciante;
-            }
+            const idComerciante = resolverIdComercianteAutenticado(req.usuario);
             if (idComerciante) {
                 const resActiva = (db.reservas || []).find(r => 
                     r.id_comerciante === idComerciante && 
@@ -543,8 +544,7 @@ app.get('/api/reservas/mi-credencial/pdf', async (req, res) => {
         if (token) {
             const dec = authService.verificarToken(token);
             if (dec && dec.id_usuario) {
-                const com = (db.comerciantes || []).find(c => c.id_usuario === dec.id_usuario);
-                if (com) id_comerciante = com.id_comerciante;
+                id_comerciante = resolverIdComercianteAutenticado(dec);
             }
         }
 
@@ -585,15 +585,7 @@ app.get('/api/reservas/mi-credencial/pdf', async (req, res) => {
 // Endpoint para validar/aprobar pago TUPA (Simulación FSAH-9 para completar el flujo a AUTORIZADO)
 app.post('/api/reservas/mi-reserva/aprobar-pago', requerirPermiso('PUESTO_POSTULAR'), async (req, res) => {
     try {
-        let id_comerciante = 1;
-        if (req.usuario) {
-            if (req.usuario.id_comerciante) {
-                id_comerciante = req.usuario.id_comerciante;
-            } else {
-                const com = (db.comerciantes || []).find(c => c.id_usuario === req.usuario.id_usuario);
-                if (com) id_comerciante = com.id_comerciante;
-            }
-        }
+        const id_comerciante = resolverIdComercianteAutenticado(req.usuario);
 
         const reserva = (db.reservas || []).find(r =>
             r.id_comerciante === id_comerciante &&
@@ -681,8 +673,9 @@ app.post('/api/fiscalizacion/verificar-qr', requerirPermiso('QR_ESCANEAR_MOVIL')
 app.get('/api/fiscalizacion/historial', requerirPermiso('QR_ESCANEAR_MOVIL'), (req, res) => {
     try {
         const usuarioId = req.usuario ? req.usuario.identificador : null;
+        const esSuperadmin = Boolean(req.usuario && req.usuario.id_rol === 1);
         const historial = (db.auditoria_seguridad || [])
-            .filter(e => e.modulo === 'FISCALIZACION' && (!usuarioId || e.usuario_responsable === usuarioId))
+            .filter(e => e.modulo === 'FISCALIZACION' && (!usuarioId || esSuperadmin || e.usuario_responsable === usuarioId))
             .slice(-20)
             .reverse();
 
@@ -936,15 +929,7 @@ app.delete('/api/catastro/puestos/:id', requerirPermiso('PUESTOS_GENERAR_MASIVO'
 app.post('/api/pagos/voucher', requerirPermiso('PAGOS_SUBIR_VOUCHER'), async (req, res) => {
     try {
         const { id_reserva, numero_recibo, voucher_foto_url, medio_pago, monto } = req.body;
-        let idComerciante = null;
-        if (req.usuario) {
-            if (req.usuario.id_comerciante) {
-                idComerciante = req.usuario.id_comerciante;
-            } else {
-                const com = (db.comerciantes || []).find(c => c.id_usuario === req.usuario.id_usuario);
-                idComerciante = com ? com.id_comerciante : req.usuario.id_usuario;
-            }
-        }
+        const idComerciante = req.usuario ? resolverIdComercianteAutenticado(req.usuario) : null;
         const ipOrigen = req.ip || req.connection.remoteAddress;
 
         const resultado = await pagoService.registrarComprobanteTupa(id_reserva, {
