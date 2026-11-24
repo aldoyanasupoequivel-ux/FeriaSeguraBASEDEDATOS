@@ -191,7 +191,7 @@ const db = {
     // MÓDULO 4: TABLA TRANSACCIONAL DE RESERVAS Y CARGA ELÉCTRICA (FSAH-7, FSAH-8 y FSAH-11)
     reservas: [],
 
-    // Catálogo reglamentario de artefactos eléctricos (DICCIONARIO_DATOS_FERIASEGURA.md)
+    // MÓDULO 4: CONTROL ELÉCTRICO Y CATÁLOGO OFICIAL DE ARTEFACTOS (FSAH-8 / HU-05 - Erik Ayala)
     artefactos_catalogo: [
         { id_artefacto: 1, nombre_equipo: 'Foco LED de Alta Eficiencia (Iluminación básica)', potencia_nominal_w: 20 },
         { id_artefacto: 2, nombre_equipo: 'Balanza Digital Comercial', potencia_nominal_w: 30 },
@@ -207,8 +207,8 @@ const db = {
 
     // Artefactos eléctricos declarados por reserva (3FN)
     reserva_artefactos: [
-        { id: 1, id_reserva: 101, id_artefacto: 1, cantidad: 2, potencia_subtotal_w: 40 },
-        { id: 2, id_reserva: 101, id_artefacto: 2, cantidad: 1, potencia_subtotal_w: 15 }
+        { id: 1, id_reserva: 101, id_artefacto: 1, cantidad: 2, potencia_nominal_w: 20, potencia_subtotal_w: 40 },
+        { id: 2, id_reserva: 101, id_artefacto: 2, cantidad: 1, potencia_nominal_w: 15, potencia_subtotal_w: 15 }
     ],
 
     // MÓDULO 5: FISCALIZACIÓN EN CAMPO Y ACTAS DE INFRACCIÓN (FSAH-12 / HU-09 - Erik Ayala)
@@ -423,50 +423,7 @@ const pool = {
 };
 
 function reiniciarCatastro() {
-    db.ferias = [
-        {
-            id_feria: 1,
-            nombre: 'Feria Huamanga Segura - Navidad 2026',
-            ordenanza_municipal: 'OM-045-2026-MPH',
-            fecha_inicio: '2026-12-15',
-            fecha_fin: '2026-12-31',
-            descripcion: 'Feria tradicional navideña de artesanías, nacimientos y textiles en aceras de Av. Mariscal Cáceres.',
-            giro_comercial: 'ARTESANIAS',
-            imagen_url: 'https://images.unsplash.com/photo-1513151233558-d860c5398176?w=600&auto=format&fit=crop&q=80',
-            ubicacion_calle: 'Av. Mariscal Cáceres (Cuadra 2)',
-            trazado_linea: [[-13.162700, -74.223250], [-13.163450, -74.223850]],
-            activa: true,
-            publicada: true
-        },
-        {
-            id_feria: 2,
-            nombre: 'Feria Gastronómica Tradicional Huamanga',
-            ordenanza_municipal: 'OM-018-2026-MPH',
-            fecha_inicio: '2026-11-20',
-            fecha_fin: '2026-11-30',
-            descripcion: 'Feria de platos típicos, puca picante, qapchi y dulces tradicionales ayacuchanos en Jr. 28 de Julio.',
-            giro_comercial: 'GASTRONOMIA',
-            imagen_url: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=600&auto=format&fit=crop&q=80',
-            ubicacion_calle: 'Jr. 28 de Julio (Cuadra 3)',
-            trazado_linea: [[-13.160800, -74.225900], [-13.161400, -74.225400]],
-            activa: true,
-            publicada: true
-        },
-        {
-            id_feria: 3,
-            nombre: 'Feria de Arte y Escultura en Piedra de Huamanga',
-            ordenanza_municipal: 'OM-022-2026-MPH',
-            fecha_inicio: '2026-12-01',
-            fecha_fin: '2026-12-14',
-            descripcion: 'Exposición y venta exclusiva de maestros artesanos, retablistas y talladores de piedra en Jr. Bellido.',
-            giro_comercial: 'ARTESANIAS',
-            imagen_url: 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?w=600&auto=format&fit=crop&q=80',
-            ubicacion_calle: 'Jr. Bellido (Cuadra 1)',
-            trazado_linea: [[-13.164100, -74.222700], [-13.164700, -74.222200]],
-            activa: true,
-            publicada: true
-        }
-    ];
+    db.ferias = [];
 
     db.vias = [
         {
@@ -522,8 +479,8 @@ function reiniciarCatastro() {
 
     db.reservas = [];
     db.reserva_artefactos = [
-        { id: 1, id_reserva: 101, id_artefacto: 1, cantidad: 2, potencia_subtotal_w: 40 },
-        { id: 2, id_reserva: 101, id_artefacto: 2, cantidad: 1, potencia_subtotal_w: 15 }
+        { id: 1, id_reserva: 101, id_artefacto: 1, cantidad: 2, potencia_nominal_w: 20, potencia_subtotal_w: 40 },
+        { id: 2, id_reserva: 101, id_artefacto: 2, cantidad: 1, potencia_nominal_w: 15, potencia_subtotal_w: 15 }
     ];
     db.actas_infraccion = [];
     mutexPuestos.clear();
