@@ -207,8 +207,8 @@ const db = {
 
     // Artefactos eléctricos declarados por reserva (3FN)
     reserva_artefactos: [
-        { id: 1, id_reserva: 101, id_artefacto: 1, cantidad: 2, potencia_subtotal_w: 40 },
-        { id: 2, id_reserva: 101, id_artefacto: 2, cantidad: 1, potencia_subtotal_w: 30 }
+        { id: 1, id_reserva: 101, id_artefacto: 1, cantidad: 2, potencia_nominal_w: 20, potencia_subtotal_w: 40 },
+        { id: 2, id_reserva: 101, id_artefacto: 2, cantidad: 1, potencia_nominal_w: 15, potencia_subtotal_w: 15 }
     ]
 };
 
@@ -461,7 +461,10 @@ function reiniciarCatastro() {
     ];
 
     db.reservas = [];
-    db.reserva_artefactos = [];
+    db.reserva_artefactos = [
+        { id: 1, id_reserva: 101, id_artefacto: 1, cantidad: 2, potencia_nominal_w: 20, potencia_subtotal_w: 40 },
+        { id: 2, id_reserva: 101, id_artefacto: 2, cantidad: 1, potencia_nominal_w: 15, potencia_subtotal_w: 15 }
+    ];
     mutexPuestos.clear();
 }
 
