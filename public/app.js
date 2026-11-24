@@ -674,7 +674,17 @@ function cerrarSesion() {
     if (headerGob) headerGob.classList.remove('header-full-bleed');
 
     if (intervalReloj24h) clearInterval(intervalReloj24h);
+    if (boxCatastroAdmin) boxCatastroAdmin.classList.add('hidden');
     if (boxReservaComerciante) boxReservaComerciante.classList.add('hidden');
+    const boxFiscLogout = document.getElementById('box-fiscalizacion-movil');
+    if (boxFiscLogout) boxFiscLogout.classList.add('hidden');
+    if (typeof cerrarModalPagoTupa === 'function') cerrarModalPagoTupa();
+    if (typeof limpiarFotoVoucher === 'function') limpiarFotoVoucher();
+    if (typeof limpiarFormularioActaInfraccion === 'function') limpiarFormularioActaInfraccion();
+    const modalVisorAdmin = document.getElementById('modal-visor-voucher-admin');
+    if (modalVisorAdmin) modalVisorAdmin.classList.add('hidden');
+    reservaActivaComercianteCache = null;
+    ocultarResultadosFiscalizacion();
     detenerEscanerFiscalizacion();
 
     userSessionBar.classList.add('hidden');
@@ -1116,19 +1126,20 @@ function renderizarVistaOperativa(usuario, permisos) {
         }
     }
 
+    // Aislar estrictamente los contenedores operativos antes de activar el rol actual
+    const boxFiscOp = document.getElementById('box-fiscalizacion-movil');
+    if (boxCatastroAdmin) boxCatastroAdmin.classList.add('hidden');
+    if (boxReservaComerciante) boxReservaComerciante.classList.add('hidden');
+    if (boxFiscOp) boxFiscOp.classList.add('hidden');
+    ocultarResultadosFiscalizacion();
+    detenerEscanerFiscalizacion();
+
     if (usuario.rol === 'ADMIN_MUNICIPAL') {
-        if (boxReservaComerciante) boxReservaComerciante.classList.add('hidden');
-        detenerEscanerFiscalizacion();
         inicializarModuloCatastro();
     } else if (usuario.rol === 'COMERCIANTE') {
-        if (boxCatastroAdmin) boxCatastroAdmin.classList.add('hidden');
-        detenerEscanerFiscalizacion();
         inicializarModuloReservas();
-    } else if (usuario.rol === 'FISCALIZADOR' || (permisos && permisos.includes('QR_ESCANEAR_MOVIL'))) {
-        if (boxReservaComerciante) boxReservaComerciante.classList.add('hidden');
-        if (boxCatastroAdmin) boxCatastroAdmin.classList.add('hidden');
-        const boxFiscalizacionMovil = document.getElementById('box-fiscalizacion-movil');
-        if (boxFiscalizacionMovil) boxFiscalizacionMovil.classList.remove('hidden');
+    } else if (usuario.rol === 'FISCALIZADOR') {
+        if (boxFiscOp) boxFiscOp.classList.remove('hidden');
         inicializarModuloFiscalizacion(usuario);
     }
 }
@@ -2631,6 +2642,32 @@ function abrirPlanoFeriaComerciante(feria) {
 function cargarPlanoFeriaComerciante(feria) {
     if (!comercianteMap) return;
 
+    // Actualizar indicador de energía del sector en la cabecera del plano (HU-05)
+    const idSectorParaConsulta = (feria.sectores && feria.sectores[0]) ? feria.sectores[0].id_sector : (feria.puestos && feria.puestos[0] ? feria.puestos[0].id_sector : 1);
+    fetch(`/api/electricidad/sector/${idSectorParaConsulta}`)
+        .then(r => r.json())
+        .then(d => {
+            if (d.ok && d.data) {
+                const txt = document.getElementById('plano-sector-carga-txt');
+                if (txt) {
+                    txt.innerText = `Sector: ${d.data.potencia_acumulada_kw.toFixed(2)} / ${d.data.limite_potencia_kw.toFixed(2)} kW (${d.data.porcentaje_uso}%)`;
+                }
+                const badge = document.getElementById('plano-sector-carga-badge');
+                if (badge) {
+                    if (d.data.potencia_acumulada_kw >= d.data.limite_potencia_kw) {
+                        badge.style.background = '#FEE2E2';
+                        badge.style.color = '#991B1B';
+                        badge.style.borderColor = '#FCA5A5';
+                    } else {
+                        badge.style.background = '#EFF6FF';
+                        badge.style.color = '#1E40AF';
+                        badge.style.borderColor = '#BFDBFE';
+                    }
+                }
+            }
+        })
+        .catch(err => console.warn('Error al consultar carga de sector en plano:', err));
+
     comercianteMarkersLayer.clearLayers();
     comerciantePolylineLayer.clearLayers();
 
@@ -2802,17 +2839,34 @@ async function verificarReservaActivaComerciante() {
 
         if (data.ok && data.data && ['PENDIENTE_PAGO', 'PAGO_EN_REVISION', 'AUTORIZADO', 'AUTORIZADA'].includes(data.data.estado_reserva)) {
             const idReservaPuesto = data.data.id_puesto;
-            let codigoPuesto = `Puesto #${idReservaPuesto}`;
-            if (feriaSeleccionadaComerciante && feriaSeleccionadaComerciante.puestos) {
+            let codigoPuesto = data.data.codigo_puesto || `Puesto #${idReservaPuesto}`;
+            if (!data.data.codigo_puesto && feriaSeleccionadaComerciante && feriaSeleccionadaComerciante.puestos) {
                 const p = feriaSeleccionadaComerciante.puestos.find(x => x.id_puesto === idReservaPuesto);
                 if (p) codigoPuesto = p.codigo_puesto;
             }
+            data.data.codigo_puesto = codigoPuesto;
+            if (txtPuesto) txtPuesto.innerText = `Tiene reservado el Puesto ${codigoPuesto}`;
 
+            // Actualizar badge de energía asignada (HU-05)
+            const badgeLuz = document.getElementById('texto-reserva-activa-luz');
+            if (badgeLuz) {
+                if (data.data.total_potencia_kw > 0) {
+                    const descArts = (data.data.artefactos || []).map(a => `${a.cantidad}x ${a.nombre_equipo}`).join(', ');
+                    badgeLuz.innerText = `Suministro Eléctrico: ${data.data.total_potencia_kw.toFixed(2)} kW ${descArts ? '(' + descArts + ')' : ''}`;
+                } else {
+                    badgeLuz.innerText = 'Modalidad: Sin fluido eléctrico (0.00 kW)';
+                }
+            }
+
+            if (bannerActiva) bannerActiva.classList.remove('hidden');
+
+            reservaActivaComercianteCache = data.data;
             const esAutorizado = data.data.estado_reserva === 'AUTORIZADO' || data.data.estado_reserva === 'AUTORIZADA';
+            const esRevision = data.data.estado_reserva === 'PAGO_EN_REVISION';
 
             if (esAutorizado) {
                 // Estado AUTORIZADO (Criterio 1: Habilitado para descarga de ficha oficial)
-                if (txtPuesto) txtPuesto.innerHTML = `<span style="color:#15803D;">✔ AUTORIZADO:</span> Puesto ${codigoPuesto}`;
+                if (txtPuesto) txtPuesto.innerHTML = `<span style="color:#15803D; display:inline-flex; align-items:center; gap:4px;"><svg class="ui-icon" style="width:14px;height:14px;stroke:#15803D;" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> AUTORIZADO:</span> Puesto ${codigoPuesto}`;
                 if (txtSub) txtSub.innerText = 'Tasa municipal TUPA validada. Su Ficha Oficial con Código QR firmado está lista para descargar.';
                 if (bannerActiva) {
                     bannerActiva.classList.remove('hidden');
@@ -2828,30 +2882,65 @@ async function verificarReservaActivaComerciante() {
                 if (btnSimularPlano) btnSimularPlano.classList.add('hidden');
                 if (btnSimularCat) btnSimularCat.classList.add('hidden');
                 if (btnSimularBanner) btnSimularBanner.classList.add('hidden');
+
+                const triggers = document.querySelectorAll('.btn-adjuntar-tupa-trigger');
+                triggers.forEach(t => t.classList.add('hidden'));
+            } else if (esRevision) {
+                // Estado PAGO_EN_REVISION: Voucher adjuntado (HU-06 Criterio 1)
+                if (txtPuesto) txtPuesto.innerHTML = `<span class="badge-pago-revision"><svg class="ui-icon" style="width:13px;height:13px;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 14 14"/></svg> PAGO EN REVISIÓN</span> Puesto ${codigoPuesto}`;
+                if (txtSub) txtSub.innerText = 'Su comprobante de tasa TUPA fue adjuntado correctamente y está siendo conciliado por la Subgerencia de Comercio.';
+                if (bannerActiva) {
+                    bannerActiva.classList.remove('hidden');
+                    bannerActiva.style.borderLeft = '4px solid #C5A15D';
+                }
+
+                if (tituloCat) tituloCat.innerHTML = `¡Pago en Revisión - Puesto ${codigoPuesto}!`;
+                if (txtCat) txtCat.innerText = 'Comprobante TUPA en validación municipal. Su autorización formal se emitirá al verificar el pago.';
+                if (boxRelojCat) boxRelojCat.classList.remove('hidden');
+                if (bannerCat) bannerCat.classList.remove('hidden');
+
+                if (btnCancelar) btnCancelar.classList.remove('hidden');
+
+                const triggers = document.querySelectorAll('.btn-adjuntar-tupa-trigger');
+                triggers.forEach(t => {
+                    t.classList.remove('hidden');
+                    t.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" style="stroke:currentColor; width:15px; height:15px;"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg> Ver / Actualizar Voucher TUPA';
+                });
+
+                if (data.data.fecha_vencimiento_24h) {
+                    iniciarTemporizador24h(new Date(data.data.fecha_vencimiento_24h));
+                }
             } else {
-                // Estado PENDIENTE_PAGO o PAGO_EN_REVISION (Criterio 2: Reserva activa con plazo perentorio de 24h)
-                if (txtPuesto) txtPuesto.innerText = `Tiene reservado el Puesto ${codigoPuesto}`;
-                if (txtSub) txtSub.innerText = 'Su reserva está vigente por 24 horas para pago TUPA. Puede cancelar si desea postular a otro casillero.';
+                // Estado PENDIENTE_PAGO (Criterio 2: Reserva activa con plazo perentorio de 24h)
+                const obsPago = (data.data.pago_tupa && data.data.pago_tupa.estado_pago === 'OBSERVADO' && data.data.pago_tupa.motivo_observacion)
+                    ? ` (Observación municipal: ${data.data.pago_tupa.motivo_observacion})`
+                    : '';
+                if (txtPuesto) txtPuesto.innerHTML = `<span style="color:#D97706; font-weight:700; display:inline-flex; align-items:center; gap:4px;"><svg class="ui-icon" style="width:14px;height:14px;stroke:#D97706;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> RESERVA PENDIENTE:</span> Puesto ${codigoPuesto}`;
+                if (txtSub) txtSub.innerText = `Su reserva está vigente por 24 horas para pago TUPA. Adjunte su comprobante antes del vencimiento.${obsPago}`;
                 if (bannerActiva) {
                     bannerActiva.classList.remove('hidden');
                     bannerActiva.style.borderLeft = '4px solid #C5A15D';
                 }
 
                 if (tituloCat) tituloCat.innerText = '¡Usted ya cuenta con una Reserva Activa!';
-                if (txtCat) txtCat.innerText = 'Dispone de 24 horas para abonar la tasa TUPA en caja municipal.';
+                if (txtCat) txtCat.innerText = 'Dispone de 24 horas para abonar la tasa TUPA en caja municipal y adjuntar el comprobante.';
                 if (boxRelojCat) boxRelojCat.classList.remove('hidden');
                 if (bannerCat) bannerCat.classList.remove('hidden');
 
                 if (btnCancelar) btnCancelar.classList.remove('hidden');
-                if (btnSimularPlano) btnSimularPlano.classList.remove('hidden');
-                if (btnSimularCat) btnSimularCat.classList.remove('hidden');
-                if (btnSimularBanner) btnSimularBanner.classList.remove('hidden');
+
+                const triggers = document.querySelectorAll('.btn-adjuntar-tupa-trigger');
+                triggers.forEach(t => {
+                    t.classList.remove('hidden');
+                    t.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" style="stroke:currentColor; width:15px; height:15px;"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg> Adjuntar Comprobante TUPA';
+                });
 
                 if (data.data.fecha_vencimiento_24h) {
                     iniciarTemporizador24h(new Date(data.data.fecha_vencimiento_24h));
                 }
             }
         } else {
+            reservaActivaComercianteCache = null;
             if (bannerActiva) bannerActiva.classList.add('hidden');
             if (bannerCat) bannerCat.classList.add('hidden');
             if (bannerPlano) bannerPlano.classList.add('hidden');
@@ -2862,6 +2951,164 @@ async function verificarReservaActivaComerciante() {
 }
 
 // ============================================================================
+// HISTORIA HU-05 / FSAH-8: CONTROL ELÉCTRICO Y DEFENSA CIVIL (Erik Ayala)
+// ============================================================================
+let catalogoArtefactosMemoria = [];
+let artefactosSeleccionadosReserva = {};
+let cargaSectorActualCache = null;
+
+async function obtenerCatalogoArtefactos() {
+    if (catalogoArtefactosMemoria.length > 0) return catalogoArtefactosMemoria;
+    try {
+        const res = await fetch('/api/electricidad/catalogo');
+        const json = await res.json();
+        if (json.ok && Array.isArray(json.data)) {
+            catalogoArtefactosMemoria = json.data;
+        }
+    } catch (e) {
+        console.warn('Error al cargar catálogo de artefactos:', e);
+    }
+    return catalogoArtefactosMemoria;
+}
+
+function renderizarGridArtefactos() {
+    const contenedor = document.getElementById('lista-artefactos-catalogo');
+    if (!contenedor) return;
+
+    contenedor.innerHTML = '';
+    catalogoArtefactosMemoria.forEach(art => {
+        const cant = artefactosSeleccionadosReserva[art.id_artefacto] || 0;
+        const itemCard = document.createElement('div');
+        itemCard.className = `artefacto-card-item ${cant > 0 ? 'activo' : ''}`;
+        itemCard.id = `item-art-${art.id_artefacto}`;
+
+        itemCard.innerHTML = `
+            <div class="artefacto-info">
+                <span class="artefacto-nombre">${art.nombre_equipo}</span>
+                <span class="artefacto-potencia-badge">${art.potencia_nominal_w} W (${(art.potencia_nominal_w / 1000).toFixed(2)} kW)</span>
+            </div>
+            <div class="artefacto-qty-controls">
+                <button type="button" class="btn-qty btn-restar-art" data-id="${art.id_artefacto}">-</button>
+                <input type="text" class="input-qty" id="qty-art-${art.id_artefacto}" value="${cant}" readonly>
+                <button type="button" class="btn-qty btn-sumar-art" data-id="${art.id_artefacto}">+</button>
+            </div>
+        `;
+
+        const btnMenos = itemCard.querySelector('.btn-restar-art');
+        const btnMas = itemCard.querySelector('.btn-sumar-art');
+
+        btnMenos.onclick = (e) => {
+            e.stopPropagation();
+            const act = artefactosSeleccionadosReserva[art.id_artefacto] || 0;
+            if (act > 0) {
+                artefactosSeleccionadosReserva[art.id_artefacto] = act - 1;
+                actualizarVisualItemArtefacto(art.id_artefacto);
+                actualizarCalculoCargaElectrica();
+            }
+        };
+
+        btnMas.onclick = (e) => {
+            e.stopPropagation();
+            const act = artefactosSeleccionadosReserva[art.id_artefacto] || 0;
+            if (act < 10) {
+                artefactosSeleccionadosReserva[art.id_artefacto] = act + 1;
+                actualizarVisualItemArtefacto(art.id_artefacto);
+                actualizarCalculoCargaElectrica();
+            }
+        };
+
+        contenedor.appendChild(itemCard);
+    });
+}
+
+function actualizarVisualItemArtefacto(idArtefacto) {
+    const input = document.getElementById(`qty-art-${idArtefacto}`);
+    const card = document.getElementById(`item-art-${idArtefacto}`);
+    const cant = artefactosSeleccionadosReserva[idArtefacto] || 0;
+    if (input) input.value = cant;
+    if (card) {
+        if (cant > 0) card.classList.add('activo');
+        else card.classList.remove('activo');
+    }
+}
+
+function actualizarCalculoCargaElectrica() {
+    let totalW = 0;
+    Object.entries(artefactosSeleccionadosReserva).forEach(([idArt, cant]) => {
+        const art = catalogoArtefactosMemoria.find(a => a.id_artefacto === parseInt(idArt, 10));
+        if (art && cant > 0) {
+            totalW += cant * art.potencia_nominal_w;
+        }
+    });
+
+    const declaradaKw = Number((totalW / 1000).toFixed(2));
+    const txtDeclarada = document.getElementById('resumen-potencia-declarada-txt');
+    if (txtDeclarada) {
+        txtDeclarada.innerText = `${declaradaKw.toFixed(2)} kW (${totalW} W)`;
+    }
+
+    const cargaBaseSectorW = cargaSectorActualCache ? cargaSectorActualCache.potencia_acumulada_w : 0;
+    const cargaProyectadaW = cargaBaseSectorW + totalW;
+    const cargaProyectadaKw = Number((cargaProyectadaW / 1000).toFixed(2));
+    const limiteW = 15000;
+    const limiteKw = 15.0;
+
+    const txtProyectada = document.getElementById('resumen-carga-proyectada-txt');
+    if (txtProyectada) {
+        txtProyectada.innerText = `${cargaProyectadaKw.toFixed(2)} kW / ${limiteKw.toFixed(2)} kW`;
+        txtProyectada.style.color = cargaProyectadaW > limiteW ? '#B91C1C' : '#183B46';
+    }
+
+    // Actualizar barra de progreso del medidor
+    const barra = document.getElementById('sector-barra-carga-fill');
+    const alertaBox = document.getElementById('alerta-sobrecarga-defensa-civil');
+    const alertaSub = document.getElementById('sector-alerta-porcentaje-txt');
+    const txtDisp = document.getElementById('sector-disponible-kw-txt');
+    const pct = Math.min(100, Number(((cargaProyectadaW / limiteW) * 100).toFixed(1)));
+
+    if (barra) {
+        barra.style.width = `${pct}%`;
+        if (cargaProyectadaW > limiteW) {
+            barra.className = 'lte-progress-fill lte-fill-red';
+        } else if (pct > 80) {
+            barra.className = 'lte-progress-fill lte-fill-amber';
+        } else {
+            barra.className = 'lte-progress-fill lte-fill-green';
+        }
+    }
+
+    if (txtDisp) {
+        const dispKw = Math.max(0, Number(((limiteW - cargaProyectadaW) / 1000).toFixed(2)));
+        txtDisp.innerText = `${dispKw.toFixed(2)} kW`;
+    }
+
+    // REGLA OFICIAL DEFENSA CIVIL: TOPE SUPERADO (Criterio 2 HU-05)
+    const btnConfirmar = document.getElementById('btn-confirmar-modal-reserva');
+    if (cargaProyectadaW > limiteW) {
+        if (alertaBox) alertaBox.classList.remove('hidden');
+        if (alertaSub) {
+            alertaSub.className = 'tag-status-pill tag-pill-bloqueado';
+            alertaSub.innerText = 'SOBRECARGA DEFENSA CIVIL';
+        }
+        if (btnConfirmar) {
+            btnConfirmar.disabled = true;
+            btnConfirmar.innerText = 'Tope 15 kW Superado - Solo Modalidad Sin Luz';
+            btnConfirmar.title = 'Capacidad eléctrica máxima del sector alcanzada por normas de Defensa Civil. Solo puede postular en modalidad sin fluido eléctrico.';
+        }
+    } else {
+        if (alertaBox) alertaBox.classList.add('hidden');
+        if (alertaSub) {
+            alertaSub.className = pct > 80 ? 'tag-status-pill tag-pill-reservado' : 'tag-status-pill tag-pill-disponible';
+            alertaSub.innerText = pct > 80 ? 'CAPACIDAD LÍMITE' : 'DISPONIBLE';
+        }
+        if (btnConfirmar) {
+            btnConfirmar.disabled = false;
+            btnConfirmar.innerText = 'Confirmar Reserva de este Puesto';
+            btnConfirmar.title = '';
+        }
+    }
+}
+
 // HISTORIA FSAH-10: DESCARGA DE FICHA MUNICIPAL Y VALIDACIÓN DE PAGO (Aldo Marcos)
 // ============================================================================
 async function descargarAutorizacionOficial() {
@@ -2935,12 +3182,53 @@ async function simularValidacionPagoTupa() {
     }
 }
 
-function abrirModalReservaComerciante(puesto) {
+async function abrirModalReservaComerciante(puesto) {
     puestoSeleccionadoParaReserva = puesto;
     reservaModalCodigo.innerText = `PUESTO ${puesto.codigo_puesto}`;
     reservaModalDesc.innerText = puesto.descripcion || 'Puesto reglamentario de 2.00 m × 2.00 m (4.00 m²)';
     reservaModalGiro.innerText = feriaSeleccionadaComerciante ? feriaSeleccionadaComerciante.giro_comercial : 'Giro Autorizado';
     reservaModalPrecio.innerText = `S/ ${Number(puesto.precio_tupa || 45).toFixed(2)}`;
+
+    // Reiniciar selección eléctrica
+    artefactosSeleccionadosReserva = {};
+    const radioSinLuz = document.getElementById('radio-modalidad-sin-luz');
+    const panelArtefactos = document.getElementById('panel-artefactos-electricos');
+    const alertaSobrecarga = document.getElementById('alerta-sobrecarga-defensa-civil');
+    const btnConfirmar = document.getElementById('btn-confirmar-modal-reserva');
+
+    if (radioSinLuz) radioSinLuz.checked = true;
+    if (panelArtefactos) panelArtefactos.classList.add('hidden');
+    if (alertaSobrecarga) alertaSobrecarga.classList.add('hidden');
+    if (btnConfirmar) {
+        btnConfirmar.disabled = false;
+        btnConfirmar.innerText = 'Confirmar Reserva de este Puesto';
+    }
+
+    // Obtener catálogo y métricas del sector de este puesto
+    await obtenerCatalogoArtefactos();
+    renderizarGridArtefactos();
+
+    const idSector = puesto.id_sector || 1;
+    try {
+        const resSector = await fetch(`/api/electricidad/sector/${idSector}`);
+        const dataSector = await resSector.json();
+        if (dataSector.ok) {
+            cargaSectorActualCache = dataSector.data;
+            const sectorTxt = document.getElementById('label-nombre-sector-elec');
+            if (sectorTxt) sectorTxt.innerText = `Sector: ${cargaSectorActualCache.nombre_sector || 'Sector Ferial'}`;
+            const actualTxt = document.getElementById('sector-carga-actual-txt');
+            if (actualTxt) actualTxt.innerText = `${cargaSectorActualCache.potencia_acumulada_kw.toFixed(2)} kW`;
+            const dispTxt = document.getElementById('sector-disponible-kw-txt');
+            if (dispTxt) dispTxt.innerText = `${cargaSectorActualCache.potencia_disponible_kw.toFixed(2)} kW`;
+            const barra = document.getElementById('sector-barra-carga-fill');
+            if (barra) {
+                barra.style.width = `${cargaSectorActualCache.porcentaje_uso}%`;
+                barra.className = cargaSectorActualCache.porcentaje_uso >= 100 ? 'lte-progress-fill lte-fill-red' : (cargaSectorActualCache.porcentaje_uso > 80 ? 'lte-progress-fill lte-fill-amber' : 'lte-progress-fill lte-fill-green');
+            }
+        }
+    } catch (e) {
+        console.warn('No se pudo cargar la métrica de carga del sector:', e);
+    }
 
     modalReservaComerciante.classList.remove('hidden');
 }
@@ -2952,6 +3240,30 @@ function configurarModalReservaComerciante() {
 
     if (btnCerrarReservaModal) btnCerrarReservaModal.onclick = cerrarModal;
     if (btnCancelarModalReserva) btnCancelarModalReserva.onclick = cerrarModal;
+
+    // Conectar radios de modalidad eléctrica (HU-05)
+    const radioSinLuz = document.getElementById('radio-modalidad-sin-luz');
+    const radioConLuz = document.getElementById('radio-modalidad-con-luz');
+    const panelArtefactos = document.getElementById('panel-artefactos-electricos');
+
+    if (radioSinLuz) {
+        radioSinLuz.onchange = () => {
+            if (panelArtefactos) panelArtefactos.classList.add('hidden');
+            const alertaBox = document.getElementById('alerta-sobrecarga-defensa-civil');
+            if (alertaBox) alertaBox.classList.add('hidden');
+            if (btnConfirmarModalReserva) {
+                btnConfirmarModalReserva.disabled = false;
+                btnConfirmarModalReserva.innerText = 'Confirmar Reserva de este Puesto';
+            }
+        };
+    }
+
+    if (radioConLuz) {
+        radioConLuz.onchange = () => {
+            if (panelArtefactos) panelArtefactos.classList.remove('hidden');
+            actualizarCalculoCargaElectrica();
+        };
+    }
 
     // Botón cancelar / liberar reserva activa
     const btnCancelarMiReserva = document.getElementById('btn-cancelar-mi-reserva');
@@ -3006,6 +3318,22 @@ function configurarModalReservaComerciante() {
             btnConfirmarModalReserva.disabled = true;
             btnConfirmarModalReserva.innerText = 'Procesando Transacción Segura...';
 
+            // Armar payload con artefactos si postuló con luz (HU-05)
+            const reqBody = {
+                id_puesto: puestoSeleccionadoParaReserva.id_puesto
+            };
+
+            const radioConLuz = document.getElementById('radio-modalidad-con-luz');
+            if (radioConLuz && radioConLuz.checked) {
+                const artefactosAEnviar = Object.entries(artefactosSeleccionadosReserva)
+                    .filter(([_, cant]) => cant > 0)
+                    .map(([id, cant]) => ({
+                        id_artefacto: parseInt(id, 10),
+                        cantidad: cant
+                    }));
+                reqBody.artefactos = artefactosAEnviar;
+            }
+
             try {
                 const res = await fetch('/api/reservas', {
                     method: 'POST',
@@ -3013,9 +3341,7 @@ function configurarModalReservaComerciante() {
                         'Content-Type': 'application/json',
                         'Authorization': `Bearer ${sesionActiva.token}`
                     },
-                    body: JSON.stringify({
-                        id_puesto: puestoSeleccionadoParaReserva.id_puesto
-                    })
+                    body: JSON.stringify(reqBody)
                 });
 
                 let data = null;
@@ -3026,9 +3352,9 @@ function configurarModalReservaComerciante() {
                     const txt = await res.text();
                     throw new Error(txt || `Error del servidor HTTP ${res.status}`);
                 }
-                cerrarModal();
 
                 if (res.status === 201) {
+                    cerrarModal();
                     if (alertaConcurrencia) alertaConcurrencia.classList.add('hidden');
                     if (alertaAntiacaparamiento) alertaAntiacaparamiento.classList.add('hidden');
 
@@ -3043,7 +3369,10 @@ function configurarModalReservaComerciante() {
                     if (bannerExitoReserva) bannerExitoReserva.classList.remove('hidden');
                     iniciarTemporizador24h(fechaFin);
 
-                    mostrarNotificacion('¡Reserva confirmada exitosamente por 24 horas!');
+                    const mensajeExito = data.carga_electrica 
+                        ? `¡Reserva confirmada con suministro eléctrico de ${data.carga_electrica.potencia_declarada_kw} kW!`
+                        : '¡Reserva confirmada exitosamente por 24 horas!';
+                    mostrarNotificacion(mensajeExito);
                     
                     // Refrescar estado y mapa
                     puestoSeleccionadoParaReserva.estado = 'RESERVADO';
@@ -3059,13 +3388,26 @@ function configurarModalReservaComerciante() {
                         }
                         cargarPlanoFeriaComerciante(feriaSeleccionadaComerciante);
                     }
+                    verificarReservaActivaComerciante();
+                } else if (res.status === 422 && data.codigo === 'SOBRECARGA_ELECTRICA_DEFENSA_CIVIL') {
+                    // Criterio 2 HU-05: Tope Superado
+                    if (bannerExitoReserva) bannerExitoReserva.classList.add('hidden');
+                    const alertaBox = document.getElementById('alerta-sobrecarga-defensa-civil');
+                    if (alertaBox) {
+                        alertaBox.classList.remove('hidden');
+                        const txtA = document.getElementById('texto-alerta-sobrecarga');
+                        if (txtA) txtA.innerText = data.error;
+                    }
+                    mostrarNotificacion(`Defensa Civil: ${data.error}`, true);
                 } else if (res.status === 409) {
+                    cerrarModal();
                     if (bannerExitoReserva) bannerExitoReserva.classList.add('hidden');
                     if (alertaAntiacaparamiento) alertaAntiacaparamiento.classList.add('hidden');
                     if (alertaConcurrencia) alertaConcurrencia.classList.remove('hidden');
 
                     mostrarNotificacion('Conflicto de Concurrencia: Puesto tomado por otro comerciante.', true);
                 } else if (res.status === 400 && data.codigo === 'LIMITE_PUESTO_EXCEDIDO') {
+                    cerrarModal();
                     if (bannerExitoReserva) bannerExitoReserva.classList.add('hidden');
                     if (alertaConcurrencia) alertaConcurrencia.classList.add('hidden');
                     if (alertaAntiacaparamiento) alertaAntiacaparamiento.classList.remove('hidden');
@@ -3110,7 +3452,9 @@ async function inicializarModuloCatastro() {
     adminViewEditor.classList.add('hidden');
     adminViewTablero.classList.remove('hidden');
 
+    configurarBandejaPagosAdmin();
     await cargarTableroFeriasAdmin();
+    await cargarBandejaPagosAdmin();
 }
 
 async function inicializarModuloReservas() {
@@ -3135,6 +3479,8 @@ async function inicializarModuloReservas() {
         if (btn) btn.onclick = simularValidacionPagoTupa;
     });
 
+    inicializarModuloPagoTupa();
+
     // Mostrar catálogo de ferias por defecto
     comercianteViewPlano.classList.add('hidden');
     comercianteViewCatalogo.classList.remove('hidden');
@@ -3151,8 +3497,20 @@ function iniciarTemporizador24h(fechaFin) {
         const diff = fechaFin.getTime() - ahora;
 
         if (diff <= 0) {
-            if (contador24hReloj) contador24hReloj.innerText = '00:00:00 (PLAZO EXPIRADO)';
+            if (contador24hReloj) contador24hReloj.innerText = '00:00:00 (EXPIRADO)';
             clearInterval(intervalReloj24h);
+            
+            // Criterio 2: Expiración por Falta de Pago - cancelar automáticamente y liberar puesto
+            fetch('/api/pagos/verificar-expiracion', { method: 'POST' })
+                .then(r => r.json())
+                .then(res => {
+                    if (res && res.expiradas_canceladas > 0) {
+                        mostrarNotificacion('El plazo de 24 horas para adjuntar comprobante TUPA ha expirado. Su reserva fue cancelada.', true);
+                        verificarReservaActivaComerciante();
+                        if (feriaSeleccionadaComerciante) cargarPlanoFeriaComerciante(feriaSeleccionadaComerciante);
+                    }
+                })
+                .catch(() => {});
             return;
         }
 
@@ -3161,11 +3519,415 @@ function iniciarTemporizador24h(fechaFin) {
         const segundos = Math.floor((diff % (1000 * 60)) / 1000);
 
         const pad = (n) => String(n).padStart(2, '0');
-        if (contador24hReloj) contador24hReloj.innerText = `${pad(horas)}:${pad(minutos)}:${pad(segundos)}`;
+        const txtTiempo = `${pad(horas)}:${pad(minutos)}:${pad(segundos)}`;
+        if (contador24hReloj) contador24hReloj.innerText = txtTiempo;
+        const contadorRelojCat = document.getElementById('contador-24h-reloj-cat');
+        if (contadorRelojCat) contadorRelojCat.innerText = txtTiempo;
+        const relojModal = document.getElementById('tupa-reloj-modal');
+        if (relojModal) relojModal.innerText = txtTiempo;
     };
 
     actualizarReloj();
     intervalReloj24h = setInterval(actualizarReloj, 1000);
+}
+
+// ============================================================================
+// HISTORIA FSAH-9: CARGA Y VALIDACIÓN DE COMPROBANTE TUPA (HU-06 - Edson Huaman)
+// ============================================================================
+let reservaActivaComercianteCache = null;
+let voucherFotoBase64Tupa = null;
+let bandejaPagosAdminConfigurada = false;
+let cachePagosPendientesAdmin = [];
+
+const modalPagoTupa = document.getElementById('modal-pago-tupa');
+const btnCerrarModalPagoTupa = document.getElementById('btn-cerrar-modal-pago-tupa');
+const btnCancelarModalPagoTupa = document.getElementById('btn-cancelar-modal-pago-tupa');
+const btnConfirmarPagoTupa = document.getElementById('btn-confirmar-pago-tupa');
+const inputTupaIdReserva = document.getElementById('tupa-id-reserva');
+const inputTupaNumRecibo = document.getElementById('tupa-numero-recibo');
+const tupaVoucherDropzone = document.getElementById('tupa-voucher-dropzone');
+const tupaVoucherFile = document.getElementById('tupa-voucher-file');
+const tupaVoucherPlaceholder = document.getElementById('tupa-voucher-placeholder');
+const tupaVoucherPreviewBox = document.getElementById('tupa-voucher-preview-box');
+const tupaVoucherPreviewImg = document.getElementById('tupa-voucher-preview-img');
+const btnTupaQuitarFoto = document.getElementById('btn-tupa-quitar-foto');
+const btnTupaVoucherDemo = document.getElementById('btn-tupa-voucher-demo');
+const tupaAlertaMensaje = document.getElementById('tupa-alerta-mensaje');
+const tupaAlertaTexto = document.getElementById('tupa-alerta-texto');
+const tupaResumenPuesto = document.getElementById('tupa-resumen-puesto');
+const tupaResumenMonto = document.getElementById('tupa-resumen-monto');
+const tupaRelojModal = document.getElementById('tupa-reloj-modal');
+
+function inicializarModuloPagoTupa() {
+    if (btnCerrarModalPagoTupa) btnCerrarModalPagoTupa.onclick = cerrarModalPagoTupa;
+    if (btnCancelarModalPagoTupa) btnCancelarModalPagoTupa.onclick = cerrarModalPagoTupa;
+    if (btnConfirmarPagoTupa) btnConfirmarPagoTupa.onclick = registrarPagoTupaSubmit;
+
+    // Conectar botones de apertura en banners
+    const triggers = document.querySelectorAll('.btn-adjuntar-tupa-trigger');
+    triggers.forEach(btn => {
+        btn.onclick = abrirModalPagoTupa;
+    });
+
+    // Dropzone de Voucher
+    if (tupaVoucherDropzone && tupaVoucherFile) {
+        tupaVoucherDropzone.onclick = (e) => {
+            if (e.target && e.target.id === 'btn-tupa-quitar-foto') return;
+            tupaVoucherFile.click();
+        };
+
+        tupaVoucherFile.onchange = (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (file) procesarArchivoVoucher(file);
+        };
+
+        tupaVoucherDropzone.ondragover = (e) => {
+            e.preventDefault();
+            tupaVoucherDropzone.style.borderColor = '#183B46';
+        };
+
+        tupaVoucherDropzone.ondragleave = (e) => {
+            e.preventDefault();
+            tupaVoucherDropzone.style.borderColor = '#C5A15D';
+        };
+
+        tupaVoucherDropzone.ondrop = (e) => {
+            e.preventDefault();
+            tupaVoucherDropzone.style.borderColor = '#C5A15D';
+            const file = e.dataTransfer.files && e.dataTransfer.files[0];
+            if (file) procesarArchivoVoucher(file);
+        };
+    }
+
+    if (btnTupaQuitarFoto) {
+        btnTupaQuitarFoto.onclick = (e) => {
+            e.stopPropagation();
+            limpiarFotoVoucher();
+        };
+    }
+
+    if (btnTupaVoucherDemo) {
+        btnTupaVoucherDemo.onclick = (e) => {
+            e.stopPropagation();
+            cargarVoucherDemoTupa();
+        };
+    }
+}
+
+function procesarArchivoVoucher(file) {
+    if (!file.type.startsWith('image/')) {
+        mostrarErrorModalTupa('El archivo seleccionado debe ser una imagen válida (JPG, PNG, WebP o SVG).');
+        return;
+    }
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+        establecerFotoVoucher(evt.target.result);
+    };
+    reader.readAsDataURL(file);
+}
+
+function establecerFotoVoucher(dataUrl) {
+    voucherFotoBase64Tupa = dataUrl;
+    if (tupaVoucherPreviewImg) tupaVoucherPreviewImg.src = dataUrl;
+    if (tupaVoucherPlaceholder) tupaVoucherPlaceholder.classList.add('hidden');
+    if (tupaVoucherPreviewBox) tupaVoucherPreviewBox.classList.remove('hidden');
+    ocultarErrorModalTupa();
+}
+
+function limpiarFotoVoucher() {
+    voucherFotoBase64Tupa = null;
+    if (tupaVoucherFile) tupaVoucherFile.value = '';
+    if (tupaVoucherPreviewImg) tupaVoucherPreviewImg.src = '';
+    if (tupaVoucherPlaceholder) tupaVoucherPlaceholder.classList.remove('hidden');
+    if (tupaVoucherPreviewBox) tupaVoucherPreviewBox.classList.add('hidden');
+}
+
+function cargarVoucherDemoTupa() {
+    const numRandom = Math.floor(1000 + Math.random() * 9000);
+    const codigoGenerado = `REC-2026-${numRandom}`;
+    if (inputTupaNumRecibo) inputTupaNumRecibo.value = codigoGenerado;
+
+    const codPuesto = (reservaActivaComercianteCache && reservaActivaComercianteCache.codigo_puesto)
+        ? reservaActivaComercianteCache.codigo_puesto
+        : 'REGISTRADO 2.00 x 2.00 m';
+    const montoTupa = Number((reservaActivaComercianteCache && reservaActivaComercianteCache.precio_tupa) || 45).toFixed(2);
+
+    // Generar comprobante oficial de caja municipal en SVG con datos institucionales
+    const svgDemo = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240" width="400" height="240">
+        <rect width="400" height="240" fill="#FFFFFF" stroke="#183B46" stroke-width="3" rx="8"/>
+        <rect width="400" height="42" fill="#183B46" rx="8"/>
+        <text x="200" y="26" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#F4F2EC" text-anchor="middle">MUNICIPALIDAD PROVINCIAL DE HUAMANGA</text>
+        <text x="200" y="60" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#183B46" text-anchor="middle">CAJA MUNICIPAL - COMPROBANTE DE PAGO TUPA</text>
+        <line x1="20" y1="72" x2="380" y2="72" stroke="#E2DDD3" stroke-width="1.5"/>
+        <text x="30" y="95" font-family="monospace" font-size="12" fill="#14262E">N° COMPROBANTE : ${codigoGenerado}</text>
+        <text x="30" y="118" font-family="monospace" font-size="12" fill="#14262E">CONCEPTO       : TASA USO TEMPORAL DE VÍA</text>
+        <text x="30" y="141" font-family="monospace" font-size="12" fill="#14262E">FECHA EMISIÓN  : ${new Date().toLocaleDateString('es-PE')} ${new Date().toLocaleTimeString('es-PE')}</text>
+        <text x="30" y="164" font-family="monospace" font-size="12" fill="#14262E">PUESTO FERIAL  : ${codPuesto}</text>
+        <line x1="20" y1="180" x2="380" y2="180" stroke="#E2DDD3" stroke-width="1.5"/>
+        <text x="30" y="210" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#15803D">TOTAL ABONADO : S/ ${montoTupa}</text>
+        <rect x="270" y="190" width="100" height="28" fill="#FEF3C7" stroke="#FCD34D" rx="4"/>
+        <text x="320" y="209" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#92400E" text-anchor="middle">PAGADO CAJA</text>
+    </svg>`;
+
+    const dataUrl = 'data:image/svg+xml;utf8,' + encodeURIComponent(svgDemo);
+    establecerFotoVoucher(dataUrl);
+    mostrarNotificacion('Comprobante demo de Caja Municipal cargado exitosamente.');
+}
+
+function mostrarErrorModalTupa(mensaje) {
+    if (tupaAlertaTexto) tupaAlertaTexto.innerText = mensaje;
+    if (tupaAlertaMensaje) tupaAlertaMensaje.classList.remove('hidden');
+}
+
+function ocultarErrorModalTupa() {
+    if (tupaAlertaMensaje) tupaAlertaMensaje.classList.add('hidden');
+}
+
+function abrirModalPagoTupa() {
+    if (!reservaActivaComercianteCache) {
+        mostrarNotificacion('No se encontró una reserva activa para adjuntar pago.', true);
+        return;
+    }
+
+    ocultarErrorModalTupa();
+    if (inputTupaIdReserva) inputTupaIdReserva.value = reservaActivaComercianteCache.id_reserva;
+
+    // Actualizar resumen con código de puesto y tasa TUPA reales
+    const codMostrar = reservaActivaComercianteCache.codigo_puesto || `Puesto #${reservaActivaComercianteCache.id_puesto}`;
+    const montoMostrar = Number(reservaActivaComercianteCache.precio_tupa || 45).toFixed(2);
+    if (tupaResumenPuesto) {
+        tupaResumenPuesto.innerText = codMostrar;
+    }
+    if (tupaResumenMonto) {
+        tupaResumenMonto.innerText = `S/ ${montoMostrar}`;
+    }
+
+    // Si ya había un voucher registrado (ej. en revisión), precargarlo
+    if (reservaActivaComercianteCache.pago_tupa && reservaActivaComercianteCache.pago_tupa.voucher_foto_url) {
+        if (inputTupaNumRecibo) inputTupaNumRecibo.value = reservaActivaComercianteCache.pago_tupa.numero_recibo || '';
+        establecerFotoVoucher(reservaActivaComercianteCache.pago_tupa.voucher_foto_url);
+    } else if (!voucherFotoBase64Tupa) {
+        limpiarFotoVoucher();
+        if (inputTupaNumRecibo) inputTupaNumRecibo.value = '';
+    }
+
+    const contadorReloj = document.getElementById('contador-24h-reloj');
+    if (tupaRelojModal && contadorReloj) {
+        tupaRelojModal.innerText = contadorReloj.innerText;
+    }
+
+    if (modalPagoTupa) modalPagoTupa.classList.remove('hidden');
+}
+
+function cerrarModalPagoTupa() {
+    if (modalPagoTupa) modalPagoTupa.classList.add('hidden');
+    ocultarErrorModalTupa();
+}
+
+async function registrarPagoTupaSubmit() {
+    if (!sesionActiva || !sesionActiva.token) {
+        mostrarNotificacion('Sesión expirada. Inicie sesión nuevamente.', true);
+        return;
+    }
+
+    const idReserva = inputTupaIdReserva ? inputTupaIdReserva.value : null;
+    const numRecibo = inputTupaNumRecibo ? inputTupaNumRecibo.value.trim() : '';
+
+    if (!numRecibo) {
+        mostrarErrorModalTupa('Debe ingresar el número de comprobante o código de operación de caja.');
+        if (inputTupaNumRecibo) inputTupaNumRecibo.focus();
+        return;
+    }
+
+    if (!voucherFotoBase64Tupa) {
+        mostrarErrorModalTupa('Debe adjuntar la imagen o captura del voucher de pago (o hacer clic en "Cargar Comprobante Demo").');
+        return;
+    }
+
+    const montoReal = Number((reservaActivaComercianteCache && reservaActivaComercianteCache.precio_tupa) || 45);
+
+    try {
+        if (btnConfirmarPagoTupa) {
+            btnConfirmarPagoTupa.disabled = true;
+            btnConfirmarPagoTupa.innerText = 'Registrando...';
+        }
+
+        const res = await fetch('/api/pagos/voucher', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${sesionActiva.token}`
+            },
+            body: JSON.stringify({
+                id_reserva: idReserva,
+                numero_recibo: numRecibo,
+                voucher_foto_url: voucherFotoBase64Tupa,
+                monto: montoReal
+            })
+        });
+
+        const data = await res.json();
+
+        if (res.ok && data.ok) {
+            cerrarModalPagoTupa();
+            limpiarFotoVoucher();
+            mostrarNotificacion('¡Comprobante TUPA registrado con éxito! Su solicitud pasó a PAGO_EN_REVISION.');
+            await verificarReservaActivaComerciante();
+            if (feriaSeleccionadaComerciante) {
+                cargarPlanoFeriaComerciante(feriaSeleccionadaComerciante);
+            }
+        } else {
+            mostrarErrorModalTupa(data.error || 'No se pudo registrar el comprobante.');
+        }
+    } catch (err) {
+        mostrarErrorModalTupa('Error de conexión al registrar comprobante: ' + err.message);
+    } finally {
+        if (btnConfirmarPagoTupa) {
+            btnConfirmarPagoTupa.disabled = false;
+            btnConfirmarPagoTupa.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" style="stroke:currentColor;"><polyline points="20 6 9 17 4 12"/></svg> Registrar Comprobante TUPA';
+        }
+    }
+}
+
+// Bandeja de Conciliación de Pagos TUPA para ADMIN_MUNICIPAL
+function configurarBandejaPagosAdmin() {
+    if (bandejaPagosAdminConfigurada) return;
+    bandejaPagosAdminConfigurada = true;
+
+    const btnActualizar = document.getElementById('btn-actualizar-pagos-admin');
+    if (btnActualizar) {
+        btnActualizar.addEventListener('click', () => cargarBandejaPagosAdmin());
+    }
+
+    const modalVisor = document.getElementById('modal-visor-voucher-admin');
+    const btnCerrarVisor = document.getElementById('btn-cerrar-visor-voucher');
+    if (btnCerrarVisor && modalVisor) {
+        btnCerrarVisor.addEventListener('click', () => modalVisor.classList.add('hidden'));
+    }
+}
+
+async function cargarBandejaPagosAdmin() {
+    const tbody = document.getElementById('admin-pagos-pendientes-tbody');
+    const badgeCount = document.getElementById('admin-pagos-pendientes-badge');
+    if (!tbody || !sesionActiva || !sesionActiva.token) return;
+
+    try {
+        const res = await fetch('/api/pagos/pendientes', {
+            headers: { 'Authorization': `Bearer ${sesionActiva.token}` }
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) return;
+
+        const pagos = Array.isArray(data.pagos) ? data.pagos : [];
+        cachePagosPendientesAdmin = pagos;
+
+        if (badgeCount) {
+            badgeCount.innerText = `${pagos.length} ${pagos.length === 1 ? 'pendiente' : 'pendientes'}`;
+        }
+
+        if (pagos.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:24px; color:var(--muni-gray);">No hay comprobantes TUPA pendientes de conciliación en este momento.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = '';
+        pagos.forEach(p => {
+            const tr = document.createElement('tr');
+            const puestoStr = p.codigo_puesto || `Puesto #${p.id_reserva}`;
+            const titularStr = p.comerciante_nombre || 'Comerciante Registrado';
+            const dniStr = p.comerciante_dni ? `DNI: ${p.comerciante_dni}` : '';
+
+            tr.innerHTML = `
+                <td><strong>${puestoStr}</strong></td>
+                <td>
+                    <div style="font-weight:600;">${titularStr}</div>
+                    <small style="color:var(--muni-gray);">${dniStr}</small>
+                </td>
+                <td><code>${p.numero_recibo}</code></td>
+                <td><strong style="color:#15803D;">S/ ${Number(p.monto || 45).toFixed(2)}</strong></td>
+                <td>
+                    <button type="button" class="btn-ver-voucher-mini" data-id-pago="${p.id_pago}">
+                        <svg class="ui-icon" style="width:14px;height:14px;" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        Ver Voucher
+                    </button>
+                </td>
+                <td style="text-align:right;">
+                    <div style="display:inline-flex; gap:8px; justify-content:flex-end;">
+                        <button type="button" class="btn-tupa-aprobar" data-id-pago="${p.id_pago}">
+                            <svg class="ui-icon" style="width:14px;height:14px;stroke:currentColor;" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                            Aprobar
+                        </button>
+                        <button type="button" class="btn-tupa-observar" data-id-pago="${p.id_pago}">
+                            Observar
+                        </button>
+                    </div>
+                </td>
+            `;
+
+            const btnVer = tr.querySelector('.btn-ver-voucher-mini');
+            if (btnVer) {
+                btnVer.onclick = () => abrirVisorVoucherAdmin(p);
+            }
+
+            const btnAprobar = tr.querySelector('.btn-tupa-aprobar');
+            if (btnAprobar) {
+                btnAprobar.onclick = () => procesarConciliacionAdmin(p.id_pago, 'APROBAR');
+            }
+
+            const btnObservar = tr.querySelector('.btn-tupa-observar');
+            if (btnObservar) {
+                btnObservar.onclick = () => {
+                    const motivo = window.prompt('Ingrese el motivo de observación del comprobante:', 'Comprobante ilegible o código de operación no coincide en Caja Municipal.');
+                    if (motivo === null) return;
+                    procesarConciliacionAdmin(p.id_pago, 'OBSERVAR', motivo.trim() || 'Comprobante observado por Caja Municipal.');
+                };
+            }
+
+            tbody.appendChild(tr);
+        });
+    } catch (err) {
+        console.error('Error al cargar bandeja de pagos TUPA:', err);
+    }
+}
+
+function abrirVisorVoucherAdmin(pago) {
+    const modalVisor = document.getElementById('modal-visor-voucher-admin');
+    const imgVisor = document.getElementById('visor-voucher-img');
+    const tituloVisor = document.getElementById('visor-voucher-titulo');
+    if (!modalVisor || !imgVisor) return;
+
+    if (tituloVisor) {
+        tituloVisor.innerText = `Recibo ${pago.numero_recibo} — ${pago.codigo_puesto || 'Reserva #' + pago.id_reserva}`;
+    }
+    imgVisor.src = pago.voucher_foto_url || '';
+    modalVisor.classList.remove('hidden');
+}
+
+async function procesarConciliacionAdmin(idPago, accion, motivoObservacion = null) {
+    if (!sesionActiva || !sesionActiva.token) return;
+    try {
+        const res = await fetch(`/api/pagos/${idPago}/conciliar`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${sesionActiva.token}`
+            },
+            body: JSON.stringify({
+                accion,
+                motivo_observacion: motivoObservacion
+            })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+            mostrarNotificacion(data.error || 'No se pudo procesar el dictamen del pago.', true);
+            return;
+        }
+        mostrarNotificacion(data.mensaje || 'Dictamen registrado exitosamente.');
+        await cargarBandejaPagosAdmin();
+        await cargarTableroFeriasAdmin();
+    } catch (err) {
+        mostrarNotificacion('Error al conciliar pago: ' + err.message, true);
+    }
 }
 
 // ============================================================================
@@ -3287,6 +4049,7 @@ function inicializarModuloFiscalizacion(usuario) {
     }
 
     cargarHistorialFiscalizacion();
+    inicializarModuloActasInfraccion(usuario);
 }
 
 function vincularEventosFiscalizacion() {
@@ -3538,6 +4301,13 @@ function renderizarResultadoConforme(datos) {
 
     resultadoConforme.classList.remove('hidden');
     resultadoConforme.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    // Preseleccionar puesto escaneado en el formulario de actas si aplica
+    const selectPuestoActa = document.getElementById('select-fisc-puesto');
+    if (selectPuestoActa && puesto.id_puesto) {
+        selectPuestoActa.value = String(puesto.id_puesto);
+        selectPuestoActa.dispatchEvent(new Event('change'));
+    }
 }
 
 function renderizarResultadoAlerta(mensajeTitulo, motivoDetalle) {
@@ -3591,27 +4361,49 @@ async function cargarHistorialFiscalizacion() {
 }
 
 // ============================================================================
-// HISTORIA HU-09 / FSAH-12: MÓDULO MÓVIL DE FISCALIZACIÓN Y ACTAS DE INFRACCIÓN
-// Responsable: Erik Hernando Ayala Cisneros (Dev 4)
-// Criterio 1: Registro de Acta con Foto y Vínculo al Expediente
-// Criterio 2: Validación Estricta de Tipificación según Ordenanza Municipal
+// HISTORIA HU-09 / FSAH-12: REGISTRO MÓVIL DE ACTAS DE INFRACCIÓN (Erik Ayala)
 // ============================================================================
 
 let catalogoInfraccionesCache = [];
 let puestosFiscCache = [];
 let fotoEvidenciaActual = null;
 let actasFiscCargadas = [];
+let moduloActasInicializado = false;
 
-function inicializarModuloActasInfraccion() {
-    const operadorBadge = document.getElementById('fisc-stat-operador');
-    if (operadorBadge && usuarioActual) {
-        operadorBadge.innerText = usuarioActual.identificador || 'FISCALIZADOR';
+function inicializarModuloActasInfraccion(usuario) {
+    if (!moduloActasInicializado) {
+        configurarEventosActasFiscalizacion();
+        moduloActasInicializado = true;
     }
 
     cargarCatalogoInfracciones();
     cargarPuestosParaFiscalizacion();
     cargarHistorialActas();
-    configurarEventosFiscalizacion();
+}
+
+function limpiarFormularioActaInfraccion() {
+    fotoEvidenciaActual = null;
+    const selectPuesto = document.getElementById('select-fisc-puesto');
+    const selectTip = document.getElementById('select-fisc-tipificacion');
+    const inputObs = document.getElementById('input-fisc-observacion');
+    const expBox = document.getElementById('fisc-expediente-preview');
+    const tipInfoBox = document.getElementById('fisc-tipificacion-info');
+    const errTip = document.getElementById('error-fisc-tipificacion');
+    const alertaBox = document.getElementById('alerta-acta-infraccion');
+    const previewContainer = document.getElementById('photo-preview-container');
+    const photoPrompt = document.getElementById('photo-prompt');
+    const fileInput = document.getElementById('input-fisc-foto');
+
+    if (selectPuesto) selectPuesto.value = '';
+    if (selectTip) selectTip.value = '';
+    if (inputObs) inputObs.value = '';
+    if (expBox) expBox.classList.add('hidden');
+    if (tipInfoBox) tipInfoBox.classList.add('hidden');
+    if (errTip) errTip.classList.add('hidden');
+    if (alertaBox) alertaBox.classList.add('hidden');
+    if (previewContainer) previewContainer.classList.add('hidden');
+    if (photoPrompt) photoPrompt.classList.remove('hidden');
+    if (fileInput) fileInput.value = '';
 }
 
 function cargarCatalogoInfracciones() {
@@ -3627,7 +4419,7 @@ function cargarCatalogoInfracciones() {
                 catalogoInfraccionesCache.forEach(inf => {
                     const opt = document.createElement('option');
                     opt.value = inf.tipo_infraccion;
-                    opt.innerText = `[${inf.gravedad}] ${inf.nombre || inf.tipo_infraccion}`;
+                    opt.innerText = `[${inf.gravedad.replace('_', ' ')}] ${inf.nombre || inf.tipo_infraccion}`;
                     selectTip.appendChild(opt);
                 });
             }
@@ -3639,6 +4431,7 @@ function cargarPuestosParaFiscalizacion() {
     const selectPuesto = document.getElementById('select-fisc-puesto');
     if (!selectPuesto) return;
 
+    const valorPrevio = selectPuesto.value;
     fetch('/api/puestos')
         .then(r => r.json())
         .then(d => {
@@ -3651,12 +4444,13 @@ function cargarPuestosParaFiscalizacion() {
                     opt.innerText = `Puesto ${p.codigo_puesto} (${p.ancho_m}x${p.largo_m}m) - Estado: ${p.estado}`;
                     selectPuesto.appendChild(opt);
                 });
+                if (valorPrevio) selectPuesto.value = valorPrevio;
             }
         })
         .catch(err => console.error('Error al cargar puestos para fiscalización:', err));
 }
 
-function configurarEventosFiscalizacion() {
+function configurarEventosActasFiscalizacion() {
     const selectTip = document.getElementById('select-fisc-tipificacion');
     const tipInfoBox = document.getElementById('fisc-tipificacion-info');
     const tipGravedadBadge = document.getElementById('tip-gravedad-badge');
@@ -3668,7 +4462,7 @@ function configurarEventosFiscalizacion() {
         selectTip.addEventListener('change', () => {
             const tipoSeleccionado = selectTip.value;
             if (errTip) errTip.classList.add('hidden');
-            selectTip.style.borderColor = '#CBD5E1';
+            selectTip.style.borderColor = '#D9D4C7';
 
             if (!tipoSeleccionado) {
                 if (tipInfoBox) tipInfoBox.classList.add('hidden');
@@ -3711,23 +4505,34 @@ function configurarEventosFiscalizacion() {
                 expBox.classList.remove('hidden');
                 if (expEstado) {
                     expEstado.innerText = puesto.estado;
-                    expEstado.className = `tag-status-mini tag-${puesto.estado.toLowerCase()}`;
+                    expEstado.className = 'tag-status-mini';
                 }
 
-                // Buscar expediente del comerciante que ocupa el puesto
-                fetch(`/api/infracciones/puesto/${idPuesto}`)
+                const token = (sesionActiva && sesionActiva.token) ? sesionActiva.token : '';
+                fetch(`/api/infracciones/puesto/${idPuesto}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                })
                     .then(r => r.json())
                     .then(d => {
-                        const actasPuesto = (d.ok && Array.isArray(d.data)) ? d.data : [];
-                        const ultimaActa = actasPuesto[actasPuesto.length - 1];
-                        if (ultimaActa && ultimaActa.comerciante_nombre) {
-                            if (expNombre) expNombre.innerText = ultimaActa.comerciante_nombre;
-                            if (expDni) expDni.innerText = ultimaActa.comerciante_dni || 'Sin DNI';
-                            if (expGiro) expGiro.innerText = ultimaActa.giro_comercial || 'Giro no declarado';
+                        if (d.ok && d.titular_actual) {
+                            if (expNombre) expNombre.innerText = d.titular_actual.nombre_completo;
+                            if (expDni) expDni.innerText = d.titular_actual.dni || '-';
+                            if (expGiro) expGiro.innerText = d.titular_actual.giro_comercial || 'GENERAL';
+                            if (expEstado) expEstado.innerText = d.titular_actual.estado_reserva || puesto.estado;
+                            if (expCarga) expCarga.innerText = `${d.titular_actual.total_potencia_w || 0} W`;
                         } else {
-                            if (expNombre) expNombre.innerText = puesto.estado === 'DISPONIBLE' ? 'Puesto Disponible (Sin ocupante)' : 'Comerciante Empadronado Oficial';
-                            if (expDni) expDni.innerText = puesto.estado === 'DISPONIBLE' ? '-' : 'DNI Registrado';
-                            if (expGiro) expGiro.innerText = 'Giro Autorizado MPH';
+                            const actasPuesto = (d.ok && Array.isArray(d.data)) ? d.data : [];
+                            const ultimaActa = actasPuesto[actasPuesto.length - 1];
+                            if (ultimaActa && ultimaActa.comerciante_nombre) {
+                                if (expNombre) expNombre.innerText = ultimaActa.comerciante_nombre;
+                                if (expDni) expDni.innerText = ultimaActa.comerciante_dni || '-';
+                                if (expGiro) expGiro.innerText = ultimaActa.giro_comercial || '-';
+                            } else {
+                                if (expNombre) expNombre.innerText = 'Sin adjudicatario registrado';
+                                if (expDni) expDni.innerText = '-';
+                                if (expGiro) expGiro.innerText = 'Ocupación no formalizada';
+                            }
+                            if (expCarga) expCarga.innerText = '0 W';
                         }
                     })
                     .catch(() => {});
@@ -3758,8 +4563,12 @@ function configurarEventosFiscalizacion() {
         });
 
         fileInput.addEventListener('change', () => {
-            const file = fileInput.files[0];
+            const file = fileInput.files && fileInput.files[0];
             if (!file) return;
+            if (!file.type.startsWith('image/')) {
+                mostrarAlertaFisc('El archivo seleccionado debe ser una fotografía válida.', 'error');
+                return;
+            }
 
             const reader = new FileReader();
             reader.onload = (e) => {
@@ -3783,39 +4592,34 @@ function configurarEventosFiscalizacion() {
         });
     }
 
-    // Botones de fotos de prueba rápida (Generadores visuales SVG DataURL)
     const btnFotoSobrecarga = document.getElementById('btn-foto-ejemplo-sobrecarga');
     if (btnFotoSobrecarga) {
         btnFotoSobrecarga.addEventListener('click', () => {
-            fotoEvidenciaActual = generarEvidenciaDemoSVG('SOBRECARGA ELÉCTRICA DETECTADA', 'Cocina 2500W con cable mellizo sin protección de llave termomagnética', '#DC2626');
+            fotoEvidenciaActual = generarEvidenciaDemoSVG('SOBRECARGA ELÉCTRICA DETECTADA', 'Cocina 2500W con cable mellizo sin protección termomagnética', '#9E3B3B');
             if (imgPreview) imgPreview.src = fotoEvidenciaActual;
             if (photoPrompt) photoPrompt.classList.add('hidden');
             if (previewContainer) previewContainer.classList.remove('hidden');
-            mostrarNotificacion('Foto de prueba de sobrecarga eléctrica adjuntada.');
+            mostrarNotificacion('Evidencia de sobrecarga eléctrica cargada.');
         });
     }
 
     const btnFotoPirotecnia = document.getElementById('btn-foto-ejemplo-pirotecnia');
     if (btnFotoPirotecnia) {
         btnFotoPirotecnia.addEventListener('click', () => {
-            fotoEvidenciaActual = generarEvidenciaDemoSVG('PIROTECNIA PROHIBIDA INCAUTADA', 'Cajas de cohetones y bombardas inflamables decomisadas en puesto', '#EA580C');
+            fotoEvidenciaActual = generarEvidenciaDemoSVG('PIROTECNIA PROHIBIDA INCAUTADA', 'Artefactos inflamables no autorizados decomisados en operativo', '#B45309');
             if (imgPreview) imgPreview.src = fotoEvidenciaActual;
             if (photoPrompt) photoPrompt.classList.add('hidden');
             if (previewContainer) previewContainer.classList.remove('hidden');
-            mostrarNotificacion('Foto de prueba de pirotecnia prohibida adjuntada.');
+            mostrarNotificacion('Evidencia de pirotecnia prohibida cargada.');
         });
     }
 
-    // Botón Guardar Acta (Criterio 1 y Criterio 2)
     const btnGuardarActa = document.getElementById('btn-guardar-acta-infraccion');
     if (btnGuardarActa) {
         btnGuardarActa.addEventListener('click', ejecutarLevantamientoActa);
     }
 }
 
-/**
- * Genera una imagen demo en formato SVG Data-URL para simular la captura fotográfica del móvil
- */
 function generarEvidenciaDemoSVG(titulo, detalle, colorBanner) {
     const svgString = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="350" viewBox="0 0 600 350">
         <rect width="600" height="350" fill="#183B46"/>
@@ -3824,17 +4628,22 @@ function generarEvidenciaDemoSVG(titulo, detalle, colorBanner) {
         <text x="40" y="55" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#FFFFFF">EVIDENCIA FOTOGRÁFICA MUNICIPAL MPH</text>
         <text x="40" y="115" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#183B46">${titulo}</text>
         <text x="40" y="150" font-family="Arial, sans-serif" font-size="14" fill="#334155">${detalle}</text>
-        <line x1="40" y1="180" x2="560" y2="180" stroke="#CBD5E1" stroke-width="2"/>
-        <text x="40" y="215" font-family="Arial, sans-serif" font-size="13" fill="#64748B">OPERATIVO: Fiscalización y Serenazgo Huamanga Segura</text>
-        <text x="40" y="240" font-family="Arial, sans-serif" font-size="13" fill="#64748B">FECHA/HORA: ${new Date().toLocaleString('es-PE')}</text>
-        <text x="40" y="265" font-family="Arial, sans-serif" font-size="13" fill="#64748B">GEOREFERENCIA: Av. Mariscal Cáceres - Huamanga</text>
+        <line x1="40" y1="180" x2="560" y2="180" stroke="#D9D4C7" stroke-width="2"/>
+        <text x="40" y="215" font-family="Arial, sans-serif" font-size="13" fill="#5B6B73">OPERATIVO: Subgerencia de Serenazgo y Fiscalización</text>
+        <text x="40" y="240" font-family="Arial, sans-serif" font-size="13" fill="#5B6B73">FECHA/HORA: ${new Date().toLocaleString('es-PE')}</text>
+        <text x="40" y="265" font-family="Arial, sans-serif" font-size="13" fill="#5B6B73">JURISDICCIÓN: Municipalidad Provincial de Huamanga</text>
         <rect x="40" y="285" width="160" height="28" rx="4" fill="#183B46"/>
-        <text x="50" y="304" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#C5A15D">REGISTRO OFICIAL</text>
+        <text x="52" y="304" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#C5A15D">REGISTRO OFICIAL</text>
     </svg>`;
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgString);
 }
 
 function ejecutarLevantamientoActa() {
+    if (!sesionActiva || !sesionActiva.token) {
+        mostrarNotificacion('Sesión expirada. Vuelva a iniciar sesión.', true);
+        return;
+    }
+
     const selectPuesto = document.getElementById('select-fisc-puesto');
     const selectTip = document.getElementById('select-fisc-tipificacion');
     const inputObs = document.getElementById('input-fisc-observacion');
@@ -3845,9 +4654,7 @@ function ejecutarLevantamientoActa() {
     if (errTip) errTip.classList.add('hidden');
     if (alertaBox) alertaBox.classList.add('hidden');
 
-    // ------------------------------------------------------------------------
-    // CRITERIO 2: VALIDACIÓN DE TIPIFICACIÓN SEGÚN ORDENANZA MUNICIPAL
-    // ------------------------------------------------------------------------
+    // CRITERIO 2: Validación obligatoria de tipificación según Ordenanza Municipal
     const tipoInfraccion = selectTip ? selectTip.value.trim() : '';
     if (!tipoInfraccion) {
         if (errTip) {
@@ -3855,14 +4662,13 @@ function ejecutarLevantamientoActa() {
             errTip.classList.remove('hidden');
         }
         if (selectTip) {
-            selectTip.style.borderColor = '#DC2626';
+            selectTip.style.borderColor = '#9E3B3B';
             selectTip.focus();
         }
-        mostrarNotificacion('Error: Debe tipificar la infracción conforme a la ordenanza.', true);
+        mostrarNotificacion('Debe tipificar la infracción conforme a la ordenanza municipal.', true);
         return;
     }
 
-    // Validación de Puesto
     const idPuesto = selectPuesto ? selectPuesto.value : '';
     if (!idPuesto) {
         mostrarAlertaFisc('Debe seleccionar el puesto intervenido para levantar el acta.', 'error');
@@ -3870,7 +4676,6 @@ function ejecutarLevantamientoActa() {
         return;
     }
 
-    // Validación de Observación
     const observacion = inputObs ? inputObs.value.trim() : '';
     if (!observacion || observacion.length < 5) {
         mostrarAlertaFisc('Debe ingresar una observación detallada del hecho constatado en campo (mínimo 5 caracteres).', 'error');
@@ -3878,10 +4683,9 @@ function ejecutarLevantamientoActa() {
         return;
     }
 
-    // Enviar al Backend
     if (btnGuardar) {
         btnGuardar.disabled = true;
-        btnGuardar.innerHTML = 'Emitiendo Acta Oficial...';
+        btnGuardar.innerHTML = '<span>Emitiendo Acta Oficial...</span>';
     }
 
     const payload = {
@@ -3891,13 +4695,11 @@ function ejecutarLevantamientoActa() {
         foto_evidencia_url: fotoEvidenciaActual
     };
 
-    const token = localStorage.getItem('token_sesion') || (usuarioActual ? usuarioActual.token : '');
-
     fetch('/api/infracciones/actas', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
+            'Authorization': `Bearer ${sesionActiva.token}`
         },
         body: JSON.stringify(payload)
     })
@@ -3905,16 +4707,19 @@ function ejecutarLevantamientoActa() {
     .then(res => {
         if (btnGuardar) {
             btnGuardar.disabled = false;
-            btnGuardar.innerHTML = `<svg class="ui-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 12 18 16 14"/></svg> EMITIR ACTA DE INFRACCIÓN OFICIAL`;
+            btnGuardar.innerHTML = `<svg class="ui-icon" style="stroke:currentColor;" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 12 18 16 14"/></svg><span>GUARDAR Y EMITIR ACTA DE INFRACCIÓN</span>`;
         }
 
-        if (res.status === 201 && res.data.ok) {
+        if (res.status === 201 && (res.data.ok || res.data.exito)) {
             const acta = res.data.data;
-            mostrarAlertaFisc(`✅ ${res.data.mensaje}`, 'success');
-            mostrarNotificacion(`Acta ${acta.numero_acta} emitida con éxito.`);
+            mostrarAlertaFisc(res.data.mensaje, 'success');
+            mostrarNotificacion(`Acta ${acta.numero_acta} emitida y vinculada al expediente.`);
 
-            // Limpiar formulario
             if (inputObs) inputObs.value = '';
+            if (selectTip) selectTip.value = '';
+            const tipInfoBox = document.getElementById('fisc-tipificacion-info');
+            if (tipInfoBox) tipInfoBox.classList.add('hidden');
+
             fotoEvidenciaActual = null;
             const previewContainer = document.getElementById('photo-preview-container');
             const photoPrompt = document.getElementById('photo-prompt');
@@ -3923,15 +4728,14 @@ function ejecutarLevantamientoActa() {
             if (photoPrompt) photoPrompt.classList.remove('hidden');
             if (fileInput) fileInput.value = '';
 
-            // Agregar a la lista y actualizar contadores
             agregarActaATimeline(acta, true);
             actualizarContadorActas();
+            cargarHistorialFiscalizacion();
         } else {
-            // Manejo de error de validación (Criterio 2)
-            const errMsg = res.data.error || 'No se pudo registrar el acta de infracción.';
+            const errMsg = res.data.error || res.data.mensaje || 'No se pudo registrar el acta de infracción.';
             mostrarAlertaFisc(errMsg, 'error');
             mostrarNotificacion(errMsg, true);
-            if (res.data.codigo === 'TIPIFICACION_REQUERIDA' && errTip) {
+            if ((res.data.codigo === 'TIPIFICACION_REQUERIDA' || res.data.codigo === 'TIPIFICACION_INVALIDA') && errTip) {
                 errTip.innerText = errMsg;
                 errTip.classList.remove('hidden');
             }
@@ -3940,7 +4744,7 @@ function ejecutarLevantamientoActa() {
     .catch(err => {
         if (btnGuardar) {
             btnGuardar.disabled = false;
-            btnGuardar.innerHTML = 'EMITIR ACTA DE INFRACCIÓN OFICIAL';
+            btnGuardar.innerHTML = '<span>GUARDAR Y EMITIR ACTA DE INFRACCIÓN</span>';
         }
         mostrarAlertaFisc('Error de red al conectar con el servidor: ' + err.message, 'error');
     });
@@ -3955,7 +4759,10 @@ function mostrarAlertaFisc(mensaje, tipo) {
 }
 
 function cargarHistorialActas() {
-    fetch('/api/infracciones/todas')
+    const token = (sesionActiva && sesionActiva.token) ? sesionActiva.token : '';
+    fetch('/api/infracciones/todas', {
+        headers: { 'Authorization': `Bearer ${token}` }
+    })
         .then(r => r.json())
         .then(d => {
             if (d.ok && Array.isArray(d.data)) {
@@ -3971,6 +4778,7 @@ function renderizarHistorialActas(actas) {
     const emptyState = document.getElementById('fisc-actas-vacio');
     if (!timeline) return;
 
+    timeline.innerHTML = '';
     if (!actas || actas.length === 0) {
         if (emptyState) emptyState.classList.remove('hidden');
         actualizarContadorActas();
@@ -3978,12 +4786,9 @@ function renderizarHistorialActas(actas) {
     }
 
     if (emptyState) emptyState.classList.add('hidden');
-    timeline.innerHTML = '';
-
     actas.forEach(acta => {
         agregarActaATimeline(acta, false);
     });
-
     actualizarContadorActas();
 }
 
@@ -4004,7 +4809,7 @@ function agregarActaATimeline(acta, alInicio = true) {
     if (acta.foto_evidencia_url) {
         fotoHtml = `
             <div class="acta-foto-thumb-box">
-                <img src="${acta.foto_evidencia_url}" alt="Evidencia Acta ${acta.numero_acta}" class="acta-foto-thumb" onclick="window.open(this.src, '_blank')">
+                <img src="${acta.foto_evidencia_url}" alt="Evidencia Acta ${acta.numero_acta}" class="acta-foto-thumb">
             </div>
         `;
     }
@@ -4018,13 +4823,27 @@ function agregarActaATimeline(acta, alInicio = true) {
             [${acta.gravedad.replace('_', ' ')}] ${acta.infraccion_nombre || acta.tipo_infraccion}
         </div>
         <div class="acta-puesto-info">
-            <strong>Puesto:</strong> ${acta.codigo_puesto || `P-${acta.id_puesto}`} | 
+            <strong>Puesto:</strong> ${acta.codigo_puesto || `P-${acta.id_puesto}`} &bull;
             <strong>Titular:</strong> ${acta.comerciante_nombre || 'No registrado'}
             ${acta.comerciante_dni ? `(DNI: ${acta.comerciante_dni})` : ''}
         </div>
         <p class="acta-obs-text">"${acta.observacion}"</p>
         ${fotoHtml}
     `;
+
+    const thumbImg = card.querySelector('.acta-foto-thumb');
+    if (thumbImg) {
+        thumbImg.onclick = () => {
+            const modalVisor = document.getElementById('modal-visor-voucher-admin');
+            const imgVisor = document.getElementById('visor-voucher-img');
+            const tituloVisor = document.getElementById('visor-voucher-titulo');
+            if (modalVisor && imgVisor) {
+                if (tituloVisor) tituloVisor.innerText = `Evidencia Fotográfica — ${acta.numero_acta}`;
+                imgVisor.src = acta.foto_evidencia_url;
+                modalVisor.classList.remove('hidden');
+            }
+        };
+    }
 
     if (alInicio && timeline.firstChild) {
         timeline.insertBefore(card, timeline.firstChild);
@@ -4036,12 +4855,10 @@ function agregarActaATimeline(acta, alInicio = true) {
 function actualizarContadorActas() {
     const timeline = document.getElementById('fisc-actas-lista');
     const badgeCount = document.getElementById('lbl-total-actas-contador');
-    const statPillActas = document.getElementById('fisc-stat-actas');
+    const lblProx = document.getElementById('lbl-proximo-correlativo');
     if (!timeline) return;
 
-    const tickets = timeline.querySelectorAll('.acta-ticket-card');
-    const count = tickets.length;
-
+    const count = timeline.querySelectorAll('.acta-ticket-card').length;
     if (badgeCount) badgeCount.innerText = `${count} ${count === 1 ? 'Acta' : 'Actas'}`;
-    if (statPillActas) statPillActas.innerText = count;
+    if (lblProx) lblProx.innerText = `ACTA-${new Date().getFullYear()}-${String(count + 1).padStart(4, '0')}`;
 }

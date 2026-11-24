@@ -1,5 +1,5 @@
 -- ============================================================================
--- SCRIPT: 06_actas_infraccion.sql
+-- SCRIPT: 07_actas_infraccion.sql
 -- MÓDULO: FISCALIZACIÓN EN CAMPO Y ACTAS DE INFRACCIÓN MÓVILES
 -- HISTORIA: HU-09 / FSAH-12 (Responsable: Erik Hernando Ayala Cisneros)
 -- CURSO: Construcción y Evaluación de Software (2026-II)
@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS actas_infraccion (
     id_fiscalizador INT NOT NULL REFERENCES usuarios(id_usuario),
     tipo_infraccion VARCHAR(80) NOT NULL,
     observacion TEXT NOT NULL,
-    foto_evidencia_url VARCHAR(255),
+    foto_evidencia_url TEXT,
     fecha_hora TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 

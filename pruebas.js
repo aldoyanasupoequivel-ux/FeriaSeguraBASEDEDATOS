@@ -14,6 +14,7 @@ const aclService = require('./src/services/aclService');
 const catastroService = require('./src/services/catastroService');
 const reservaService = require('./src/services/reservaService');
 const controlElectricoService = require('./src/services/controlElectricoService');
+const pagoService = require('./src/services/pagoService');
 const infraccionService = require('./src/services/infraccionService');
 const { db, inicializarMatrizACL, reiniciarReservasYPuestos, reiniciarCatastro } = require('./src/db');
 
@@ -606,11 +607,145 @@ async function correrSuite() {
     });
 
     // ============================================================================
-    // SUITE 5: FISCALIZACIÓN EN CAMPO Y ACTAS DE INFRACCIÓN (HU-09 / FSAH-12)
+    // SUITE 5: HISTORIA HU-06 / FSAH-9 (PAGOS TUPA Y TEMPORIZADOR 24H - EDSON HUAMAN)
+    // ============================================================================
+    console.log('\n================================================================');
+    console.log('🧪 EJECUTANDO PRUEBAS UNITARIAS - HISTORIA FSAH-9 (PAGOS TUPA & 24H)');
+    console.log('================================================================');
+
+    const voucherDemo = 'data:image/svg+xml;utf8,<svg><text>Voucher S/ 45.00</text></svg>';
+
+    // ----------------------------------------------------------------------------
+    // CRITERIO 1: Registro de Voucher y Transición a PAGO_EN_REVISION
+    // ----------------------------------------------------------------------------
+    console.log('\n📌 CRITERIO 1: Registro de Voucher y Transición a PAGO_EN_REVISION');
+
+    await test('Dado un puesto en estado RESERVADO, Cuando el comerciante sube voucher y recibo, Entonces pasa al estado PAGO_EN_REVISION', async () => {
+        reiniciarCatastro();
+        const puesto1 = db.puestos.find(p => p.id_puesto === 1);
+        puesto1.estado = 'RESERVADO';
+
+        db.reservas.push({
+            id_reserva: 501,
+            id_comerciante: 1,
+            id_puesto: 1,
+            fecha_reserva: new Date(),
+            fecha_vencimiento_24h: new Date(Date.now() + 86400000),
+            estado_reserva: 'PENDIENTE_PAGO',
+            total_potencia_w: 0
+        });
+
+        const res = await pagoService.registrarComprobanteTupa(501, {
+            numero_recibo: 'REC-2026-0045',
+            voucher_foto_url: voucherDemo,
+            id_comerciante: 1
+        });
+
+        assert.strictEqual(res.ok, true);
+        assert.strictEqual(res.estado_reserva, 'PAGO_EN_REVISION');
+        assert.strictEqual(res.pago.numero_recibo, 'REC-2026-0045');
+        assert.strictEqual(res.pago.monto, 45.00);
+
+        const reservaEnDb = db.reservas.find(r => r.id_reserva === 501);
+        assert.strictEqual(reservaEnDb.estado_reserva, 'PAGO_EN_REVISION');
+
+        const pagoEnDb = db.pagos_tupa.find(p => p.id_reserva === 501);
+        assert.ok(pagoEnDb, 'El pago debe persistir en db.pagos_tupa');
+        assert.strictEqual(pagoEnDb.estado_pago, 'PENDIENTE');
+    });
+
+    await test('Dado un número de recibo ya registrado, Cuando otro comerciante intenta usarlo, Entonces el sistema rechaza por duplicidad', async () => {
+        db.reservas.push({
+            id_reserva: 502,
+            id_comerciante: 2,
+            id_puesto: 2,
+            fecha_reserva: new Date(),
+            fecha_vencimiento_24h: new Date(Date.now() + 86400000),
+            estado_reserva: 'PENDIENTE_PAGO',
+            total_potencia_w: 0
+        });
+
+        let errorLanzado = false;
+        try {
+            await pagoService.registrarComprobanteTupa(502, {
+                numero_recibo: 'rec-2026-0045', // Mismo código
+                voucher_foto_url: voucherDemo
+            });
+        } catch (e) {
+            errorLanzado = true;
+            assert.ok(e.message.includes('ya ha sido registrado'));
+        }
+        assert.strictEqual(errorLanzado, true, 'Debe lanzar excepción por código duplicado');
+    });
+
+    // ----------------------------------------------------------------------------
+    // CRITERIO 2: Expiración por Falta de Pago (Temporizador 24h)
+    // ----------------------------------------------------------------------------
+    console.log('\n📌 CRITERIO 2: Expiración por Falta de Pago tras 24 Horas');
+
+    await test('Dado que el comerciante no registra el comprobante dentro de las 24 horas, Cuando expira el temporizador, Entonces cancela la reserva y el puesto vuelve a DISPONIBLE', () => {
+        reiniciarCatastro();
+        const puesto2 = db.puestos.find(p => p.id_puesto === 2);
+        puesto2.estado = 'RESERVADO';
+
+        // Reserva vencida hace 2 horas
+        db.reservas.push({
+            id_reserva: 601,
+            id_comerciante: 2,
+            id_puesto: 2,
+            fecha_reserva: new Date(Date.now() - 26 * 3600 * 1000),
+            fecha_vencimiento_24h: new Date(Date.now() - 2 * 3600 * 1000),
+            estado_reserva: 'PENDIENTE_PAGO',
+            total_potencia_w: 0
+        });
+
+        // Ejecutar comprobación del temporizador
+        const resultado = pagoService.verificarExpiracionReservas();
+
+        assert.strictEqual(resultado.ok, true);
+        assert.strictEqual(resultado.expiradas_canceladas, 1);
+        assert.ok(resultado.ids_reservas_canceladas.includes(601));
+
+        // Reserva cancelada
+        const reserva = db.reservas.find(r => r.id_reserva === 601);
+        assert.strictEqual(reserva.estado_reserva, 'CANCELADA');
+
+        // Puesto liberado a DISPONIBLE
+        assert.strictEqual(puesto2.estado, 'DISPONIBLE');
+    });
+
+    await test('Dado un plazo de 24 horas expirado, Cuando el comerciante intenta registrar voucher tardíamente, Entonces el sistema rechaza y libera el casillero', async () => {
+        const puesto3 = db.puestos.find(p => p.id_puesto === 3);
+        puesto3.estado = 'RESERVADO';
+
+        db.reservas.push({
+            id_reserva: 602,
+            id_comerciante: 3,
+            id_puesto: 3,
+            fecha_reserva: new Date(Date.now() - 25 * 3600 * 1000),
+            fecha_vencimiento_24h: new Date(Date.now() - 1 * 3600 * 1000),
+            estado_reserva: 'PENDIENTE_PAGO',
+            total_potencia_w: 0
+        });
+
+        let rechazoExpirado = false;
+        try {
+            await pagoService.registrarComprobanteTupa(602, {
+                numero_recibo: 'REC-TARDIO-99',
+                voucher_foto_url: voucherDemo
+            });
+        } catch (e) {
+            rechazoExpirado = true;
+            assert.ok(e.message.includes('ha expirado'));
+        }
+
+        assert.strictEqual(rechazoExpirado, true);
+        assert.strictEqual(puesto3.estado, 'DISPONIBLE');
+    });
+
+    // ============================================================================
+    // SUITE 6: FISCALIZACIÓN EN CAMPO Y ACTAS DE INFRACCIÓN (HU-09 / FSAH-12)
     // Responsable: Erik Hernando Ayala Cisneros (Dev 4)
-    // Criterios de Aceptación:
-    //   - Criterio 1: Registro de Acta con Foto y Vínculo al Expediente
-    //   - Criterio 2: Validación Estricta de Tipificación según Ordenanza
     // ============================================================================
     console.log('\n================================================================');
     console.log('🧪 EJECUTANDO PRUEBAS UNITARIAS - HISTORIA FSAH-12 / HU-09 (ACTAS DE INFRACCIÓN)');
@@ -622,7 +757,6 @@ async function correrSuite() {
         reiniciarCatastro();
         db.actas_infraccion = [];
 
-        // Comerciante con puesto adjudicado
         db.comerciantes = db.comerciantes || [];
         db.comerciantes.push({
             id_comerciante: 5,
@@ -652,16 +786,16 @@ async function correrSuite() {
             foto_evidencia_url: fotoEvidencia
         });
 
-        assert.strictEqual(res.exito, true, 'El registro debe ser exitoso');
-        assert.ok(res.data.numero_acta.startsWith('ACTA-2026-'), 'El número de acta debe ser correlativo oficial');
-        assert.strictEqual(res.data.id_puesto, 1, 'Debe pertenecer al puesto intervenido');
-        assert.strictEqual(res.data.codigo_puesto, 'MC-ART-01', 'Debe reflejar el código del puesto');
-        assert.strictEqual(res.data.tipo_infraccion, 'SOBRECARGA_ELECTRICA', 'Debe guardar la tipificación');
-        assert.strictEqual(res.data.gravedad, 'MUY_GRAVE', 'Debe tipificar como MUY_GRAVE');
-        assert.strictEqual(res.data.foto_evidencia_url, fotoEvidencia, 'Debe adjuntar la evidencia fotográfica');
-        assert.strictEqual(res.data.id_comerciante, 5, 'Debe quedar vinculada al comerciante titular');
-        assert.strictEqual(res.data.comerciante_dni, '45871234', 'Debe registrar el DNI del infractor');
-        assert.strictEqual(db.actas_infraccion.length, 1, 'Debe persistirse en la base de datos');
+        assert.strictEqual(res.exito, true);
+        assert.ok(res.data.numero_acta.startsWith('ACTA-2026-'));
+        assert.strictEqual(res.data.id_puesto, 1);
+        assert.strictEqual(res.data.codigo_puesto, 'MC-ART-01');
+        assert.strictEqual(res.data.tipo_infraccion, 'SOBRECARGA_ELECTRICA');
+        assert.strictEqual(res.data.gravedad, 'MUY_GRAVE');
+        assert.strictEqual(res.data.foto_evidencia_url, fotoEvidencia);
+        assert.strictEqual(res.data.id_comerciante, 5);
+        assert.strictEqual(res.data.comerciante_dni, '45871234');
+        assert.strictEqual(db.actas_infraccion.length, 1);
     });
 
     console.log('\n📌 CRITERIO 2: Validación Estricta de Tipificación según Ordenanza Municipal');
@@ -671,7 +805,7 @@ async function correrSuite() {
             infraccionService.registrarActaInfraccion({
                 id_puesto: 1,
                 id_fiscalizador: 3,
-                tipo_infraccion: '', // Vacío: sin tipificar
+                tipo_infraccion: '',
                 observacion: 'Observación en campo sin falta tipificada',
                 foto_evidencia_url: 'https://evidencia.jpg'
             });
@@ -693,9 +827,8 @@ async function correrSuite() {
 
     await test('Prueba 4: Debe consultar el catálogo oficial y listar las actas vinculadas al expediente del comerciante', async () => {
         const catalogo = infraccionService.listarCatalogoInfracciones();
-        assert.ok(catalogo.length >= 6, 'El catálogo debe contener al menos 6 infracciones tipificadas');
+        assert.ok(catalogo.length >= 6);
 
-        // Registrar segunda infracción por invasión de vía
         infraccionService.registrarActaInfraccion({
             id_puesto: 1,
             id_fiscalizador: 3,
@@ -705,8 +838,8 @@ async function correrSuite() {
         });
 
         const expediente = infraccionService.obtenerExpedienteComerciante(5);
-        assert.strictEqual(expediente.total_infracciones, 2, 'El comerciante debe tener 2 actas en su expediente');
-        assert.strictEqual(expediente.comerciante.dni, '45871234', 'DNI del comerciante debe coincidir');
+        assert.strictEqual(expediente.total_infracciones, 2);
+        assert.strictEqual(expediente.comerciante.dni, '45871234');
     });
 
     // ----------------------------------------------------------------------------

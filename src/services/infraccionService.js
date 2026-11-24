@@ -166,6 +166,7 @@ const registrarActaInfraccion = ({
     });
 
     return {
+        ok: true,
         exito: true,
         mensaje: `Acta de infracción ${numero_acta} registrada exitosamente y vinculada al expediente.`,
         data: actaRegistrada
