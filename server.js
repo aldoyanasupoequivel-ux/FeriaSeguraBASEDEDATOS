@@ -935,7 +935,7 @@ app.delete('/api/catastro/puestos/:id', requerirPermiso('PUESTOS_GENERAR_MASIVO'
 // 1. Registrar o adjuntar comprobante de pago TUPA (Criterio 1: pasa a PAGO_EN_REVISION)
 app.post('/api/pagos/voucher', requerirPermiso('PAGOS_SUBIR_VOUCHER'), async (req, res) => {
     try {
-        const { id_reserva, numero_recibo, voucher_foto_url, monto } = req.body;
+        const { id_reserva, numero_recibo, voucher_foto_url, medio_pago, monto } = req.body;
         let idComerciante = null;
         if (req.usuario) {
             if (req.usuario.id_comerciante) {
@@ -950,6 +950,7 @@ app.post('/api/pagos/voucher', requerirPermiso('PAGOS_SUBIR_VOUCHER'), async (re
         const resultado = await pagoService.registrarComprobanteTupa(id_reserva, {
             numero_recibo,
             voucher_foto_url,
+            medio_pago,
             monto,
             id_comerciante: idComerciante,
             ipOrigen

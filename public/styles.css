@@ -6623,72 +6623,102 @@ textarea:focus-visible {
    SUBIDA EXCLUSIVA DE IMAGEN DESDE EQUIPO (SIN PRESETS NI URL FORZADA)
    ============================================================================ */
 .wiz-upload-box {
-    background: #FAF9F5 !important;
-    border: 1.5px dashed #D9D4C7 !important;
+    background: linear-gradient(180deg, #FDFCF9 0%, #FAF8F3 100%) !important;
+    border: 1.5px dashed #C5A15D !important;
     border-radius: 12px !important;
-    padding: 18px 20px !important;
+    padding: 20px 22px !important;
     transition: all 0.2s ease !important;
 }
 
-.wiz-upload-box:hover {
-    border-color: #C5A15D !important;
-    background: #FDFCF9 !important;
+.wiz-upload-box:hover,
+.wiz-upload-box.drag-active {
+    border-color: #183B46 !important;
+    background: #FFFFFF !important;
+    box-shadow: 0 4px 14px rgba(24, 59, 70, 0.06) !important;
 }
 
 .wiz-upload-empty {
-    display: flex !important;
-    align-items: center !important;
-    gap: 16px !important;
+    display: flex;
+    align-items: center;
+    gap: 18px;
 }
 
-.wiz-upload-icon-circle {
-    width: 44px !important;
-    height: 44px !important;
-    border-radius: 10px !important;
-    background: rgba(197, 161, 93, 0.16) !important;
+.wiz-upload-empty.hidden,
+.wiz-upload-filled.hidden {
+    display: none !important;
+}
+
+.wiz-upload-emblem {
+    width: 54px !important;
+    height: 54px !important;
+    border-radius: 12px !important;
+    background: linear-gradient(135deg, #183B46 0%, #1F4D5B 100%) !important;
+    border: 1px solid rgba(197, 161, 93, 0.45) !important;
+    box-shadow: 0 4px 10px rgba(24, 59, 70, 0.14) !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
     flex-shrink: 0 !important;
 }
 
-.wiz-upload-icon-circle .ui-icon {
-    width: 22px !important;
-    height: 22px !important;
-    stroke: #183B46 !important;
+.wiz-upload-emblem .ui-icon {
+    width: 24px !important;
+    height: 24px !important;
+    stroke: #C5A15D !important;
 }
 
 .wiz-upload-text-group {
     display: flex !important;
     flex-direction: column !important;
-    gap: 4px !important;
+    gap: 5px !important;
+    flex: 1 !important;
+}
+
+.wiz-upload-headline {
+    font-size: 0.9rem !important;
+    font-weight: 700 !important;
+    color: #14262E !important;
+}
+
+.wiz-upload-cta-row {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    flex-wrap: wrap !important;
+    margin-top: 4px !important;
+}
+
+.wiz-upload-format-pill {
+    font-size: 0.71rem !important;
+    font-weight: 600 !important;
+    color: #5B6B73 !important;
+    background: #F4F2EC !important;
+    border: 1px solid #E2DDD3 !important;
+    padding: 4px 10px !important;
+    border-radius: 999px !important;
 }
 
 .btn-wiz-upload-action {
-    background: #FFFFFF !important;
-    border: 1px solid #C5A15D !important;
-    color: #183B46 !important;
-    font-size: 0.82rem !important;
+    background: #183B46 !important;
+    border: 1px solid #183B46 !important;
+    color: #F4F2EC !important;
+    font-size: 0.8rem !important;
     font-weight: 600 !important;
-    padding: 7px 16px !important;
+    padding: 7px 15px !important;
     border-radius: 8px !important;
     cursor: pointer !important;
     display: inline-flex !important;
     align-items: center !important;
     gap: 7px !important;
     align-self: flex-start !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+    box-shadow: 0 2px 6px rgba(24, 59, 70, 0.15) !important;
     transition: all 0.15s ease !important;
 }
 
 .btn-wiz-upload-action:hover {
-    background: #183B46 !important;
+    background: #112A32 !important;
     color: #FFFFFF !important;
-    border-color: #183B46 !important;
-}
-
-.btn-wiz-upload-action:hover .ui-icon {
-    stroke: #FFFFFF !important;
+    border-color: #112A32 !important;
 }
 
 .btn-wiz-upload-action .ui-icon {
@@ -6698,15 +6728,16 @@ textarea:focus-visible {
 }
 
 .wiz-upload-subtext {
-    font-size: 0.74rem !important;
-    color: #71828A !important;
+    font-size: 0.76rem !important;
+    color: #5B6B73 !important;
+    line-height: 1.4 !important;
 }
 
 /* Estado con Imagen Cargada */
 .wiz-upload-filled {
-    display: flex !important;
-    align-items: center !important;
-    gap: 18px !important;
+    display: flex;
+    align-items: center;
+    gap: 18px;
 }
 
 .wiz-upload-thumb-wrapper {
@@ -8696,4 +8727,276 @@ textarea:focus-visible {
 
 .acta-foto-thumb:hover {
     opacity: 0.9;
+}
+
+/* ==========================================================================
+   REFINAMIENTO DE MODALES: FICHA PUESTO, MEDIOS TUPA, VISOR ZOOM Y OBSERVACIÓN
+   ========================================================================== */
+
+/* Textarea amplio y refinado para Ficha de Puesto y Observación */
+.ficha-puesto-textarea,
+#modal-ficha-admin textarea,
+#modal-puesto-individual input[type="text"],
+#modal-puesto-individual input[type="number"],
+#modal-ficha-admin input[type="text"],
+#modal-ficha-admin input[type="number"],
+#modal-ficha-admin select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 11px 14px;
+    font-size: 0.9rem;
+    font-family: inherit;
+    color: #14262E;
+    background: #FAF9F5;
+    border: 1.5px solid #D9D4C7;
+    border-radius: 8px;
+    transition: all 0.18s ease;
+}
+
+.ficha-puesto-textarea,
+#modal-ficha-admin textarea {
+    min-height: 92px;
+    line-height: 1.5;
+    resize: vertical;
+}
+
+.ficha-puesto-textarea:focus,
+#modal-ficha-admin textarea:focus,
+#modal-ficha-admin input:focus,
+#modal-ficha-admin select:focus {
+    background: #FFFFFF;
+    border-color: #183B46;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(24, 59, 70, 0.1);
+}
+
+/* Campos estándar del Modal de Pago TUPA (Yape / Plin / BCP / Caja) */
+.form-group-standard {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 14px;
+}
+
+.tupa-field-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: #14262E;
+}
+
+.tupa-field-label .ui-icon {
+    width: 16px;
+    height: 16px;
+    stroke: #183B46;
+    flex-shrink: 0;
+}
+
+.tupa-field-label .required {
+    color: #9E3B3B;
+}
+
+.input-standard {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 11px 14px;
+    font-size: 0.9rem;
+    font-family: inherit;
+    color: #14262E;
+    background: #FFFFFF;
+    border: 1.5px solid #D9D4C7;
+    border-radius: 8px;
+    transition: all 0.18s ease;
+}
+
+.input-standard:focus {
+    border-color: #183B46;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(24, 59, 70, 0.1);
+}
+
+.select-tupa-canal {
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.tupa-helper-callout {
+    display: block;
+    background: #FAF8F3;
+    border: 1px solid #E6DFCE;
+    border-left: 3px solid #C5A15D;
+    border-radius: 6px;
+    padding: 8px 11px;
+    font-size: 0.77rem;
+    color: #334155;
+    line-height: 1.45;
+}
+
+.canal-pago-pill {
+    display: inline-block;
+    background: #E8EEF0;
+    color: #183B46;
+    font-size: 0.68rem;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 4px;
+    margin-right: 6px;
+    letter-spacing: 0.03em;
+}
+
+/* Visor Documental con Zoom Interactivo (Imagen 5) */
+.modal-visor-zoom-dialog {
+    width: 94%;
+    max-width: 720px;
+    background: #FFFFFF;
+    border-radius: 12px;
+    box-shadow: 0 22px 50px rgba(20, 38, 46, 0.36);
+    border: 1px solid #E2DDD3;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.visor-zoom-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.btn-zoom-ctrl,
+.btn-zoom-reset {
+    height: 32px;
+    padding: 0 9px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    color: #F4F2EC;
+    border-radius: 6px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+    transition: all 0.15s ease;
+}
+
+.btn-zoom-ctrl:hover,
+.btn-zoom-reset:hover {
+    background: #C5A15D;
+    border-color: #C5A15D;
+    color: #14262E;
+}
+
+.btn-zoom-ctrl .ui-icon {
+    width: 15px;
+    height: 15px;
+    stroke: currentColor;
+}
+
+.visor-zoom-badge {
+    min-width: 48px;
+    text-align: center;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #C5A15D;
+    font-variant-numeric: tabular-nums;
+}
+
+.visor-zoom-hint-bar {
+    background: #FAF8F3;
+    border-bottom: 1px solid #E2DDD3;
+    padding: 7px 18px;
+    font-size: 0.75rem;
+    color: #5B6B73;
+    text-align: center;
+}
+
+.visor-voucher-viewport {
+    width: 100%;
+    height: 460px;
+    overflow: auto;
+    background: #EAE6DC;
+    position: relative;
+}
+
+.visor-voucher-stage {
+    min-width: 100%;
+    min-height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+.visor-voucher-img-zoomable {
+    max-width: 100%;
+    max-height: 410px;
+    border-radius: 8px;
+    background: #FFFFFF;
+    box-shadow: 0 8px 24px rgba(20, 38, 46, 0.18);
+    cursor: zoom-in;
+    transition: width 0.15s ease, max-width 0.15s ease;
+    user-select: none;
+}
+
+.visor-voucher-img-zoomable.is-zoomed {
+    max-width: none !important;
+    max-height: none !important;
+    cursor: grab;
+}
+
+.visor-voucher-img-zoomable.is-dragging {
+    cursor: grabbing;
+}
+
+/* Modal Institucional de Observación de Voucher (Imagen 6) */
+.modal-header-observar {
+    background: linear-gradient(135deg, #183B46 0%, #234E5B 100%);
+    color: #FFFFFF;
+    padding: 16px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 3px solid #C5A15D;
+}
+
+.obs-motivos-rapidos {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.obs-motivos-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #5B6B73;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.obs-chips-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.chip-motivo-obs {
+    background: #FFFFFF;
+    border: 1px solid #D9D4C7;
+    color: #183B46;
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.chip-motivo-obs:hover {
+    background: #183B46;
+    color: #F4F2EC;
+    border-color: #183B46;
 }

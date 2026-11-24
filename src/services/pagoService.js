@@ -36,6 +36,7 @@ const MONTO_TUPA_ESTANDAR = 45.00;
 async function registrarComprobanteTupa(idReserva, {
     numero_recibo,
     voucher_foto_url,
+    medio_pago = 'CAJA_MUNICIPAL',
     monto = null,
     id_comerciante = null,
     ipOrigen = '127.0.0.1'
@@ -159,8 +160,13 @@ async function registrarComprobanteTupa(idReserva, {
     if (!db.pagos_tupa) db.pagos_tupa = [];
     let pago = db.pagos_tupa.find(p => p.id_reserva === idReservaNum);
 
+    const medioPagoLimpio = (medio_pago && typeof medio_pago === 'string' && medio_pago.trim())
+        ? medio_pago.trim().toUpperCase()
+        : 'CAJA_MUNICIPAL';
+
     if (pago) {
         pago.numero_recibo = numReciboLimpio;
+        pago.medio_pago = medioPagoLimpio;
         pago.voucher_foto_url = voucher_foto_url.trim();
         pago.monto = Number(montoCalculado.toFixed(2));
         pago.estado_pago = 'PENDIENTE';
@@ -171,6 +177,7 @@ async function registrarComprobanteTupa(idReserva, {
             id_pago: db.pagos_tupa.length + 1,
             id_reserva: idReservaNum,
             numero_recibo: numReciboLimpio,
+            medio_pago: medioPagoLimpio,
             monto: Number(montoCalculado.toFixed(2)),
             voucher_foto_url: voucher_foto_url.trim(),
             estado_pago: 'PENDIENTE',
@@ -426,14 +433,24 @@ function listarPagos({ estado = null, limite = 100 } = {}) {
     let lista = (db.pagos_tupa || []).map(pago => {
         const reserva = (db.reservas || []).find(r => r.id_reserva === pago.id_reserva);
         const comerciante = reserva ? (db.comerciantes || []).find(c => c.id_comerciante === reserva.id_comerciante) : null;
+        const usuarioCom = comerciante
+            ? (db.usuarios || []).find(u => u.id_usuario === comerciante.id_usuario || u.identificador === comerciante.dni)
+            : (reserva ? (db.usuarios || []).find(u => u.id_usuario === reserva.id_comerciante) : null);
         const puesto = reserva ? (db.puestos || []).find(p => p.id_puesto === reserva.id_puesto) : null;
+
+        let nombreTitular = null;
+        if (comerciante && comerciante.nombres) {
+            nombreTitular = `${comerciante.nombres} ${comerciante.apellidos || ''}`.trim();
+        } else if (usuarioCom && usuarioCom.nombres) {
+            nombreTitular = `${usuarioCom.nombres} ${usuarioCom.apellidos || ''}`.trim();
+        }
 
         return {
             ...pago,
             reserva_estado: reserva ? reserva.estado_reserva : null,
             codigo_puesto: puesto ? puesto.codigo_puesto : null,
-            comerciante_nombre: comerciante ? `${comerciante.nombres} ${comerciante.apellidos}` : null,
-            comerciante_dni: comerciante ? comerciante.dni : null
+            comerciante_nombre: nombreTitular,
+            comerciante_dni: comerciante ? comerciante.dni : (usuarioCom ? usuarioCom.identificador : null)
         };
     });
 

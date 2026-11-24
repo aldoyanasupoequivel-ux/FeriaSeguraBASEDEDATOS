@@ -683,6 +683,8 @@ function cerrarSesion() {
     if (typeof limpiarFormularioActaInfraccion === 'function') limpiarFormularioActaInfraccion();
     const modalVisorAdmin = document.getElementById('modal-visor-voucher-admin');
     if (modalVisorAdmin) modalVisorAdmin.classList.add('hidden');
+    const modalObsAdmin = document.getElementById('modal-observar-voucher-admin');
+    if (modalObsAdmin) modalObsAdmin.classList.add('hidden');
     reservaActivaComercianteCache = null;
     ocultarResultadosFiscalizacion();
     detenerEscanerFiscalizacion();
@@ -2288,7 +2290,7 @@ window.abrirModalCrearFeria = function () {
 
     if (emptyUploadBox) emptyUploadBox.classList.remove('hidden');
     if (filledUploadBox) filledUploadBox.classList.add('hidden');
-    if (imgPreview) imgPreview.src = '';
+    if (imgPreview) imgPreview.removeAttribute('src');
     if (inputImgFile) inputImgFile.value = '';
     if (filenameSpan) filenameSpan.innerText = '';
 
@@ -2324,36 +2326,64 @@ function configurarModalCrearFeria() {
     if (btnSubirImg) btnSubirImg.onclick = dispararSelectorArchivo;
     if (btnReemplazarImg) btnReemplazarImg.onclick = dispararSelectorArchivo;
 
+    const uploadBoxContainer = document.getElementById('wiz-upload-box');
+
+    const cargarArchivoPortadaFeria = (file) => {
+        if (!file) return;
+        if (!file.type.startsWith('image/')) {
+            mostrarNotificacion('Seleccione un archivo de imagen válido (PNG, JPG o WebP).', true);
+            return;
+        }
+        if (file.size > 8 * 1024 * 1024) {
+            mostrarNotificacion('La imagen seleccionada supera el límite de 8 MB.', true);
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+            window.imagenFeriaSubida = evt.target.result;
+            if (imgPreview) imgPreview.src = window.imagenFeriaSubida;
+            if (filenameSpan) filenameSpan.innerText = file.name;
+            if (emptyUploadBox) emptyUploadBox.classList.add('hidden');
+            if (filledUploadBox) filledUploadBox.classList.remove('hidden');
+            mostrarNotificacion('Fotografía de portada lista.');
+        };
+        reader.readAsDataURL(file);
+    };
+
     if (btnQuitarImg) {
-        btnQuitarImg.onclick = () => {
+        btnQuitarImg.onclick = (e) => {
+            e.stopPropagation();
             window.imagenFeriaSubida = '';
             if (inputImgFile) inputImgFile.value = '';
-            if (imgPreview) imgPreview.src = '';
+            if (imgPreview) imgPreview.removeAttribute('src');
             if (filenameSpan) filenameSpan.innerText = '';
             if (emptyUploadBox) emptyUploadBox.classList.remove('hidden');
             if (filledUploadBox) filledUploadBox.classList.add('hidden');
-            mostrarNotificacion('Imagen retirada. La feria se creará sin imagen.');
+            mostrarNotificacion('Portada retirada. La feria se creará sin fotografía.');
+        };
+    }
+
+    if (uploadBoxContainer) {
+        uploadBoxContainer.ondragover = (e) => {
+            e.preventDefault();
+            uploadBoxContainer.classList.add('drag-active');
+        };
+        uploadBoxContainer.ondragleave = (e) => {
+            e.preventDefault();
+            uploadBoxContainer.classList.remove('drag-active');
+        };
+        uploadBoxContainer.ondrop = (e) => {
+            e.preventDefault();
+            uploadBoxContainer.classList.remove('drag-active');
+            const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+            if (file) cargarArchivoPortadaFeria(file);
         };
     }
 
     if (inputImgFile) {
         inputImgFile.onchange = (e) => {
             const file = e.target.files && e.target.files[0];
-            if (!file) return;
-            if (file.size > 8 * 1024 * 1024) {
-                mostrarNotificacion('La imagen seleccionada supera el límite de 8 MB.', true);
-                return;
-            }
-            const reader = new FileReader();
-            reader.onload = (evt) => {
-                window.imagenFeriaSubida = evt.target.result;
-                if (imgPreview) imgPreview.src = window.imagenFeriaSubida;
-                if (filenameSpan) filenameSpan.innerText = file.name;
-                if (emptyUploadBox) emptyUploadBox.classList.add('hidden');
-                if (filledUploadBox) filledUploadBox.classList.remove('hidden');
-                mostrarNotificacion('Imagen cargada correctamente desde su equipo.');
-            };
-            reader.readAsDataURL(file);
+            cargarArchivoPortadaFeria(file);
         };
     }
 
@@ -3617,6 +3647,37 @@ function inicializarModuloPagoTupa() {
             cargarVoucherDemoTupa();
         };
     }
+
+    const selectMedioPago = document.getElementById('tupa-medio-pago');
+    if (selectMedioPago) {
+        selectMedioPago.onchange = actualizarGuiaMedioPagoTupa;
+    }
+}
+
+function actualizarGuiaMedioPagoTupa() {
+    const selectMedio = document.getElementById('tupa-medio-pago');
+    const lblTxt = document.getElementById('tupa-label-recibo-txt');
+    const helperTxt = document.getElementById('tupa-helper-recibo-txt');
+    if (!selectMedio) return;
+
+    const medio = selectMedio.value;
+    if (medio === 'YAPE') {
+        if (lblTxt) lblTxt.innerText = 'Número de Operación de Yape (Mín. 4 caracteres)';
+        if (inputTupaNumRecibo) inputTupaNumRecibo.placeholder = 'Ej. 09035084 (ubicado al pie del voucher Yape)';
+        if (helperTxt) helperTxt.innerHTML = 'Ingrese el <strong>Nro. de operación</strong> de 6 a 8 dígitos que aparece al final de su captura de Yape (no el código de seguridad de 3 dígitos). Mínimo 4 caracteres.';
+    } else if (medio === 'PLIN') {
+        if (lblTxt) lblTxt.innerText = 'Número de Operación de Plin (Mín. 4 caracteres)';
+        if (inputTupaNumRecibo) inputTupaNumRecibo.placeholder = 'Ej. 48291035 (código de operación Plin)';
+        if (helperTxt) helperTxt.innerHTML = 'Ingrese el <strong>N° de operación</strong> que figura en el detalle de su constancia de pago por Plin (mínimo 4 caracteres).';
+    } else if (medio === 'TRANSFERENCIA_BCP_BN') {
+        if (lblTxt) lblTxt.innerText = 'Número de Operación Bancaria o Agente (Mín. 4 caracteres)';
+        if (inputTupaNumRecibo) inputTupaNumRecibo.placeholder = 'Ej. 00491827 (voucher BCP / Agente / Banco de la Nación)';
+        if (helperTxt) helperTxt.innerHTML = 'Ingrese el <strong>N° de operación</strong> impreso en su voucher de agente, depósito en ventanilla o transferencia por banca móvil (mínimo 4 caracteres).';
+    } else {
+        if (lblTxt) lblTxt.innerText = 'Número de Recibo de Caja Municipal (Mín. 4 caracteres)';
+        if (inputTupaNumRecibo) inputTupaNumRecibo.placeholder = 'Ej. REC-2026-0045';
+        if (helperTxt) helperTxt.innerHTML = 'Ingrese el código del recibo físico emitido en ventanilla de la Caja de la Municipalidad Provincial de Huamanga (mínimo 4 caracteres).';
+    }
 }
 
 function procesarArchivoVoucher(file) {
@@ -3697,6 +3758,8 @@ function abrirModalPagoTupa() {
     ocultarErrorModalTupa();
     if (inputTupaIdReserva) inputTupaIdReserva.value = reservaActivaComercianteCache.id_reserva;
 
+    const selectMedio = document.getElementById('tupa-medio-pago');
+
     // Actualizar resumen con código de puesto y tasa TUPA reales
     const codMostrar = reservaActivaComercianteCache.codigo_puesto || `Puesto #${reservaActivaComercianteCache.id_puesto}`;
     const montoMostrar = Number(reservaActivaComercianteCache.precio_tupa || 45).toFixed(2);
@@ -3709,12 +3772,17 @@ function abrirModalPagoTupa() {
 
     // Si ya había un voucher registrado (ej. en revisión), precargarlo
     if (reservaActivaComercianteCache.pago_tupa && reservaActivaComercianteCache.pago_tupa.voucher_foto_url) {
+        if (selectMedio && reservaActivaComercianteCache.pago_tupa.medio_pago) {
+            selectMedio.value = reservaActivaComercianteCache.pago_tupa.medio_pago;
+        }
         if (inputTupaNumRecibo) inputTupaNumRecibo.value = reservaActivaComercianteCache.pago_tupa.numero_recibo || '';
         establecerFotoVoucher(reservaActivaComercianteCache.pago_tupa.voucher_foto_url);
     } else if (!voucherFotoBase64Tupa) {
         limpiarFotoVoucher();
         if (inputTupaNumRecibo) inputTupaNumRecibo.value = '';
     }
+
+    actualizarGuiaMedioPagoTupa();
 
     const contadorReloj = document.getElementById('contador-24h-reloj');
     if (tupaRelojModal && contadorReloj) {
@@ -3737,15 +3805,17 @@ async function registrarPagoTupaSubmit() {
 
     const idReserva = inputTupaIdReserva ? inputTupaIdReserva.value : null;
     const numRecibo = inputTupaNumRecibo ? inputTupaNumRecibo.value.trim() : '';
+    const selectMedio = document.getElementById('tupa-medio-pago');
+    const medioPago = selectMedio ? selectMedio.value : 'YAPE';
 
-    if (!numRecibo) {
-        mostrarErrorModalTupa('Debe ingresar el número de comprobante o código de operación de caja.');
+    if (!numRecibo || numRecibo.length < 4) {
+        mostrarErrorModalTupa('El número o código de operación debe tener al menos 4 caracteres.');
         if (inputTupaNumRecibo) inputTupaNumRecibo.focus();
         return;
     }
 
     if (!voucherFotoBase64Tupa) {
-        mostrarErrorModalTupa('Debe adjuntar la imagen o captura del voucher de pago (o hacer clic en "Cargar Comprobante Demo").');
+        mostrarErrorModalTupa('Debe adjuntar la captura o fotografía legible de su voucher de pago.');
         return;
     }
 
@@ -3766,6 +3836,7 @@ async function registrarPagoTupaSubmit() {
             body: JSON.stringify({
                 id_reserva: idReserva,
                 numero_recibo: numRecibo,
+                medio_pago: medioPago,
                 voucher_foto_url: voucherFotoBase64Tupa,
                 monto: montoReal
             })
@@ -3794,8 +3865,128 @@ async function registrarPagoTupaSubmit() {
     }
 }
 
-// Bandeja de Conciliación de Pagos TUPA para ADMIN_MUNICIPAL
+// Bandeja de Conciliación de Pagos TUPA, Visor con Zoom y Modal de Observación (ADMIN_MUNICIPAL)
+let visorZoomScale = 1;
+let visorBaseWidth = 0;
+let pagoEnInspeccionAdmin = null;
+let pagoEnObservacionAdmin = null;
+let visorEventosInicializados = false;
+
+function asegurarEventosVisorZoom() {
+    if (visorEventosInicializados) return;
+    visorEventosInicializados = true;
+
+    const modalVisor = document.getElementById('modal-visor-voucher-admin');
+    const btnCerrarVisor = document.getElementById('btn-cerrar-visor-voucher');
+    const btnZoomIn = document.getElementById('btn-visor-zoom-in');
+    const btnZoomOut = document.getElementById('btn-visor-zoom-out');
+    const btnZoomReset = document.getElementById('btn-visor-zoom-reset');
+    const viewport = document.getElementById('visor-voucher-viewport');
+    const imgVisor = document.getElementById('visor-voucher-img');
+    const btnAprobarDir = document.getElementById('btn-visor-aprobar-directo');
+    const btnObservarDir = document.getElementById('btn-visor-observar-directo');
+
+    if (btnCerrarVisor && modalVisor) {
+        btnCerrarVisor.addEventListener('click', () => modalVisor.classList.add('hidden'));
+    }
+    if (btnZoomIn) btnZoomIn.addEventListener('click', () => aplicarZoomVisor(visorZoomScale + 0.25));
+    if (btnZoomOut) btnZoomOut.addEventListener('click', () => aplicarZoomVisor(visorZoomScale - 0.25));
+    if (btnZoomReset) btnZoomReset.addEventListener('click', () => aplicarZoomVisor(1));
+
+    if (imgVisor) {
+        imgVisor.addEventListener('load', () => {
+            visorBaseWidth = imgVisor.naturalWidth ? Math.min(imgVisor.naturalWidth, 420) : 340;
+            aplicarZoomVisor(1);
+        });
+
+        // Clic rápido alterna entre 100% y 200% (si no fue arrastre)
+        let movioArrastre = false;
+        let isDown = false;
+        let startX = 0;
+        let startY = 0;
+        let scrollLeft = 0;
+        let scrollTop = 0;
+
+        if (viewport) {
+            viewport.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                const delta = e.deltaY < 0 ? 0.2 : -0.2;
+                aplicarZoomVisor(visorZoomScale + delta);
+            }, { passive: false });
+
+            viewport.addEventListener('mousedown', (e) => {
+                if (visorZoomScale <= 1) return;
+                isDown = true;
+                movioArrastre = false;
+                imgVisor.classList.add('is-dragging');
+                startX = e.pageX - viewport.offsetLeft;
+                startY = e.pageY - viewport.offsetTop;
+                scrollLeft = viewport.scrollLeft;
+                scrollTop = viewport.scrollTop;
+            });
+
+            window.addEventListener('mouseup', () => {
+                isDown = false;
+                imgVisor.classList.remove('is-dragging');
+            });
+
+            viewport.addEventListener('mousemove', (e) => {
+                if (!isDown) return;
+                e.preventDefault();
+                const x = e.pageX - viewport.offsetLeft;
+                const y = e.pageY - viewport.offsetTop;
+                if (Math.abs(x - startX) > 4 || Math.abs(y - startY) > 4) movioArrastre = true;
+                viewport.scrollLeft = scrollLeft - (x - startX);
+                viewport.scrollTop = scrollTop - (y - startY);
+            });
+        }
+
+        imgVisor.addEventListener('click', () => {
+            if (movioArrastre) {
+                movioArrastre = false;
+                return;
+            }
+            aplicarZoomVisor(visorZoomScale > 1.05 ? 1 : 2);
+        });
+    }
+
+    if (btnAprobarDir) {
+        btnAprobarDir.addEventListener('click', async () => {
+            if (!pagoEnInspeccionAdmin) return;
+            if (modalVisor) modalVisor.classList.add('hidden');
+            await procesarConciliacionAdmin(pagoEnInspeccionAdmin.id_pago, 'APROBAR');
+        });
+    }
+
+    if (btnObservarDir) {
+        btnObservarDir.addEventListener('click', () => {
+            if (!pagoEnInspeccionAdmin) return;
+            if (modalVisor) modalVisor.classList.add('hidden');
+            abrirModalObservarVoucher(pagoEnInspeccionAdmin);
+        });
+    }
+}
+
+function aplicarZoomVisor(nuevoScale) {
+    const imgVisor = document.getElementById('visor-voucher-img');
+    const lblZoom = document.getElementById('visor-zoom-level-lbl');
+    if (!imgVisor) return;
+
+    visorZoomScale = Math.min(3.5, Math.max(0.5, Number(nuevoScale.toFixed(2))));
+    if (lblZoom) lblZoom.innerText = `${Math.round(visorZoomScale * 100)}%`;
+
+    if (visorZoomScale === 1) {
+        imgVisor.classList.remove('is-zoomed');
+        imgVisor.style.width = '';
+    } else {
+        imgVisor.classList.add('is-zoomed');
+        const base = visorBaseWidth || 340;
+        imgVisor.style.width = `${Math.round(base * visorZoomScale)}px`;
+    }
+}
+
 function configurarBandejaPagosAdmin() {
+    asegurarEventosVisorZoom();
     if (bandejaPagosAdminConfigurada) return;
     bandejaPagosAdminConfigurada = true;
 
@@ -3804,11 +3995,75 @@ function configurarBandejaPagosAdmin() {
         btnActualizar.addEventListener('click', () => cargarBandejaPagosAdmin());
     }
 
-    const modalVisor = document.getElementById('modal-visor-voucher-admin');
-    const btnCerrarVisor = document.getElementById('btn-cerrar-visor-voucher');
-    if (btnCerrarVisor && modalVisor) {
-        btnCerrarVisor.addEventListener('click', () => modalVisor.classList.add('hidden'));
+    // Modal Institucional de Observación de Voucher
+    const modalObs = document.getElementById('modal-observar-voucher-admin');
+    const btnCerrarObs = document.getElementById('btn-cerrar-modal-observar');
+    const btnCancelarObs = document.getElementById('btn-cancelar-modal-observar');
+    const btnConfirmarObs = document.getElementById('btn-confirmar-modal-observar');
+    const inputMotivoObs = document.getElementById('obs-voucher-motivo-input');
+    const errMotivoObs = document.getElementById('obs-voucher-error');
+
+    const cerrarModalObs = () => {
+        if (modalObs) modalObs.classList.add('hidden');
+        pagoEnObservacionAdmin = null;
+    };
+
+    if (btnCerrarObs) btnCerrarObs.addEventListener('click', cerrarModalObs);
+    if (btnCancelarObs) btnCancelarObs.addEventListener('click', cerrarModalObs);
+
+    document.querySelectorAll('.chip-motivo-obs').forEach(chip => {
+        chip.addEventListener('click', () => {
+            if (inputMotivoObs) {
+                inputMotivoObs.value = chip.dataset.motivo || '';
+                inputMotivoObs.focus();
+            }
+            if (errMotivoObs) errMotivoObs.classList.add('hidden');
+        });
+    });
+
+    if (btnConfirmarObs) {
+        btnConfirmarObs.addEventListener('click', async () => {
+            if (!pagoEnObservacionAdmin) return;
+            const motivo = inputMotivoObs ? inputMotivoObs.value.trim() : '';
+            if (!motivo || motivo.length < 5) {
+                if (errMotivoObs) errMotivoObs.classList.remove('hidden');
+                if (inputMotivoObs) inputMotivoObs.focus();
+                return;
+            }
+            const idPagoTarget = pagoEnObservacionAdmin.id_pago;
+            cerrarModalObs();
+            await procesarConciliacionAdmin(idPagoTarget, 'OBSERVAR', motivo);
+        });
     }
+}
+
+function abrirModalObservarVoucher(pago) {
+    const modalObs = document.getElementById('modal-observar-voucher-admin');
+    const elPuesto = document.getElementById('obs-voucher-puesto');
+    const elCom = document.getElementById('obs-voucher-comerciante');
+    const elOp = document.getElementById('obs-voucher-operacion');
+    const inputMotivoObs = document.getElementById('obs-voucher-motivo-input');
+    const errMotivoObs = document.getElementById('obs-voucher-error');
+    if (!modalObs) return;
+
+    pagoEnObservacionAdmin = pago;
+    if (elPuesto) elPuesto.innerText = pago.codigo_puesto || `Reserva #${pago.id_reserva}`;
+    if (elCom) elCom.innerText = pago.comerciante_nombre || (pago.comerciante_dni ? `DNI ${pago.comerciante_dni}` : 'Comerciante Registrado');
+    if (elOp) elOp.innerText = pago.numero_recibo || '-';
+    if (inputMotivoObs) inputMotivoObs.value = '';
+    if (errMotivoObs) errMotivoObs.classList.add('hidden');
+
+    modalObs.classList.remove('hidden');
+    setTimeout(() => {
+        if (inputMotivoObs) inputMotivoObs.focus();
+    }, 60);
+}
+
+function formatearEtiquetaMedioPago(medio) {
+    if (!medio) return 'CAJA';
+    if (medio === 'TRANSFERENCIA_BCP_BN') return 'BCP / BN';
+    if (medio === 'CAJA_MUNICIPAL') return 'CAJA';
+    return medio;
 }
 
 async function cargarBandejaPagosAdmin() {
@@ -3839,8 +4094,11 @@ async function cargarBandejaPagosAdmin() {
         pagos.forEach(p => {
             const tr = document.createElement('tr');
             const puestoStr = p.codigo_puesto || `Puesto #${p.id_reserva}`;
-            const titularStr = p.comerciante_nombre || 'Comerciante Registrado';
+            const titularStr = (p.comerciante_nombre && !p.comerciante_nombre.includes('undefined'))
+                ? p.comerciante_nombre
+                : 'Comerciante Empadronado';
             const dniStr = p.comerciante_dni ? `DNI: ${p.comerciante_dni}` : '';
+            const canalTag = formatearEtiquetaMedioPago(p.medio_pago);
 
             tr.innerHTML = `
                 <td><strong>${puestoStr}</strong></td>
@@ -3848,12 +4106,12 @@ async function cargarBandejaPagosAdmin() {
                     <div style="font-weight:600;">${titularStr}</div>
                     <small style="color:var(--muni-gray);">${dniStr}</small>
                 </td>
-                <td><code>${p.numero_recibo}</code></td>
+                <td><span class="canal-pago-pill">${canalTag}</span><code>${p.numero_recibo}</code></td>
                 <td><strong style="color:#15803D;">S/ ${Number(p.monto || 45).toFixed(2)}</strong></td>
                 <td>
                     <button type="button" class="btn-ver-voucher-mini" data-id-pago="${p.id_pago}">
-                        <svg class="ui-icon" style="width:14px;height:14px;" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                        Ver Voucher
+                        <svg class="ui-icon" style="width:14px;height:14px;" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                        Ver / Zoom
                     </button>
                 </td>
                 <td style="text-align:right;">
@@ -3871,7 +4129,7 @@ async function cargarBandejaPagosAdmin() {
 
             const btnVer = tr.querySelector('.btn-ver-voucher-mini');
             if (btnVer) {
-                btnVer.onclick = () => abrirVisorVoucherAdmin(p);
+                btnVer.onclick = () => abrirVisorVoucherAdmin(p, true);
             }
 
             const btnAprobar = tr.querySelector('.btn-tupa-aprobar');
@@ -3881,11 +4139,7 @@ async function cargarBandejaPagosAdmin() {
 
             const btnObservar = tr.querySelector('.btn-tupa-observar');
             if (btnObservar) {
-                btnObservar.onclick = () => {
-                    const motivo = window.prompt('Ingrese el motivo de observación del comprobante:', 'Comprobante ilegible o código de operación no coincide en Caja Municipal.');
-                    if (motivo === null) return;
-                    procesarConciliacionAdmin(p.id_pago, 'OBSERVAR', motivo.trim() || 'Comprobante observado por Caja Municipal.');
-                };
+                btnObservar.onclick = () => abrirModalObservarVoucher(p);
             }
 
             tbody.appendChild(tr);
@@ -3895,15 +4149,36 @@ async function cargarBandejaPagosAdmin() {
     }
 }
 
-function abrirVisorVoucherAdmin(pago) {
+function abrirVisorVoucherAdmin(pago, esPagoTupa = true) {
+    asegurarEventosVisorZoom();
     const modalVisor = document.getElementById('modal-visor-voucher-admin');
     const imgVisor = document.getElementById('visor-voucher-img');
     const tituloVisor = document.getElementById('visor-voucher-titulo');
+    const footerAdmin = document.getElementById('visor-voucher-admin-footer');
+    const metaInfo = document.getElementById('visor-voucher-meta-info');
     if (!modalVisor || !imgVisor) return;
 
+    pagoEnInspeccionAdmin = esPagoTupa ? pago : null;
+
     if (tituloVisor) {
-        tituloVisor.innerText = `Recibo ${pago.numero_recibo} — ${pago.codigo_puesto || 'Reserva #' + pago.id_reserva}`;
+        const canal = formatearEtiquetaMedioPago(pago.medio_pago);
+        tituloVisor.innerText = esPagoTupa
+            ? `[${canal}] Operación ${pago.numero_recibo} — ${pago.codigo_puesto || 'Reserva #' + pago.id_reserva}`
+            : (pago.titulo_personalizado || 'Evidencia Fotográfica');
     }
+
+    if (footerAdmin) {
+        if (esPagoTupa) {
+            footerAdmin.classList.remove('hidden');
+            if (metaInfo) {
+                metaInfo.innerHTML = `<strong>Operación:</strong> <code>${pago.numero_recibo}</code> &bull; <strong>Tasa TUPA:</strong> <span style="color:#15803D;font-weight:700;">S/ ${Number(pago.monto || 45).toFixed(2)}</span>`;
+            }
+        } else {
+            footerAdmin.classList.add('hidden');
+        }
+    }
+
+    aplicarZoomVisor(1);
     imgVisor.src = pago.voucher_foto_url || '';
     modalVisor.classList.remove('hidden');
 }
@@ -4839,14 +5114,10 @@ function agregarActaATimeline(acta, alInicio = true) {
     const thumbImg = card.querySelector('.acta-foto-thumb');
     if (thumbImg) {
         thumbImg.onclick = () => {
-            const modalVisor = document.getElementById('modal-visor-voucher-admin');
-            const imgVisor = document.getElementById('visor-voucher-img');
-            const tituloVisor = document.getElementById('visor-voucher-titulo');
-            if (modalVisor && imgVisor) {
-                if (tituloVisor) tituloVisor.innerText = `Evidencia Fotográfica — ${acta.numero_acta}`;
-                imgVisor.src = acta.foto_evidencia_url;
-                modalVisor.classList.remove('hidden');
-            }
+            abrirVisorVoucherAdmin({
+                voucher_foto_url: acta.foto_evidencia_url,
+                titulo_personalizado: `Evidencia Fotográfica — ${acta.numero_acta}`
+            }, false);
         };
     }
 

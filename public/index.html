@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistema Integrado FeriaSegura - Municipalidad Provincial de Huamanga</title>
-    <link rel="stylesheet" href="styles.css?v=4">
+    <link rel="stylesheet" href="styles.css?v=5">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1573,15 +1573,19 @@
                     <div class="wiz-upload-box" id="wiz-upload-box">
                         <!-- Estado Inicial: Sin Imagen Asignada -->
                         <div class="wiz-upload-empty" id="wiz-upload-empty">
-                            <div class="wiz-upload-icon-circle">
-                                <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                            <div class="wiz-upload-emblem">
+                                <svg class="ui-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" ry="3"/><circle cx="8.5" cy="8.5" r="1.75"/><polyline points="21 15 16 10 5 21"/></svg>
                             </div>
                             <div class="wiz-upload-text-group">
-                                <button type="button" id="btn-cambiar-imagen-file" class="btn-wiz-upload-action">
-                                    <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                                    <span>Subir imagen desde equipo</span>
-                                </button>
-                                <span class="wiz-upload-subtext">Formatos: PNG, JPG o WebP (hasta 8 MB). Si no sube ninguna, la feria se registrará sin imagen.</span>
+                                <strong class="wiz-upload-headline">Portada Institucional de la Feria</strong>
+                                <span class="wiz-upload-subtext">Arrastre una fotografía aquí o selecciónela desde su equipo. Si omite este paso, se empleará el diseño institucional limpio.</span>
+                                <div class="wiz-upload-cta-row">
+                                    <button type="button" id="btn-cambiar-imagen-file" class="btn-wiz-upload-action">
+                                        <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                        <span>Seleccionar fotografía</span>
+                                    </button>
+                                    <span class="wiz-upload-format-pill">PNG &bull; JPG &bull; WebP &bull; Máx. 8 MB</span>
+                                </div>
                             </div>
                             <input type="file" id="wiz-imagen-file" accept="image/png, image/jpeg, image/webp" class="hidden">
                         </div>
@@ -1589,22 +1593,22 @@
                         <!-- Estado con Imagen Cargada: Miniatura Nítida y Acciones -->
                         <div class="wiz-upload-filled hidden" id="wiz-upload-filled">
                             <div class="wiz-upload-thumb-wrapper">
-                                <img id="wiz-img-preview" src="" alt="Vista previa de portada" class="wiz-upload-thumb-img">
-                                <span class="wiz-upload-badge-ok">Imagen cargada</span>
+                                <img id="wiz-img-preview" alt="" class="wiz-upload-thumb-img">
+                                <span class="wiz-upload-badge-ok">Portada lista</span>
                             </div>
                             <div class="wiz-upload-filled-actions">
                                 <div class="wiz-upload-fileinfo">
                                     <span class="wiz-upload-filename" id="wiz-upload-filename">archivo.jpg</span>
-                                    <small class="wiz-upload-file-status">Listo para registrarse con la feria</small>
+                                    <small class="wiz-upload-file-status">Fotografía verificada y lista para publicar con la feria</small>
                                 </div>
                                 <div class="wiz-upload-btn-row">
                                     <button type="button" id="btn-reemplazar-imagen" class="btn-wiz-mini-change">
                                         <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                                        <span>Cambiar</span>
+                                        <span>Cambiar imagen</span>
                                     </button>
                                     <button type="button" id="btn-quitar-imagen" class="btn-wiz-mini-remove">
                                         <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                                        <span>Quitar imagen</span>
+                                        <span>Quitar</span>
                                     </button>
                                 </div>
                             </div>
@@ -1671,8 +1675,8 @@
                     <small class="helper-text">Si coincide con una bocacalle o hidrante, elija Intersección o Defensa Civil para mantener el paso despejado.</small>
                 </div>
 
-                <div id="ficha-box-comercial">
-                    <div class="form-row-2" style="margin-top:10px;">
+                <div id="ficha-box-comercial" class="form-standard">
+                    <div class="form-row-2" style="margin-top:12px;">
                         <div class="campo">
                             <label for="ficha-admin-input-codigo">Código Nomenclatura *</label>
                             <input type="text" id="ficha-admin-input-codigo" value="FSAH-01" required>
@@ -1683,9 +1687,10 @@
                         </div>
                     </div>
 
-                    <div class="campo" style="margin-top:10px;">
-                        <label for="ficha-admin-input-desc">Descripción / Características del Casillero</label>
-                        <textarea id="ficha-admin-input-desc" rows="2" placeholder="Ej: Puesto preferencial con acceso directo a vereda..."></textarea>
+                    <div class="campo ficha-desc-campo" style="margin-top:12px;">
+                        <label for="ficha-admin-input-desc">Descripción y Características del Casillero</label>
+                        <textarea id="ficha-admin-input-desc" class="ficha-puesto-textarea" rows="3" placeholder="Ej: Puesto comercial preferencial en acera principal, próximo al acceso peatonal..."></textarea>
+                        <small class="helper-text">Esta referencia será visible para los comerciantes al inspeccionar el puesto en el mapa.</small>
                     </div>
                 </div>
             </div>
@@ -1973,12 +1978,25 @@
                     <input type="hidden" id="tupa-id-reserva" value="">
 
                     <div class="form-group-standard">
-                        <label for="tupa-numero-recibo">
-                            <svg class="ui-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-                            Número de Comprobante / Código de Operación <span class="required">*</span>
+                        <label for="tupa-medio-pago" class="tupa-field-label">
+                            <svg class="ui-icon" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+                            <span>Canal o Medio de Pago Utilizado <span class="required">*</span></span>
                         </label>
-                        <input type="text" id="tupa-numero-recibo" class="input-standard" placeholder="Ej. REC-2026-0045" maxlength="30" required>
-                        <small class="helper-text">Ingrese el código emitido por la Caja de la Municipalidad Provincial de Huamanga.</small>
+                        <select id="tupa-medio-pago" class="input-standard select-tupa-canal">
+                            <option value="YAPE">Yape (Billetera Digital)</option>
+                            <option value="PLIN">Plin (Billetera Digital)</option>
+                            <option value="TRANSFERENCIA_BCP_BN">Depósito / Agente / Transferencia (BCP o Banco de la Nación)</option>
+                            <option value="CAJA_MUNICIPAL">Ventanilla Presencial — Caja Municipal Huamanga</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group-standard">
+                        <label for="tupa-numero-recibo" class="tupa-field-label">
+                            <svg class="ui-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                            <span id="tupa-label-recibo-txt">Número de Operación de Yape (Mín. 4 caracteres)</span> <span class="required">*</span>
+                        </label>
+                        <input type="text" id="tupa-numero-recibo" class="input-standard" placeholder="Ej. 09035084 (ubicado al pie del voucher Yape)" minlength="4" maxlength="30" required>
+                        <small id="tupa-helper-recibo-txt" class="helper-text tupa-helper-callout">Ingrese el <strong>Nro. de operación</strong> de 6 a 8 dígitos que aparece al final de su captura de Yape (no el código de seguridad de 3 dígitos). Mínimo 4 caracteres.</small>
                     </div>
 
                     <div class="form-group-standard">
@@ -2025,18 +2043,95 @@
         </div>
     </div>
 
-    <!-- Modal Visor de Voucher para Conciliación Municipal -->
+    <!-- Modal Visor de Voucher con Zoom para Conciliación Municipal -->
     <div id="modal-visor-voucher-admin" class="modal-backdrop hidden" style="z-index: 10060;">
-        <div class="modal-dialog modal-dialog-md modal-tupa-dialog">
+        <div class="modal-dialog modal-visor-zoom-dialog">
             <div class="modal-header modal-header-tupa">
                 <div>
-                    <span class="badge-catastro-oficial">Verificación Documental TUPA</span>
+                    <span class="badge-catastro-oficial">Inspección Documental con Zoom</span>
                     <h3 id="visor-voucher-titulo" style="margin-top:4px;">Comprobante de Pago</h3>
                 </div>
-                <button type="button" class="modal-close-btn" id="btn-cerrar-visor-voucher">&times;</button>
+                <div class="visor-zoom-toolbar">
+                    <button type="button" id="btn-visor-zoom-out" class="btn-zoom-ctrl" title="Alejar (-)">
+                        <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                    </button>
+                    <span id="visor-zoom-level-lbl" class="visor-zoom-badge">100%</span>
+                    <button type="button" id="btn-visor-zoom-in" class="btn-zoom-ctrl" title="Acercar (+)">
+                        <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                    </button>
+                    <button type="button" id="btn-visor-zoom-reset" class="btn-zoom-reset" title="Restablecer tamaño original">1:1</button>
+                    <button type="button" class="modal-close-btn" id="btn-cerrar-visor-voucher">&times;</button>
+                </div>
             </div>
-            <div class="modal-body modal-tupa-body" style="text-align:center;">
-                <img id="visor-voucher-img" src="" alt="Comprobante TUPA" style="max-width:100%; max-height:380px; border-radius:8px; border:1px solid #E2DDD3; background:#FFFFFF;">
+            <div class="visor-zoom-hint-bar">
+                <span>Use los botones <strong>+ / &minus;</strong>, la rueda del ratón o haga clic sobre la imagen para ampliar y verificar el N° de operación.</span>
+            </div>
+            <div id="visor-voucher-viewport" class="visor-voucher-viewport">
+                <div id="visor-voucher-stage" class="visor-voucher-stage">
+                    <img id="visor-voucher-img" alt="Comprobante" class="visor-voucher-img-zoomable">
+                </div>
+            </div>
+            <div id="visor-voucher-admin-footer" class="modal-footer modal-tupa-footer hidden">
+                <div id="visor-voucher-meta-info" style="margin-right:auto; font-size:0.82rem; color:#183B46;"></div>
+                <button type="button" id="btn-visor-observar-directo" class="btn-tupa-observar">Observar Comprobante</button>
+                <button type="button" id="btn-visor-aprobar-directo" class="btn-tupa-aprobar">
+                    <svg class="ui-icon" style="width:14px;height:14px;stroke:currentColor;" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                    Aprobar Pago
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Institucional para Registrar Observación al Comprobante TUPA -->
+    <div id="modal-observar-voucher-admin" class="modal-backdrop hidden" style="z-index: 10070;">
+        <div class="modal-dialog modal-dialog-md modal-tupa-dialog">
+            <div class="modal-header modal-header-observar">
+                <div>
+                    <span class="badge-catastro-oficial" style="background:rgba(255,255,255,0.16); color:#F4F2EC; border-color:rgba(255,255,255,0.3);">Dictamen de Caja y Fiscalización</span>
+                    <h3 style="margin-top:4px; color:#FFFFFF;">Observar Comprobante de Pago TUPA</h3>
+                    <small style="color:#FDE68A;">El comerciante recibirá esta observación para subsanar y volver a adjuntar su voucher</small>
+                </div>
+                <button type="button" class="modal-close-btn" id="btn-cerrar-modal-observar">&times;</button>
+            </div>
+            <div class="modal-body modal-tupa-body">
+                <div class="tupa-resumen-card" style="margin-bottom:14px;">
+                    <div class="tupa-resumen-item">
+                        <span class="tupa-resumen-label">Puesto:</span>
+                        <strong id="obs-voucher-puesto" class="tupa-resumen-valor">-</strong>
+                    </div>
+                    <div class="tupa-resumen-item">
+                        <span class="tupa-resumen-label">Comerciante:</span>
+                        <strong id="obs-voucher-comerciante" class="tupa-resumen-valor">-</strong>
+                    </div>
+                    <div class="tupa-resumen-item">
+                        <span class="tupa-resumen-label">Operación Declarada:</span>
+                        <code id="obs-voucher-operacion" style="font-weight:700; color:#9E3B3B;">-</code>
+                    </div>
+                </div>
+
+                <div class="obs-motivos-rapidos">
+                    <span class="obs-motivos-label">Motivos frecuentes (clic para completar):</span>
+                    <div class="obs-chips-row">
+                        <button type="button" class="chip-motivo-obs" data-motivo="El monto abonado en el voucher no coincide con la tasa oficial TUPA establecida para el puesto.">Monto no coincide con tasa TUPA</button>
+                        <button type="button" class="chip-motivo-obs" data-motivo="La captura adjunta está borrosa o recortada y no permite verificar el número de operación.">Imagen borrosa o N° ilegible</button>
+                        <button type="button" class="chip-motivo-obs" data-motivo="El número de operación consignado no registra abono válido en recaudación municipal.">N° de operación no verificado</button>
+                    </div>
+                </div>
+
+                <div class="form-group-standard" style="margin-top:12px;">
+                    <label for="obs-voucher-motivo-input" class="tupa-field-label">
+                        <strong>Detalle de la Observación Municipal <span class="required">*</span></strong>
+                    </label>
+                    <textarea id="obs-voucher-motivo-input" class="ficha-puesto-textarea" rows="3" placeholder="Indique con claridad el motivo por el cual se observa el comprobante para que el comerciante pueda corregirlo..."></textarea>
+                    <span id="obs-voucher-error" class="error-msg-fisc hidden">Debe detallar el motivo de la observación (mínimo 5 caracteres).</span>
+                </div>
+            </div>
+            <div class="modal-footer modal-tupa-footer">
+                <button type="button" id="btn-cancelar-modal-observar" class="btn-clean-secondary" style="padding:10px 16px; cursor:pointer;">Cancelar</button>
+                <button type="button" id="btn-confirmar-modal-observar" class="btn-submit-alta" style="background:#9E3B3B; color:#FFFFFF; font-weight:700; padding:10px 18px; cursor:pointer;">
+                    <svg class="ui-icon" style="stroke:currentColor;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    Notificar Observación al Comerciante
+                </button>
             </div>
         </div>
     </div>
@@ -2044,6 +2139,6 @@
     <!-- Toast de Notificaciones -->
     <div id="toast-notificacion" class="toast-box hidden"></div>
 
-    <script src="app.js?v=4"></script>
+    <script src="app.js?v=5"></script>
 </body>
 </html>
