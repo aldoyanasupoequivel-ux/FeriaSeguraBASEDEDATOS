@@ -400,7 +400,7 @@ app.post('/api/electricidad/declarar', requerirPermiso('CARGA_ELECTRICA_DECLARAR
             if (idComerciante) {
                 const resActiva = (db.reservas || []).find(r => 
                     r.id_comerciante === idComerciante && 
-                    ['PENDIENTE_PAGO', 'PAGO_EN_REVISION', 'AUTORIZADA'].includes(r.estado_reserva)
+                    ['PENDIENTE_PAGO', 'PAGO_EN_REVISION', 'AUTORIZADA', 'AUTORIZADO'].includes(r.estado_reserva)
                 );
                 if (resActiva) id_reserva = resActiva.id_reserva;
             }

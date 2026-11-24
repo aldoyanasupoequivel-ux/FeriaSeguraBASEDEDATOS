@@ -2626,7 +2626,7 @@ function cargarPlanoFeriaComerciante(feria) {
     if (!comercianteMap) return;
 
     // Actualizar indicador de energía del sector en la cabecera del plano (HU-05)
-    const idSectorParaConsulta = feria.id_feria || 1;
+    const idSectorParaConsulta = (feria.sectores && feria.sectores[0]) ? feria.sectores[0].id_sector : (feria.puestos && feria.puestos[0] ? feria.puestos[0].id_sector : 1);
     fetch(`/api/electricidad/sector/${idSectorParaConsulta}`)
         .then(r => r.json())
         .then(d => {

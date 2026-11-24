@@ -195,5 +195,27 @@ describe('HU-05 / FSAH-8: Control de Sobrecarga Eléctrica (Tope 15 kW) - Jest',
                 declararCargaElectrica(401, [{ id_artefacto: 1, cantidad: 1 }]);
             }).toThrow('Solo se puede declarar carga eléctrica sobre reservas activas');
         });
+
+        test('Soporta interoperabilidad de género en estado de reserva (AUTORIZADO y AUTORIZADA)', () => {
+            // Reserva con estado 'AUTORIZADO' (masculino emitido tras validación TUPA FSAH-10)
+            db.reservas.push({
+                id_reserva: 501,
+                id_comerciante: 4,
+                id_puesto: 1,
+                fecha_reserva: new Date(),
+                fecha_vencimiento_24h: new Date(Date.now() + 86400000),
+                estado_reserva: 'AUTORIZADO',
+                total_potencia_w: 2000
+            });
+
+            const carga = obtenerCargaSector(1);
+            expect(carga.potencia_acumulada_w).toBe(2000);
+            expect(carga.potencia_acumulada_kw).toBe(2.0);
+
+            // Permite actualizar carga en reserva con estado 'AUTORIZADO'
+            const res = declararCargaElectrica(501, [{ id_artefacto: 1, cantidad: 5 }]); // 5 focos = 100 W
+            expect(res.exito).toBe(true);
+            expect(res.potencia_declarada_w).toBe(100);
+        });
     });
 });

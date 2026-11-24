@@ -39,7 +39,7 @@ const obtenerCargaSector = (id_sector) => {
     // Reservas activas asociadas a esos puestos
     const reservasActivas = (db.reservas || []).filter(r => 
         idsPuestos.includes(r.id_puesto) &&
-        ['PENDIENTE_PAGO', 'PAGO_EN_REVISION', 'AUTORIZADA'].includes(r.estado_reserva)
+        ['PENDIENTE_PAGO', 'PAGO_EN_REVISION', 'AUTORIZADA', 'AUTORIZADO'].includes(r.estado_reserva)
     );
 
     const potenciaAcumuladaW = reservasActivas.reduce((sum, r) => sum + (parseInt(r.total_potencia_w, 10) || 0), 0);
@@ -125,7 +125,7 @@ const declararCargaElectrica = (id_reserva, itemsArtefactos = []) => {
         throw new Error(`Reserva ferial con ID ${id_reserva} no encontrada.`);
     }
 
-    if (!['PENDIENTE_PAGO', 'PAGO_EN_REVISION', 'AUTORIZADA'].includes(reserva.estado_reserva)) {
+    if (!['PENDIENTE_PAGO', 'PAGO_EN_REVISION', 'AUTORIZADA', 'AUTORIZADO'].includes(reserva.estado_reserva)) {
         throw new Error('Solo se puede declarar carga eléctrica sobre reservas activas.');
     }
 
@@ -146,7 +146,7 @@ const declararCargaElectrica = (id_reserva, itemsArtefactos = []) => {
     const otrasReservasSector = (db.reservas || []).filter(r => 
         idsPuestos.includes(r.id_puesto) &&
         r.id_reserva !== idReservaNum &&
-        ['PENDIENTE_PAGO', 'PAGO_EN_REVISION', 'AUTORIZADA'].includes(r.estado_reserva)
+        ['PENDIENTE_PAGO', 'PAGO_EN_REVISION', 'AUTORIZADA', 'AUTORIZADO'].includes(r.estado_reserva)
     );
 
     const potenciaBaseSectorW = otrasReservasSector.reduce((sum, r) => sum + (parseInt(r.total_potencia_w, 10) || 0), 0);
