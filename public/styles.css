@@ -8040,3 +8040,117 @@ textarea:focus-visible {
     border-radius: 12px;
     font-size: 0.78rem;
 }
+
+/* Bandeja de Conciliación de Pagos TUPA (Administrador Municipal) */
+.admin-tupa-conciliacion-card {
+    margin-top: 28px;
+    background: #FFFFFF;
+    border: 1px solid #E2DDD3;
+    border-radius: 10px;
+    padding: 20px 24px;
+    box-shadow: 0 2px 8px rgba(24, 59, 70, 0.04);
+}
+
+.admin-tupa-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.admin-tupa-title {
+    margin: 4px 0 2px 0;
+    font-size: 1.12rem;
+    font-weight: 700;
+    color: #14262E;
+}
+
+.admin-tupa-desc {
+    margin: 0;
+    font-size: 0.84rem;
+    color: #5B6B73;
+}
+
+.admin-tupa-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.admin-tupa-table th {
+    background: #F4F2EC;
+    color: #183B46;
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 10px 12px;
+    border-bottom: 1.5px solid #E2DDD3;
+}
+
+.admin-tupa-table td {
+    padding: 12px;
+    vertical-align: middle;
+    border-bottom: 1px solid #EFECE4;
+    font-size: 0.85rem;
+    color: #14262E;
+}
+
+.btn-tupa-aprobar {
+    background: #15803D;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background 0.15s ease;
+}
+
+.btn-tupa-aprobar:hover {
+    background: #166534;
+}
+
+.btn-tupa-observar {
+    background: #FAF8F5;
+    color: #9E3B3B;
+    border: 1px solid #E2DDD3;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.15s ease;
+}
+
+.btn-tupa-observar:hover {
+    background: #FEF2F2;
+    border-color: #FCA5A5;
+}
+
+.btn-ver-voucher-mini {
+    background: #F4F2EC;
+    color: #183B46;
+    border: 1px solid #D9D4C7;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.btn-ver-voucher-mini:hover {
+    border-color: #C5A15D;
+    background: #EAE6DC;
+}
