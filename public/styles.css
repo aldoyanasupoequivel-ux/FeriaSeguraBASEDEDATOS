@@ -7855,3 +7855,302 @@ textarea:focus-visible {
     border-radius: 4px;
     font-size: 0.72rem;
 }
+
+/* ==========================================================================
+   ESTILOS HISTORIA FSAH-9: CARGA Y VALIDACIÓN DE COMPROBANTE TUPA (HU-06)
+   Responsable: Edson Nain Huaman Huacre
+   Paleta: 60% #F4F2EC | 30% #183B46 | 10% #C5A15D
+   ========================================================================== */
+
+.modal-tupa-dialog {
+    max-width: 540px;
+    background: #FFFFFF;
+    border-radius: 12px;
+    box-shadow: 0 16px 40px rgba(24, 59, 70, 0.28);
+    border: 1px solid #E2DDD3;
+    overflow: hidden;
+}
+
+.modal-header-tupa {
+    background: #183B46;
+    color: #F4F2EC;
+    padding: 16px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.modal-header-tupa h3 {
+    margin: 4px 0 2px 0;
+    font-size: 1.15rem;
+    color: #F4F2EC;
+    font-weight: 700;
+}
+
+.modal-header-tupa small {
+    color: #C5A15D;
+    font-size: 0.78rem;
+}
+
+.modal-tupa-body {
+    padding: 20px;
+    background: #F4F2EC;
+}
+
+.tupa-resumen-card {
+    background: #FFFFFF;
+    border: 1px solid #E2DDD3;
+    border-radius: 8px;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.tupa-resumen-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.tupa-resumen-label {
+    font-size: 0.72rem;
+    color: #64748B;
+    text-transform: uppercase;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.tupa-resumen-valor {
+    font-size: 0.95rem;
+    color: #183B46;
+    font-weight: 700;
+}
+
+.tupa-monto-destacado {
+    color: #15803D;
+    font-size: 1.1rem;
+}
+
+.tupa-tiempo-badge {
+    display: inline-block;
+    background: #FEF3C7;
+    color: #92400E;
+    font-weight: 800;
+    font-size: 0.85rem;
+    padding: 2px 8px;
+    border-radius: 4px;
+    border: 1px solid #FCD34D;
+    font-family: monospace;
+}
+
+.voucher-upload-dropzone {
+    border: 2px dashed #C5A15D;
+    border-radius: 8px;
+    background: #FFFFFF;
+    padding: 18px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.voucher-upload-dropzone:hover {
+    border-color: #183B46;
+    background: #F8FAFC;
+}
+
+.dropzone-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.dropzone-icon {
+    width: 38px;
+    height: 38px;
+    stroke: #C5A15D;
+    fill: none;
+    stroke-width: 1.75;
+}
+
+.dropzone-content p {
+    margin: 0;
+    font-size: 0.88rem;
+    color: #183B46;
+}
+
+.dropzone-content span {
+    font-size: 0.75rem;
+    color: #64748B;
+}
+
+.voucher-preview-box {
+    position: relative;
+    max-height: 220px;
+    overflow: hidden;
+    border-radius: 6px;
+    border: 1px solid #E2DDD3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.voucher-preview-box img {
+    max-width: 100%;
+    max-height: 180px;
+    object-fit: contain;
+    border-radius: 4px;
+}
+
+.btn-quitar-voucher {
+    margin-top: 6px;
+    background: #EF4444;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 4px;
+    padding: 4px 10px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.modal-tupa-footer {
+    padding: 14px 20px;
+    background: #FFFFFF;
+    border-top: 1px solid #E2DDD3;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+/* Badge oficial para estado PAGO_EN_REVISION */
+.badge-pago-revision {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #FEF3C7;
+    color: #92400E;
+    border: 1px solid #FCD34D;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 0.78rem;
+}
+
+/* Bandeja de Conciliación de Pagos TUPA (Administrador Municipal) */
+.admin-tupa-conciliacion-card {
+    margin-top: 28px;
+    background: #FFFFFF;
+    border: 1px solid #E2DDD3;
+    border-radius: 10px;
+    padding: 20px 24px;
+    box-shadow: 0 2px 8px rgba(24, 59, 70, 0.04);
+}
+
+.admin-tupa-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.admin-tupa-title {
+    margin: 4px 0 2px 0;
+    font-size: 1.12rem;
+    font-weight: 700;
+    color: #14262E;
+}
+
+.admin-tupa-desc {
+    margin: 0;
+    font-size: 0.84rem;
+    color: #5B6B73;
+}
+
+.admin-tupa-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.admin-tupa-table th {
+    background: #F4F2EC;
+    color: #183B46;
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 10px 12px;
+    border-bottom: 1.5px solid #E2DDD3;
+}
+
+.admin-tupa-table td {
+    padding: 12px;
+    vertical-align: middle;
+    border-bottom: 1px solid #EFECE4;
+    font-size: 0.85rem;
+    color: #14262E;
+}
+
+.btn-tupa-aprobar {
+    background: #15803D;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background 0.15s ease;
+}
+
+.btn-tupa-aprobar:hover {
+    background: #166534;
+}
+
+.btn-tupa-observar {
+    background: #FAF8F5;
+    color: #9E3B3B;
+    border: 1px solid #E2DDD3;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.15s ease;
+}
+
+.btn-tupa-observar:hover {
+    background: #FEF2F2;
+    border-color: #FCA5A5;
+}
+
+.btn-ver-voucher-mini {
+    background: #F4F2EC;
+    color: #183B46;
+    border: 1px solid #D9D4C7;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.btn-ver-voucher-mini:hover {
+    border-color: #C5A15D;
+    background: #EAE6DC;
+}

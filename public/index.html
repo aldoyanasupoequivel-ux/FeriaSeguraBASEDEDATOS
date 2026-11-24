@@ -676,6 +676,43 @@
 
                         <!-- Grilla de Tarjetas de Ferias para el Administrador -->
                         <div id="admin-ferias-grid" class="ferias-grid-admin"></div>
+
+                        <!-- BANDEJA DE CONCILIACIÓN DE PAGOS TUPA (FSAH-9 / ADMIN_MUNICIPAL) -->
+                        <div id="admin-bandeja-pagos-tupa" class="admin-tupa-conciliacion-card">
+                            <div class="admin-tupa-header">
+                                <div>
+                                    <span class="badge-fiscalizacion-oficial" style="margin-bottom:4px;">
+                                        <svg class="ui-icon" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+                                        Caja Municipal &bull; Conciliación TUPA
+                                    </span>
+                                    <h3 class="admin-tupa-title">Bandeja de Validación de Comprobantes TUPA</h3>
+                                    <p class="admin-tupa-desc">Verifique los recibos abonados por los comerciantes para formalizar la adjudicación definitiva (estado AUTORIZADO).</p>
+                                </div>
+                                <div class="admin-tupa-header-actions">
+                                    <span id="admin-pagos-pendientes-badge" class="badge-pago-revision">0 pendientes</span>
+                                    <button type="button" id="btn-actualizar-pagos-admin" class="btn-clean-secondary" style="padding:7px 14px; font-size:0.8rem; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                                        <svg class="ui-icon" viewBox="0 0 24 24" style="width:14px; height:14px;"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg> Actualizar
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="lte-table admin-tupa-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Puesto</th>
+                                            <th>Comerciante / DNI</th>
+                                            <th>N° Operación</th>
+                                            <th>Monto TUPA</th>
+                                            <th>Comprobante</th>
+                                            <th style="text-align:right;">Dictamen Municipal</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="admin-pagos-pendientes-tbody">
+                                        <tr><td colspan="6" style="text-align:center; padding:24px; color:var(--muni-gray);">No hay comprobantes TUPA pendientes de conciliación en este momento.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- VISTA 2: DELIMITADOR CARTOGRÁFICO Y PLANO DE FERIA -->
@@ -788,16 +825,17 @@
                                     <h4 id="titulo-exito-cat">¡Usted ya cuenta con una Reserva Activa!</h4>
                                     <p id="texto-exito-tupa-cat">Dispone de 24 horas para abonar la tasa TUPA en caja municipal.</p>
                                     <div class="temporizador-24h-box" id="box-temporizador-cat">
-                                        <span>⏳ Tiempo restante para abonar en caja:</span>
+                                        <span><svg class="ui-icon" style="width:14px;height:14px;vertical-align:text-bottom;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Tiempo restante para abonar en caja:</span>
                                         <strong id="contador-24h-reloj-cat">23:59:59</strong>
                                     </div>
                                     <div class="acciones-credencial-cat" style="margin-top: 10px; display: flex; gap: 10px; flex-wrap: wrap;">
                                         <button type="button" id="btn-descargar-ficha-pdf-cat" class="btn-clean-primary" style="background:#183B46; color:#F4F2EC; font-weight:600; padding:8px 14px; border-radius:6px; font-size:12px; display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
                                             <svg class="ui-icon" viewBox="0 0 24 24" style="stroke:currentColor; width:15px; height:15px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Descargar Autorización Oficial (PDF)
                                         </button>
-                                        <button type="button" id="btn-simular-pago-tupa-cat" class="btn-clean-secondary" title="Simular validación de pago TUPA (FSAH-9)" style="background:#C5A15D; color:#14262E; font-weight:600; padding:8px 12px; border-radius:6px; font-size:12px; border:none; cursor:pointer;">
-                                            Validar Pago TUPA (Simulación)
+                                        <button type="button" id="btn-abrir-pago-tupa-cat" class="btn-clean-secondary btn-adjuntar-tupa-trigger" style="background:#C5A15D; color:#14262E; font-weight:600; padding:8px 14px; border-radius:6px; font-size:12px; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                                            <svg class="ui-icon" viewBox="0 0 24 24" style="stroke:currentColor; width:15px; height:15px;"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg> Adjuntar Comprobante TUPA
                                         </button>
+                                        <button type="button" id="btn-simular-pago-tupa-cat" class="hidden"></button>
                                     </div>
                                 </div>
                             </div>
@@ -846,9 +884,10 @@
                                 <button type="button" id="btn-descargar-ficha-pdf" class="btn-clean-primary" style="background:#183B46; color:#F4F2EC; font-weight:600; padding:8px 14px; border-radius:6px; font-size:12px; display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
                                     <svg class="ui-icon" viewBox="0 0 24 24" style="stroke:currentColor; width:15px; height:15px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Descargar Autorización Oficial (PDF)
                                 </button>
-                                <button type="button" id="btn-simular-pago-tupa" class="btn-clean-secondary" title="Simular validación municipal de pago TUPA (FSAH-9)" style="background:#C5A15D; color:#14262E; font-weight:600; padding:8px 12px; border-radius:6px; font-size:12px; border:none; cursor:pointer;">
-                                    Validar Pago TUPA (Simulación)
+                                <button type="button" id="btn-abrir-pago-tupa-activa" class="btn-clean-secondary btn-adjuntar-tupa-trigger" style="background:#C5A15D; color:#14262E; font-weight:600; padding:8px 14px; border-radius:6px; font-size:12px; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                                    <svg class="ui-icon" viewBox="0 0 24 24" style="stroke:currentColor; width:15px; height:15px;"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg> Adjuntar Comprobante TUPA
                                 </button>
+                                <button type="button" id="btn-simular-pago-tupa" class="hidden"></button>
                                 <button type="button" id="btn-cancelar-mi-reserva" class="btn-cancel-reserva-activa">
                                     <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg> Cancelar Reserva / Elegir otro puesto
                                 </button>
@@ -873,16 +912,17 @@
                                     <h4 id="titulo-exito-plano">¡Reserva Confirmada Exitosamente!</h4>
                                     <p id="texto-exito-tupa">Dispone de un plazo perentorio de 24 horas (vence el <strong id="fecha-vencimiento-texto">-</strong>) para abonar la tasa TUPA en caja municipal.</p>
                                     <div class="temporizador-24h-box" id="box-temporizador-plano">
-                                        <span>⏳ Plazo perentorio para pago TUPA:</span>
+                                        <span><svg class="ui-icon" style="width:14px;height:14px;vertical-align:text-bottom;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Plazo perentorio para pago TUPA:</span>
                                         <strong id="contador-24h-reloj">23:59:59</strong>
                                     </div>
                                     <div class="acciones-credencial-plano" style="margin-top: 10px; display: flex; gap: 10px; flex-wrap: wrap;">
                                         <button type="button" id="btn-descargar-ficha-pdf-banner" class="btn-clean-primary" style="background:#183B46; color:#F4F2EC; font-weight:600; padding:8px 14px; border-radius:6px; font-size:12px; display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
                                             <svg class="ui-icon" viewBox="0 0 24 24" style="stroke:currentColor; width:15px; height:15px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Descargar Autorización Oficial (PDF)
                                         </button>
-                                        <button type="button" id="btn-simular-pago-tupa-banner" class="btn-clean-secondary" title="Simular validación de pago TUPA (FSAH-9)" style="background:#C5A15D; color:#14262E; font-weight:600; padding:8px 12px; border-radius:6px; font-size:12px; border:none; cursor:pointer;">
-                                            Validar Pago TUPA (Simulación)
+                                        <button type="button" id="btn-abrir-pago-tupa-banner" class="btn-clean-secondary btn-adjuntar-tupa-trigger" style="background:#C5A15D; color:#14262E; font-weight:600; padding:8px 14px; border-radius:6px; font-size:12px; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                                            <svg class="ui-icon" viewBox="0 0 24 24" style="stroke:currentColor; width:15px; height:15px;"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg> Adjuntar Comprobante TUPA
                                         </button>
+                                        <button type="button" id="btn-simular-pago-tupa-banner" class="hidden"></button>
                                     </div>
                                 </div>
                             </div>
@@ -1748,6 +1788,110 @@
                 <button type="button" id="btn-entendido-legal" class="btn-submit-alta" style="background:var(--muni-primary);min-width:180px;">
                     <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> Entendido y Aceptado
                 </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- MODAL HU-06: CARGA Y VALIDACIÓN DE PAGO TUPA (FSAH-9 - EDSON)  -->
+    <!-- ============================================================== -->
+    <div id="modal-pago-tupa" class="modal-backdrop hidden" style="z-index: 10050;">
+        <div class="modal-dialog modal-dialog-md modal-tupa-dialog">
+            <div class="modal-header modal-header-tupa">
+                <div>
+                    <span class="badge-catastro-oficial"><svg class="ui-icon" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg> Trámite TUPA Oficial - Huamanga</span>
+                    <h3 style="margin-top:4px;">Adjuntar Comprobante de Pago TUPA</h3>
+                    <small style="color:var(--muni-gray);">Subgerencia de Comercio y Mercados &bull; Tasa por uso temporal de vía pública</small>
+                </div>
+                <button type="button" class="modal-close-btn" id="btn-cerrar-modal-pago-tupa">&times;</button>
+            </div>
+
+            <div class="modal-body modal-tupa-body">
+                <!-- Tarjeta resumen de la reserva -->
+                <div class="tupa-resumen-card">
+                    <div class="tupa-resumen-item">
+                        <span class="tupa-resumen-label">Puesto Reservado:</span>
+                        <strong id="tupa-resumen-puesto" class="tupa-resumen-valor">MC-ART-01</strong>
+                    </div>
+                    <div class="tupa-resumen-item">
+                        <span class="tupa-resumen-label">Tasa Oficial TUPA:</span>
+                        <strong id="tupa-resumen-monto" class="tupa-resumen-valor tupa-monto-destacado">S/ 45.00</strong>
+                    </div>
+                    <div class="tupa-resumen-item">
+                        <span class="tupa-resumen-label">Tiempo Restante:</span>
+                        <span id="tupa-reloj-modal" class="tupa-tiempo-badge">23:59:59</span>
+                    </div>
+                </div>
+
+                <!-- Formulario de Voucher -->
+                <form id="form-registro-pago-tupa" class="form-standard" onsubmit="return false;">
+                    <input type="hidden" id="tupa-id-reserva" value="">
+
+                    <div class="form-group-standard">
+                        <label for="tupa-numero-recibo">
+                            <svg class="ui-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                            Número de Comprobante / Código de Operación <span class="required">*</span>
+                        </label>
+                        <input type="text" id="tupa-numero-recibo" class="input-standard" placeholder="Ej. REC-2026-0045" maxlength="30" required>
+                        <small class="helper-text">Ingrese el código emitido por la Caja de la Municipalidad Provincial de Huamanga.</small>
+                    </div>
+
+                    <div class="form-group-standard">
+                        <label>
+                            <svg class="ui-icon" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+                            Fotografía o Captura del Voucher de Pago <span class="required">*</span>
+                        </label>
+                        
+                        <div class="voucher-upload-dropzone" id="tupa-voucher-dropzone">
+                            <input type="file" id="tupa-voucher-file" accept="image/*" class="hidden">
+                            <div id="tupa-voucher-placeholder" class="dropzone-content">
+                                <svg class="dropzone-icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                <p><strong>Haga clic para subir la foto</strong> o arrastre el archivo aquí</p>
+                                <span>Formatos admitidos: JPG, PNG, WebP o SVG (máx. 5 MB)</span>
+                            </div>
+                            <div id="tupa-voucher-preview-box" class="voucher-preview-box hidden">
+                                <img id="tupa-voucher-preview-img" src="" alt="Vista previa del voucher">
+                                <button type="button" id="btn-tupa-quitar-foto" class="btn-quitar-voucher">&times; Quitar foto</button>
+                            </div>
+                        </div>
+
+                        <div style="margin-top: 8px; display: flex; justify-content: flex-end;">
+                            <button type="button" id="btn-tupa-voucher-demo" class="btn-clean-secondary" style="font-size:11px; padding:4px 10px; border-radius:4px; display:inline-flex; align-items:center; gap:4px; cursor:pointer;">
+                                <svg class="ui-icon" viewBox="0 0 24 24" style="width:13px; height:13px;"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> Cargar Comprobante Oficial Demo
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="tupa-alerta-mensaje" class="banner-alerta banner-alerta-rojo hidden" style="margin-top: 10px;">
+                        <span class="icono-alerta"><svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+                        <div id="tupa-alerta-texto">Error al procesar el pago.</div>
+                    </div>
+                </form>
+            </div>
+
+            <div class="modal-footer modal-tupa-footer">
+                <button type="button" id="btn-cancelar-modal-pago-tupa" class="btn-clean-secondary" style="padding: 10px 18px; cursor:pointer;">
+                    Cancelar
+                </button>
+                <button type="button" id="btn-confirmar-pago-tupa" class="btn-submit-alta" style="background:#C5A15D; color:#14262E; font-weight:700; padding:10px 20px; cursor:pointer;">
+                    <svg class="ui-icon" viewBox="0 0 24 24" style="stroke:currentColor;"><polyline points="20 6 9 17 4 12"/></svg> Registrar Comprobante TUPA
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Visor de Voucher para Conciliación Municipal -->
+    <div id="modal-visor-voucher-admin" class="modal-backdrop hidden" style="z-index: 10060;">
+        <div class="modal-dialog modal-dialog-md modal-tupa-dialog">
+            <div class="modal-header modal-header-tupa">
+                <div>
+                    <span class="badge-catastro-oficial">Verificación Documental TUPA</span>
+                    <h3 id="visor-voucher-titulo" style="margin-top:4px;">Comprobante de Pago</h3>
+                </div>
+                <button type="button" class="modal-close-btn" id="btn-cerrar-visor-voucher">&times;</button>
+            </div>
+            <div class="modal-body modal-tupa-body" style="text-align:center;">
+                <img id="visor-voucher-img" src="" alt="Comprobante TUPA" style="max-width:100%; max-height:380px; border-radius:8px; border:1px solid #E2DDD3; background:#FFFFFF;">
             </div>
         </div>
     </div>

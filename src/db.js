@@ -209,7 +209,10 @@ const db = {
     reserva_artefactos: [
         { id: 1, id_reserva: 101, id_artefacto: 1, cantidad: 2, potencia_nominal_w: 20, potencia_subtotal_w: 40 },
         { id: 2, id_reserva: 101, id_artefacto: 2, cantidad: 1, potencia_nominal_w: 15, potencia_subtotal_w: 15 }
-    ]
+    ],
+
+    // MÓDULO 5: FORMALIZACIÓN Y VALIDACIÓN DE PAGOS TUPA (FSAH-9 / HU-06 - Edson Huaman)
+    pagos_tupa: []
 };
 
 // Mutex en memoria para emular 'SELECT ... FOR UPDATE' en PostgreSQL
@@ -422,6 +425,7 @@ function reiniciarCatastro() {
         { id: 1, id_reserva: 101, id_artefacto: 1, cantidad: 2, potencia_nominal_w: 20, potencia_subtotal_w: 40 },
         { id: 2, id_reserva: 101, id_artefacto: 2, cantidad: 1, potencia_nominal_w: 15, potencia_subtotal_w: 15 }
     ];
+    db.pagos_tupa = [];
     mutexPuestos.clear();
 }
 

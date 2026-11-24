@@ -15,6 +15,7 @@ const auditoriaService = require('./src/services/auditoriaService');
 const controlElectricoService = require('./src/services/controlElectricoService');
 const credencialService = require('./src/services/credencialService');
 const fiscalizacionService = require('./src/services/fiscalizacionService');
+const pagoService = require('./src/services/pagoService');
 const comerciantesRouter = require('./src/routes/comerciantes');
 const { db, inicializarMatrizACL } = require('./src/db');
 
@@ -304,6 +305,8 @@ app.post('/api/reservas', requerirPermiso('PUESTO_POSTULAR'), async (req, res) =
 // 8.b Consultar si el comerciante actual tiene una reserva activa
 app.get('/api/reservas/mi-reserva', requerirPermiso('PUESTO_POSTULAR'), async (req, res) => {
     try {
+        pagoService.verificarExpiracionReservas({ ipOrigen: req.ip || '127.0.0.1' });
+
         let id_comerciante = 1;
         if (req.usuario) {
             if (req.usuario.id_comerciante) {
@@ -315,6 +318,13 @@ app.get('/api/reservas/mi-reserva', requerirPermiso('PUESTO_POSTULAR'), async (r
         }
         const reserva = await reservaService.obtenerMiReserva(id_comerciante);
         if (reserva) {
+            const puestoObj = (db.puestos || []).find(p => p.id_puesto === reserva.id_puesto);
+            if (puestoObj) {
+                reserva.codigo_puesto = puestoObj.codigo_puesto;
+                reserva.precio_tupa = puestoObj.precio_tupa;
+            }
+            reserva.pago_tupa = pagoService.obtenerPagoPorReserva(reserva.id_reserva);
+
             const artefactos = (db.reserva_artefactos || []).filter(ra => ra.id_reserva === reserva.id_reserva);
             reserva.artefactos = artefactos.map(ra => {
                 const cat = (db.artefactos_catalogo || []).find(a => a.id_artefacto === ra.id_artefacto);
@@ -355,6 +365,7 @@ app.delete('/api/reservas/mi-reserva', requerirPermiso('PUESTO_POSTULAR'), async
 // Endpoint de consulta de puestos para el selector y grilla del comerciante
 app.get('/api/puestos', (req, res) => {
     try {
+        pagoService.verificarExpiracionReservas({ ipOrigen: req.ip || '127.0.0.1' });
         return res.json({ ok: true, data: db.puestos || [] });
     } catch (error) {
         return res.status(500).json({ ok: false, error: error.message });
@@ -740,6 +751,7 @@ app.post('/api/catastro/ferias/:id/plano', requerirPermiso('FERIAS_CONFIGURAR'),
 
 app.get('/api/catastro/ferias', (req, res) => {
     try {
+        pagoService.verificarExpiracionReservas({ ipOrigen: req.ip || '127.0.0.1' });
         const soloPublicadas = req.query.solo_publicadas === 'true' || (req.usuario && req.usuario.id_rol === 4);
         return res.json({ ok: true, data: catastroService.listarFerias(soloPublicadas) });
     } catch (err) {
@@ -750,6 +762,7 @@ app.get('/api/catastro/ferias', (req, res) => {
 // 9.b Obtener datos y plano detallado de una feria individual
 app.get('/api/catastro/ferias/:id', (req, res) => {
     try {
+        pagoService.verificarExpiracionReservas({ ipOrigen: req.ip || '127.0.0.1' });
         const feria = catastroService.obtenerFeria(req.params.id);
         if (!feria) {
             return res.status(404).json({ ok: false, error: `Feria con ID ${req.params.id} no encontrada.` });
@@ -911,6 +924,136 @@ app.delete('/api/catastro/puestos/:id', requerirPermiso('PUESTOS_GENERAR_MASIVO'
         });
     } catch (err) {
         return res.status(400).json({ ok: false, error: err.message });
+    }
+});
+
+// ============================================================================
+// ENDPOINTS: MÓDULO DE PAGOS TUPA Y COMPROBANTES (FSAH-9 / HU-06 - Edson Huaman)
+// ============================================================================
+
+// 1. Registrar o adjuntar comprobante de pago TUPA (Criterio 1: pasa a PAGO_EN_REVISION)
+app.post('/api/pagos/voucher', requerirPermiso('PAGOS_SUBIR_VOUCHER'), async (req, res) => {
+    try {
+        const { id_reserva, numero_recibo, voucher_foto_url, monto } = req.body;
+        let idComerciante = null;
+        if (req.usuario) {
+            if (req.usuario.id_comerciante) {
+                idComerciante = req.usuario.id_comerciante;
+            } else {
+                const com = (db.comerciantes || []).find(c => c.id_usuario === req.usuario.id_usuario);
+                idComerciante = com ? com.id_comerciante : req.usuario.id_usuario;
+            }
+        }
+        const ipOrigen = req.ip || req.connection.remoteAddress;
+
+        const resultado = await pagoService.registrarComprobanteTupa(id_reserva, {
+            numero_recibo,
+            voucher_foto_url,
+            monto,
+            id_comerciante: idComerciante,
+            ipOrigen
+        });
+
+        return res.status(201).json(resultado);
+    } catch (err) {
+        const status = err.status || 400;
+        return res.status(status).json({
+            ok: false,
+            error: err.message,
+            codigo: err.codigo || 'ERROR_REGISTRO_VOUCHER'
+        });
+    }
+});
+
+// 2. Consultar comprobante y tiempo restante de una reserva (Protegido por sesión: titular o validador)
+app.get('/api/pagos/reserva/:id_reserva', async (req, res) => {
+    try {
+        const authHeader = req.headers['authorization'];
+        if (!authHeader) {
+            return res.status(401).json({ ok: false, error: 'No autorizado. Debe iniciar sesión.' });
+        }
+        let payload;
+        try {
+            payload = JSON.parse(Buffer.from(authHeader.replace('Bearer ', ''), 'base64').toString('utf8'));
+            if (payload.exp && Date.now() > payload.exp) {
+                return res.status(401).json({ ok: false, error: 'Sesión expirada.' });
+            }
+        } catch (_) {
+            return res.status(401).json({ ok: false, error: 'Token de autenticación inválido.' });
+        }
+
+        const idReserva = parseInt(req.params.id_reserva, 10);
+        const reserva = (db.reservas || []).find(r => r.id_reserva === idReserva);
+        if (!reserva) {
+            return res.status(404).json({ ok: false, error: 'Reserva no encontrada.' });
+        }
+
+        const puedeValidar = aclService.verificarPermiso(payload.id_rol, 'PAGOS_VALIDAR') || aclService.verificarPermiso(payload.id_rol, 'AUDITORIA_CONSULTAR');
+        const idComToken = payload.id_comerciante || ((db.comerciantes || []).find(c => c.id_usuario === payload.id_usuario)?.id_comerciante);
+        if (!puedeValidar && reserva.id_comerciante !== idComToken) {
+            return res.status(403).json({ ok: false, error: 'No tiene autorización para consultar el comprobante de esta reserva.' });
+        }
+
+        const pago = pagoService.obtenerPagoPorReserva(idReserva);
+        const tiempoRestante = pagoService.obtenerTiempoRestanteReserva(idReserva);
+
+        return res.json({
+            ok: true,
+            pago,
+            tiempo_restante: tiempoRestante
+        });
+    } catch (err) {
+        return res.status(500).json({ ok: false, error: err.message });
+    }
+});
+
+// 3. Evaluar y ejecutar expiración de reservas de 24 horas (Criterio 2: cancela y libera puesto a DISPONIBLE)
+app.post('/api/pagos/verificar-expiracion', async (req, res) => {
+    try {
+        const ipOrigen = req.ip || req.connection.remoteAddress;
+        const resultado = pagoService.verificarExpiracionReservas({ ipOrigen });
+        return res.json(resultado);
+    } catch (err) {
+        return res.status(500).json({ ok: false, error: err.message });
+    }
+});
+
+// 4. Listar pagos pendientes de revisión municipal (Para funcionario ADMIN_MUNICIPAL)
+app.get('/api/pagos/pendientes', requerirPermiso('PAGOS_VALIDAR'), async (req, res) => {
+    try {
+        const pendientes = pagoService.listarPagos({ estado: 'PENDIENTE' });
+        return res.json({
+            ok: true,
+            total: pendientes.length,
+            pagos: pendientes
+        });
+    } catch (err) {
+        return res.status(500).json({ ok: false, error: err.message });
+    }
+});
+
+// 5. Conciliar o validar comprobante TUPA (Aprobar o Observar)
+app.post('/api/pagos/:id_pago/conciliar', requerirPermiso('PAGOS_VALIDAR'), async (req, res) => {
+    try {
+        const idPago = req.params.id_pago;
+        const { accion, motivo_observacion } = req.body;
+        const idFuncionario = req.usuario ? req.usuario.id_usuario : null;
+        const ipOrigen = req.ip || req.connection.remoteAddress;
+
+        const resultado = pagoService.conciliarPago(idPago, {
+            accion,
+            id_funcionario: idFuncionario,
+            motivo_observacion,
+            ipOrigen
+        });
+
+        return res.json(resultado);
+    } catch (err) {
+        const status = err.status || 400;
+        return res.status(status).json({
+            ok: false,
+            error: err.message
+        });
     }
 });
 
