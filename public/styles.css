@@ -7216,10 +7216,11 @@ textarea:focus-visible {
     background: #FFFFFF;
     border: 1px solid #E2DDD3;
     border-radius: 8px;
-    padding: 16px;
+    padding: 20px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 14px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 
 .simulador-header {
@@ -7228,64 +7229,157 @@ textarea:focus-visible {
     align-items: center;
 }
 
-.simulador-header h4 {
+.simulador-titulo-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.simulador-titulo-box .ui-icon {
+    width: 18px;
+    height: 18px;
+    stroke: #183B46;
+}
+
+.simulador-titulo-box h4 {
     margin: 0;
     font-size: 0.95rem;
     color: #14262E;
     font-weight: 700;
 }
 
+.badge-modo-pruebas {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 3px 8px;
+    background: #F4F2EC;
+    color: #5B6B73;
+    border: 1px solid #E2DDD3;
+    border-radius: 4px;
+}
+
 .simulador-desc {
-    font-size: 0.78rem;
+    font-size: 0.8rem;
     color: #5B6B73;
     margin: 0;
+    line-height: 1.4;
 }
 
 .simulador-presets {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
 }
 
 .btn-preset {
-    padding: 8px 12px;
-    font-size: 0.76rem;
-    font-weight: 600;
-    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 6px;
     border: 1px solid #E2DDD3;
-    background: #F4F2EC;
+    background: #FAF8F5;
     color: #14262E;
     text-align: left;
     cursor: pointer;
-    transition: all 0.15s ease;
+    transition: all 0.2s ease;
 }
 
 .btn-preset:hover {
     border-color: #C5A15D;
-    background: #EAE6DC;
+    background: #FFFFFF;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
 }
 
-.btn-preset-conforme {
-    border-left: 3px solid #15803D;
+.preset-indicador {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
 }
 
-.btn-preset-adulterado {
-    border-left: 3px solid #9E3B3B;
+.preset-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
 }
 
-.btn-preset-no-pago {
-    border-left: 3px solid #C5A15D;
+.preset-info strong {
+    font-size: 0.82rem;
+    color: #14262E;
+}
+
+.preset-info small {
+    font-size: 0.72rem;
+    color: #72828A;
+}
+
+.btn-preset-conforme .preset-indicador {
+    background: #15803D;
+    box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.15);
+}
+
+.btn-preset-adulterado .preset-indicador {
+    background: #9E3B3B;
+    box-shadow: 0 0 0 3px rgba(158, 59, 59, 0.15);
+}
+
+.btn-preset-no-pago .preset-indicador {
+    background: #C5A15D;
+    box-shadow: 0 0 0 3px rgba(197, 161, 93, 0.2);
+}
+
+/* Acordeón para ingreso manual */
+.simulador-manual-accordion {
+    border: 1px dashed #D9D4C7;
+    border-radius: 6px;
+    background: #FAF8F5;
+    overflow: hidden;
+}
+
+.simulador-accordion-trigger {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    font-size: 0.76rem;
+    color: #5B6B73;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    list-style: none;
+}
+
+.simulador-accordion-trigger::-webkit-details-marker {
+    display: none;
+}
+
+.simulador-accordion-trigger .icon-chevron {
+    width: 14px;
+    height: 14px;
+    stroke: #5B6B73;
+    transition: transform 0.2s ease;
+}
+
+.simulador-manual-accordion[open] .icon-chevron {
+    transform: rotate(180deg);
+}
+
+.simulador-manual-content {
+    padding: 0 12px 10px 12px;
 }
 
 .textarea-simulador {
     width: 100%;
     padding: 8px 10px;
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     font-family: monospace;
     border: 1px solid #E2DDD3;
     border-radius: 4px;
     resize: vertical;
-    background: #FAF8F5;
+    background: #FFFFFF;
     color: #14262E;
 }
 

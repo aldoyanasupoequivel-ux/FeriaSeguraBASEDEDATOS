@@ -363,50 +363,7 @@ const pool = {
 };
 
 function reiniciarCatastro() {
-    db.ferias = [
-        {
-            id_feria: 1,
-            nombre: 'Feria Huamanga Segura - Navidad 2026',
-            ordenanza_municipal: 'OM-045-2026-MPH',
-            fecha_inicio: '2026-12-15',
-            fecha_fin: '2026-12-31',
-            descripcion: 'Feria tradicional navideña de artesanías, nacimientos y textiles en aceras de Av. Mariscal Cáceres.',
-            giro_comercial: 'ARTESANIAS',
-            imagen_url: 'https://images.unsplash.com/photo-1513151233558-d860c5398176?w=600&auto=format&fit=crop&q=80',
-            ubicacion_calle: 'Av. Mariscal Cáceres (Cuadra 2)',
-            trazado_linea: [[-13.162700, -74.223250], [-13.163450, -74.223850]],
-            activa: true,
-            publicada: true
-        },
-        {
-            id_feria: 2,
-            nombre: 'Feria Gastronómica Tradicional Huamanga',
-            ordenanza_municipal: 'OM-018-2026-MPH',
-            fecha_inicio: '2026-11-20',
-            fecha_fin: '2026-11-30',
-            descripcion: 'Feria de platos típicos, puca picante, qapchi y dulces tradicionales ayacuchanos en Jr. 28 de Julio.',
-            giro_comercial: 'GASTRONOMIA',
-            imagen_url: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=600&auto=format&fit=crop&q=80',
-            ubicacion_calle: 'Jr. 28 de Julio (Cuadra 3)',
-            trazado_linea: [[-13.160800, -74.225900], [-13.161400, -74.225400]],
-            activa: true,
-            publicada: true
-        },
-        {
-            id_feria: 3,
-            nombre: 'Feria de Arte y Escultura en Piedra de Huamanga',
-            ordenanza_municipal: 'OM-022-2026-MPH',
-            fecha_inicio: '2026-12-01',
-            fecha_fin: '2026-12-14',
-            descripcion: 'Exposición y venta exclusiva de maestros artesanos, retablistas y talladores de piedra en Jr. Bellido.',
-            giro_comercial: 'ARTESANIAS',
-            imagen_url: 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?w=600&auto=format&fit=crop&q=80',
-            ubicacion_calle: 'Jr. Bellido (Cuadra 1)',
-            trazado_linea: [[-13.164100, -74.222700], [-13.164700, -74.222200]],
-            activa: true,
-            publicada: true
-        }
-    ];
+    db.ferias = [];
 
     db.vias = [
         {

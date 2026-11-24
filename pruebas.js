@@ -186,6 +186,17 @@ async function correrSuite() {
 
     reiniciarCatastro();
 
+    // Crear feria base para las pruebas unitarias de catastro
+    catastroService.crearFeria({
+        id_feria: 1,
+        nombre: 'Feria Huamanga Segura - Navidad 2026',
+        ordenanza_municipal: 'OM-045-2026-MPH',
+        fecha_inicio: '2026-12-15',
+        fecha_fin: '2026-12-31',
+        descripcion: 'Feria tradicional navideña para pruebas unitarias.',
+        giro_comercial: 'ARTESANIAS'
+    });
+
     // ----------------------------------------------------------------------------
     // CRITERIO 1: Camino Feliz - Generación Masiva de Puestos (2.00 x 2.00 m)
     // ----------------------------------------------------------------------------
@@ -434,6 +445,17 @@ async function correrSuite() {
     await test('Prueba 3: Dado un sector con 12 kW acumulados, Cuando un comerciante postula con 1.5 kW, Entonces el sistema acepta y actualiza a 13.5 kW', async () => {
         reiniciarCatastro();
 
+    // Crear feria base para las pruebas unitarias de catastro
+    catastroService.crearFeria({
+        id_feria: 1,
+        nombre: 'Feria Huamanga Segura - Navidad 2026',
+        ordenanza_municipal: 'OM-045-2026-MPH',
+        fecha_inicio: '2026-12-15',
+        fecha_fin: '2026-12-31',
+        descripcion: 'Feria tradicional navideña para pruebas unitarias.',
+        giro_comercial: 'ARTESANIAS'
+    });
+
         // 1. Simular carga previa del sector 1 con 12 kW (12,000 W)
         db.reservas.push({
             id_reserva: 101,
@@ -479,6 +501,17 @@ async function correrSuite() {
 
     await test('Prueba 4: Dado un sector con 14.5 kW acumulados, Cuando intenta postular con 1.0 kW (totalizaría 15.5 kW), Entonces el sistema rechaza la solicitud', async () => {
         reiniciarCatastro();
+
+    // Crear feria base para las pruebas unitarias de catastro
+    catastroService.crearFeria({
+        id_feria: 1,
+        nombre: 'Feria Huamanga Segura - Navidad 2026',
+        ordenanza_municipal: 'OM-045-2026-MPH',
+        fecha_inicio: '2026-12-15',
+        fecha_fin: '2026-12-31',
+        descripcion: 'Feria tradicional navideña para pruebas unitarias.',
+        giro_comercial: 'ARTESANIAS'
+    });
 
         // 1. Simular carga previa del sector 1 en 14.5 kW (14,500 W)
         db.reservas.push({
@@ -527,6 +560,17 @@ async function correrSuite() {
 
     await test('Prueba 5: Actualización reduciendo potencia y rechazo en reservas canceladas', async () => {
         reiniciarCatastro();
+
+    // Crear feria base para las pruebas unitarias de catastro
+    catastroService.crearFeria({
+        id_feria: 1,
+        nombre: 'Feria Huamanga Segura - Navidad 2026',
+        ordenanza_municipal: 'OM-045-2026-MPH',
+        fecha_inicio: '2026-12-15',
+        fecha_fin: '2026-12-31',
+        descripcion: 'Feria tradicional navideña para pruebas unitarias.',
+        giro_comercial: 'ARTESANIAS'
+    });
 
         db.reservas.push({
             id_reserva: 301,
