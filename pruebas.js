@@ -14,6 +14,7 @@ const aclService = require('./src/services/aclService');
 const catastroService = require('./src/services/catastroService');
 const reservaService = require('./src/services/reservaService');
 const controlElectricoService = require('./src/services/controlElectricoService');
+const infraccionService = require('./src/services/infraccionService');
 const { db, inicializarMatrizACL, reiniciarReservasYPuestos, reiniciarCatastro } = require('./src/db');
 
 let pruebasPasadas = 0;
@@ -558,6 +559,110 @@ async function correrSuite() {
         assert.throws(() => {
             controlElectricoService.declararCargaElectrica(302, [{ id_artefacto: 1, cantidad: 1 }]);
         }, /Solo se puede declarar carga eléctrica sobre reservas activas/);
+    });
+
+    // ============================================================================
+    // SUITE 5: FISCALIZACIÓN EN CAMPO Y ACTAS DE INFRACCIÓN (HU-09 / FSAH-12)
+    // Responsable: Erik Hernando Ayala Cisneros (Dev 4)
+    // Criterios de Aceptación:
+    //   - Criterio 1: Registro de Acta con Foto y Vínculo al Expediente
+    //   - Criterio 2: Validación Estricta de Tipificación según Ordenanza
+    // ============================================================================
+    console.log('\n================================================================');
+    console.log('🧪 EJECUTANDO PRUEBAS UNITARIAS - HISTORIA FSAH-12 / HU-09 (ACTAS DE INFRACCIÓN)');
+    console.log('================================================================');
+
+    console.log('\n📌 CRITERIO 1: Registro de Acta con Evidencia Fotográfica y Vínculo a Expediente');
+
+    await test('Prueba 1: Dado que el fiscalizador detecta sobrecarga o pirotécnicos, Cuando selecciona la falta, ingresa observación y adjunta foto, Entonces el acta se guarda de inmediato vinculada al expediente', async () => {
+        reiniciarCatastro();
+        db.actas_infraccion = [];
+
+        // Comerciante con puesto adjudicado
+        db.comerciantes = db.comerciantes || [];
+        db.comerciantes.push({
+            id_comerciante: 5,
+            dni: '45871234',
+            nombres: 'María Teresa',
+            apellidos: 'Quispe Huamán',
+            telefono: '966123456',
+            giro_comercial: 'ARTESANIAS'
+        });
+
+        db.reservas.push({
+            id_reserva: 501,
+            id_comerciante: 5,
+            id_puesto: 1,
+            fecha_reserva: new Date(),
+            fecha_vencimiento_24h: new Date(Date.now() + 86400000),
+            estado_reserva: 'AUTORIZADO',
+            total_potencia_w: 1200
+        });
+
+        const fotoEvidencia = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD_foto_evidencia_movil';
+        const res = infraccionService.registrarActaInfraccion({
+            id_puesto: 1,
+            id_fiscalizador: 3,
+            tipo_infraccion: 'SOBRECARGA_ELECTRICA',
+            observacion: 'Se constata cocina eléctrica clandestina de 2500W no declarada.',
+            foto_evidencia_url: fotoEvidencia
+        });
+
+        assert.strictEqual(res.exito, true, 'El registro debe ser exitoso');
+        assert.ok(res.data.numero_acta.startsWith('ACTA-2026-'), 'El número de acta debe ser correlativo oficial');
+        assert.strictEqual(res.data.id_puesto, 1, 'Debe pertenecer al puesto intervenido');
+        assert.strictEqual(res.data.codigo_puesto, 'MC-ART-01', 'Debe reflejar el código del puesto');
+        assert.strictEqual(res.data.tipo_infraccion, 'SOBRECARGA_ELECTRICA', 'Debe guardar la tipificación');
+        assert.strictEqual(res.data.gravedad, 'MUY_GRAVE', 'Debe tipificar como MUY_GRAVE');
+        assert.strictEqual(res.data.foto_evidencia_url, fotoEvidencia, 'Debe adjuntar la evidencia fotográfica');
+        assert.strictEqual(res.data.id_comerciante, 5, 'Debe quedar vinculada al comerciante titular');
+        assert.strictEqual(res.data.comerciante_dni, '45871234', 'Debe registrar el DNI del infractor');
+        assert.strictEqual(db.actas_infraccion.length, 1, 'Debe persistirse en la base de datos');
+    });
+
+    console.log('\n📌 CRITERIO 2: Validación Estricta de Tipificación según Ordenanza Municipal');
+
+    await test('Prueba 2: Dado que el fiscalizador intenta registrar un acta sin seleccionar un tipo tipificado, Cuando presiona Guardar, Entonces el sistema impide el envío', async () => {
+        assert.throws(() => {
+            infraccionService.registrarActaInfraccion({
+                id_puesto: 1,
+                id_fiscalizador: 3,
+                tipo_infraccion: '', // Vacío: sin tipificar
+                observacion: 'Observación en campo sin falta tipificada',
+                foto_evidencia_url: 'https://evidencia.jpg'
+            });
+        }, /Debe seleccionar una infracción tipificada conforme a la ordenanza municipal/);
+    });
+
+    await test('Prueba 3: Dado un tipo de infracción que no pertenece al catálogo oficial, Cuando se envía, Entonces el sistema rechaza la solicitud', async () => {
+        assert.throws(() => {
+            infraccionService.registrarActaInfraccion({
+                id_puesto: 1,
+                id_fiscalizador: 3,
+                tipo_infraccion: 'FALTA_NO_REGLAMENTADA_MPH',
+                observacion: 'Falta arbitraria no tipificada'
+            });
+        }, /Debe seleccionar una infracción tipificada conforme a la ordenanza municipal/);
+    });
+
+    console.log('\n📌 CRITERIO 3: Catálogo Municipal y Consulta del Expediente Sancionador');
+
+    await test('Prueba 4: Debe consultar el catálogo oficial y listar las actas vinculadas al expediente del comerciante', async () => {
+        const catalogo = infraccionService.listarCatalogoInfracciones();
+        assert.ok(catalogo.length >= 6, 'El catálogo debe contener al menos 6 infracciones tipificadas');
+
+        // Registrar segunda infracción por invasión de vía
+        infraccionService.registrarActaInfraccion({
+            id_puesto: 1,
+            id_fiscalizador: 3,
+            tipo_infraccion: 'INVASION_CORREDOR_PEATONAL',
+            observacion: 'Toldo colocado excediendo 1.5m hacia el corredor de evacuación.',
+            foto_evidencia_url: 'https://muni.gob.pe/evidencias/toldo.jpg'
+        });
+
+        const expediente = infraccionService.obtenerExpedienteComerciante(5);
+        assert.strictEqual(expediente.total_infracciones, 2, 'El comerciante debe tener 2 actas en su expediente');
+        assert.strictEqual(expediente.comerciante.dni, '45871234', 'DNI del comerciante debe coincidir');
     });
 
     // ----------------------------------------------------------------------------

@@ -202,7 +202,67 @@ const db = {
         { id_artefacto: 10, nombre_equipo: 'Máquina de Café / Hervidor Eléctrico', potencia_nominal_w: 1000 }
     ],
 
-    reserva_artefactos: []
+    reserva_artefactos: [],
+
+    // MÓDULO 5: FISCALIZACIÓN EN CAMPO Y ACTAS DE INFRACCIÓN (FSAH-12 / HU-09 - Erik Ayala)
+    infracciones_catalogo: [
+        {
+            id_infraccion: 1,
+            codigo_infraccion: 'INF-ELEC-01',
+            tipo_infraccion: 'SOBRECARGA_ELECTRICA',
+            nombre: 'Sobrecarga eléctrica o artefactos no declarados',
+            gravedad: 'MUY_GRAVE',
+            descripcion: 'Conexión de artefactos eléctricos no declarados o sobrecarga superior al tope de 15 kW por sector.',
+            base_legal: 'Ordenanza Municipal N° 014-2026-MPH / CENEPRED'
+        },
+        {
+            id_infraccion: 2,
+            codigo_infraccion: 'INF-VENTA-02',
+            tipo_infraccion: 'VENTA_NO_AUTORIZADA',
+            nombre: 'Venta no autorizada de mercadería o pirotecnia',
+            gravedad: 'MUY_GRAVE',
+            descripcion: 'Comercialización de pirotécnicos prohibidos, productos inflamables o artículos fuera del giro formalizado.',
+            base_legal: 'Ley N° 30299 / Ordenanza Municipal N° 014-2026-MPH'
+        },
+        {
+            id_infraccion: 3,
+            codigo_infraccion: 'INF-VIAS-03',
+            tipo_infraccion: 'INVASION_CORREDOR_PEATONAL',
+            nombre: 'Invasión de corredor peatonal o vía de evacuación',
+            gravedad: 'GRAVE',
+            descripcion: 'Ocupación de vía pública fuera del puesto reglamentario 2.00x2.00m obstruyendo corredor de 3.00m.',
+            base_legal: 'CENEPRED D.S. N° 002-2018-PCM'
+        },
+        {
+            id_infraccion: 4,
+            codigo_infraccion: 'INF-DOC-04',
+            tipo_infraccion: 'SIN_CREDENCIAL_QR',
+            nombre: 'Falta de credencial oficial o QR no válido',
+            gravedad: 'GRAVE',
+            descripcion: 'No exhibir la Ficha Municipal oficial con QR firmado en lugar visible o presentar código no registrado.',
+            base_legal: 'TUPA Municipalidad Provincial de Huamanga'
+        },
+        {
+            id_infraccion: 5,
+            codigo_infraccion: 'INF-TIT-05',
+            tipo_infraccion: 'CESION_NO_AUTORIZADA',
+            nombre: 'Cesión o subarriendo no autorizado del puesto',
+            gravedad: 'MUY_GRAVE',
+            descripcion: 'Atención o transferencia no consentida del puesto por personas ajenas al comerciante titular empadronado.',
+            base_legal: 'Reglamento de Ferias Temporales MPH'
+        },
+        {
+            id_infraccion: 6,
+            codigo_infraccion: 'INF-SEG-06',
+            tipo_infraccion: 'OBSTRUCCION_HIDRANTE_SEGURIDAD',
+            nombre: 'Obstrucción de hidrante o equipo de seguridad',
+            gravedad: 'MUY_GRAVE',
+            descripcion: 'Bloqueo u obstaculización de hidrantes contra incendios, botiquines o vías de auxilio rápido.',
+            base_legal: 'Norma Técnica de Seguridad en Edificaciones A.130'
+        }
+    ],
+
+    actas_infraccion: []
 };
 
 // Mutex en memoria para emular 'SELECT ... FOR UPDATE' en PostgreSQL
@@ -455,6 +515,7 @@ function reiniciarCatastro() {
 
     db.reservas = [];
     db.reserva_artefactos = [];
+    db.actas_infraccion = [];
     mutexPuestos.clear();
 }
 

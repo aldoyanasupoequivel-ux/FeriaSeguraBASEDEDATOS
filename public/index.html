@@ -904,6 +904,180 @@
                     </div>
                 </div>
 
+                <!-- ========================================================== -->
+                <!-- MÓDULO DE FISCALIZACIÓN EN CAMPO Y ACTAS (FISCALIZADOR)    -->
+                <!-- HU-09 / FSAH-12: Registro móvil de actas con foto          -->
+                <!-- ========================================================== -->
+                <div id="box-fiscalizacion-movil" class="box-fiscalizacion-movil hidden">
+                    
+                    <!-- Barra de Estado del Operativo Móvil -->
+                    <div class="fisc-header-bar">
+                        <div class="fisc-header-info">
+                            <span class="badge-fisc-rol">
+                                <svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> SERENAZGO & FISCALIZACIÓN
+                            </span>
+                            <h3>Operativo Móvil de Fiscalización en Campo</h3>
+                            <p class="fisc-subtext">Constatación de puestos, control de sobrecarga y levantamiento de actas de infracción tipificadas.</p>
+                        </div>
+                        <div class="fisc-stats-pills">
+                            <div class="stat-pill">
+                                <span class="stat-num" id="fisc-stat-actas">0</span>
+                                <span class="stat-lbl">Actas Emitidas</span>
+                            </div>
+                            <div class="stat-pill stat-pill-gold">
+                                <span class="stat-num" id="fisc-stat-operador">FISCALIZADOR</span>
+                                <span class="stat-lbl">Inspector de Guardia</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Panel Principal Dividido: Formulario Móvil + Historial de Actas -->
+                    <div class="fisc-grid-layout">
+                        
+                        <!-- Columna Izquierda: Formulario de Intervención y Acta (HU-09) -->
+                        <div class="fisc-form-card">
+                            <div class="fisc-card-header">
+                                <h4>
+                                    <svg class="ui-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                                    Levantamiento de Acta de Infracción
+                                </h4>
+                                <span class="badge-correlativo" id="lbl-proximo-correlativo">ACTA-2026-PROX</span>
+                            </div>
+
+                            <form id="form-acta-infraccion" class="fisc-form-body" onsubmit="return false;">
+                                
+                                <!-- 1. Selección y Consulta de Puesto a Intervenir -->
+                                <div class="form-group-fisc">
+                                    <label for="select-fisc-puesto" class="label-fisc">
+                                        <strong>Puesto a Intervenir:</strong> <span class="req">*</span>
+                                    </label>
+                                    <div class="fisc-input-with-action">
+                                        <select id="select-fisc-puesto" class="select-fisc-clean">
+                                            <option value="">-- Seleccionar puesto ferial --</option>
+                                        </select>
+                                        <button type="button" id="btn-fisc-refrescar-puestos" class="btn-fisc-icon-action" title="Actualizar lista de puestos">
+                                            <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Ficha Dinámica del Expediente del Comerciante Titular -->
+                                <div id="fisc-expediente-preview" class="fisc-expediente-box hidden">
+                                    <div class="expediente-row">
+                                        <span class="exp-lbl">Titular:</span>
+                                        <strong id="exp-titular-nombre" class="exp-val">-</strong>
+                                    </div>
+                                    <div class="expediente-row">
+                                        <span class="exp-lbl">DNI / Giro:</span>
+                                        <span class="exp-val"><strong id="exp-titular-dni">-</strong> | <span id="exp-titular-giro">-</span></span>
+                                    </div>
+                                    <div class="expediente-row">
+                                        <span class="exp-lbl">Estado / Potencia:</span>
+                                        <span class="exp-val">
+                                            <span id="exp-puesto-estado" class="tag-status-mini">-</span>
+                                            <span id="exp-puesto-carga" class="tag-carga-mini">0 W</span>
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <!-- 2. CRITERIO 2: Tipificación Obligatoria de la Falta según Ordenanza MPH -->
+                                <div class="form-group-fisc">
+                                    <label for="select-fisc-tipificacion" class="label-fisc">
+                                        <strong>Infracción Tipificada (Ordenanza MPH):</strong> <span class="req">*</span>
+                                    </label>
+                                    <select id="select-fisc-tipificacion" class="select-fisc-clean">
+                                        <option value="">-- Seleccione infracción tipificada --</option>
+                                    </select>
+                                    <div id="fisc-tipificacion-info" class="tipificacion-info-box hidden">
+                                        <div class="tip-gravedad-tag" id="tip-gravedad-badge">MUY GRAVE</div>
+                                        <div class="tip-base-legal" id="tip-base-legal-txt">-</div>
+                                        <p class="tip-desc" id="tip-desc-txt">-</p>
+                                    </div>
+                                    <span id="error-fisc-tipificacion" class="error-msg-fisc hidden">
+                                        Debe seleccionar una infracción tipificada conforme a la ordenanza municipal.
+                                    </span>
+                                </div>
+
+                                <!-- 3. Observaciones Detalladas Constatadas en Campo -->
+                                <div class="form-group-fisc">
+                                    <label for="input-fisc-observacion" class="label-fisc">
+                                        <strong>Observación Constatada en Campo:</strong> <span class="req">*</span>
+                                    </label>
+                                    <textarea id="input-fisc-observacion" class="textarea-fisc-clean" rows="3" placeholder="Ej: Se constató la conexión de una cocina eléctrica clandestina de 2500W con cable mellizo expuesto que sobrepasa el límite de seguridad de Defensa Civil..."></textarea>
+                                    <small class="helper-text-fisc">Describa con precisión la irregularidad detectada en el puesto.</small>
+                                </div>
+
+                                <!-- 4. CRITERIO 1: Evidencia Fotográfica desde Cámara Móvil -->
+                                <div class="form-group-fisc">
+                                    <label class="label-fisc">
+                                        <strong>Evidencia Fotográfica (Cámara Móvil):</strong>
+                                    </label>
+                                    <div class="fisc-photo-dropzone" id="fisc-photo-dropzone">
+                                        <input type="file" id="input-fisc-foto" accept="image/*" capture="environment" class="hidden-file-input">
+                                        <div id="photo-prompt" class="photo-prompt-content">
+                                            <svg class="ui-icon-large" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                                            <p>Toque para abrir la cámara o adjuntar fotografía</p>
+                                            <span class="photo-btn-label">Capturar Foto</span>
+                                        </div>
+                                        <!-- Vista previa de la foto capturada -->
+                                        <div id="photo-preview-container" class="photo-preview-container hidden">
+                                            <img id="img-fisc-preview" src="" alt="Evidencia Fotográfica" class="photo-preview-img">
+                                            <div class="photo-preview-overlay">
+                                                <button type="button" id="btn-remover-foto" class="btn-remove-photo" title="Eliminar foto">
+                                                    <svg class="ui-icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Cambiar Foto
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <!-- Botón de foto de prueba rápida para inspección en navegador -->
+                                    <div class="fisc-test-photo-bar">
+                                        <button type="button" id="btn-foto-ejemplo-sobrecarga" class="btn-link-action">
+                                            <svg class="ui-icon" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg> Adjuntar foto de sobrecarga de prueba
+                                        </button>
+                                        <button type="button" id="btn-foto-ejemplo-pirotecnia" class="btn-link-action">
+                                            <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> Adjuntar foto de pirotecnia de prueba
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Mensaje de Alerta en Vivo -->
+                                <div id="alerta-acta-infraccion" class="fisc-alert-box hidden"></div>
+
+                                <!-- Botón de Envío Oficial -->
+                                <div class="fisc-form-actions">
+                                    <button type="button" id="btn-guardar-acta-infraccion" class="btn-guardar-acta-hero">
+                                        <svg class="ui-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 12 18 16 14"/></svg>
+                                        EMITIR ACTA DE INFRACCIÓN OFICIAL
+                                    </button>
+                                </div>
+
+                            </form>
+                        </div>
+
+                        <!-- Columna Derecha: Bitácora de Actas del Operativo en Curso -->
+                        <div class="fisc-historial-card">
+                            <div class="fisc-card-header">
+                                <h4>
+                                    <svg class="ui-icon" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+                                    Actas Emitidas en el Operativo
+                                </h4>
+                                <span class="badge-fisc-count" id="lbl-total-actas-contador">0 Actas</span>
+                            </div>
+                            
+                            <!-- Lista con scroll de actas levantadas -->
+                            <div id="fisc-actas-lista" class="fisc-actas-timeline">
+                                <div class="fisc-empty-state" id="fisc-actas-vacio">
+                                    <svg class="ui-icon-huge" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                                    <p>No se han registrado actas de infracción en este operativo.</p>
+                                    <small>Las actas emitidas quedarán archivadas e indexadas al expediente del comerciante.</small>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+
                 <div class="box-integracion hidden">
                     <p id="op-sprint-info">-</p>
                 </div>

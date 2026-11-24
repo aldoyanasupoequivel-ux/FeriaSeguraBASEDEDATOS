@@ -1115,15 +1115,21 @@ function renderizarVistaOperativa(usuario, permisos) {
         }
     }
 
+    const boxFiscalizacionMovil = document.getElementById('box-fiscalizacion-movil');
+
     if (usuario.rol === 'ADMIN_MUNICIPAL') {
         if (boxReservaComerciante) boxReservaComerciante.classList.add('hidden');
+        if (boxFiscalizacionMovil) boxFiscalizacionMovil.classList.add('hidden');
         inicializarModuloCatastro();
     } else if (usuario.rol === 'COMERCIANTE') {
         if (boxCatastroAdmin) boxCatastroAdmin.classList.add('hidden');
+        if (boxFiscalizacionMovil) boxFiscalizacionMovil.classList.add('hidden');
         inicializarModuloReservas();
     } else if (usuario.rol === 'FISCALIZADOR') {
         if (boxReservaComerciante) boxReservaComerciante.classList.add('hidden');
         if (boxCatastroAdmin) boxCatastroAdmin.classList.add('hidden');
+        if (boxFiscalizacionMovil) boxFiscalizacionMovil.classList.remove('hidden');
+        inicializarModuloFiscalizacion();
     }
 }
 
@@ -3469,3 +3475,460 @@ function mostrarNotificacion(mensaje, esError = false) {
         toastNotificacion.classList.add('hidden');
     }, 3200);
 }
+
+// ============================================================================
+// HISTORIA HU-09 / FSAH-12: MÓDULO MÓVIL DE FISCALIZACIÓN Y ACTAS DE INFRACCIÓN
+// Responsable: Erik Hernando Ayala Cisneros (Dev 4)
+// Criterio 1: Registro de Acta con Foto y Vínculo al Expediente
+// Criterio 2: Validación Estricta de Tipificación según Ordenanza Municipal
+// ============================================================================
+
+let catalogoInfraccionesCache = [];
+let puestosFiscCache = [];
+let fotoEvidenciaActual = null;
+let actasFiscCargadas = [];
+
+function inicializarModuloFiscalizacion() {
+    const operadorBadge = document.getElementById('fisc-stat-operador');
+    if (operadorBadge && usuarioActual) {
+        operadorBadge.innerText = usuarioActual.identificador || 'FISCALIZADOR';
+    }
+
+    cargarCatalogoInfracciones();
+    cargarPuestosParaFiscalizacion();
+    cargarHistorialActas();
+    configurarEventosFiscalizacion();
+}
+
+function cargarCatalogoInfracciones() {
+    const selectTip = document.getElementById('select-fisc-tipificacion');
+    if (!selectTip) return;
+
+    fetch('/api/infracciones/catalogo')
+        .then(r => r.json())
+        .then(d => {
+            if (d.ok && Array.isArray(d.data)) {
+                catalogoInfraccionesCache = d.data;
+                selectTip.innerHTML = '<option value="">-- Seleccione infracción tipificada --</option>';
+                catalogoInfraccionesCache.forEach(inf => {
+                    const opt = document.createElement('option');
+                    opt.value = inf.tipo_infraccion;
+                    opt.innerText = `[${inf.gravedad}] ${inf.nombre || inf.tipo_infraccion}`;
+                    selectTip.appendChild(opt);
+                });
+            }
+        })
+        .catch(err => console.error('Error al cargar catálogo de infracciones:', err));
+}
+
+function cargarPuestosParaFiscalizacion() {
+    const selectPuesto = document.getElementById('select-fisc-puesto');
+    if (!selectPuesto) return;
+
+    fetch('/api/puestos')
+        .then(r => r.json())
+        .then(d => {
+            if (d.ok && Array.isArray(d.data)) {
+                puestosFiscCache = d.data;
+                selectPuesto.innerHTML = '<option value="">-- Seleccionar puesto ferial --</option>';
+                puestosFiscCache.forEach(p => {
+                    const opt = document.createElement('option');
+                    opt.value = p.id_puesto;
+                    opt.innerText = `Puesto ${p.codigo_puesto} (${p.ancho_m}x${p.largo_m}m) - Estado: ${p.estado}`;
+                    selectPuesto.appendChild(opt);
+                });
+            }
+        })
+        .catch(err => console.error('Error al cargar puestos para fiscalización:', err));
+}
+
+function configurarEventosFiscalizacion() {
+    const selectTip = document.getElementById('select-fisc-tipificacion');
+    const tipInfoBox = document.getElementById('fisc-tipificacion-info');
+    const tipGravedadBadge = document.getElementById('tip-gravedad-badge');
+    const tipBaseLegal = document.getElementById('tip-base-legal-txt');
+    const tipDesc = document.getElementById('tip-desc-txt');
+    const errTip = document.getElementById('error-fisc-tipificacion');
+
+    if (selectTip) {
+        selectTip.addEventListener('change', () => {
+            const tipoSeleccionado = selectTip.value;
+            if (errTip) errTip.classList.add('hidden');
+            selectTip.style.borderColor = '#CBD5E1';
+
+            if (!tipoSeleccionado) {
+                if (tipInfoBox) tipInfoBox.classList.add('hidden');
+                return;
+            }
+
+            const inf = catalogoInfraccionesCache.find(i => i.tipo_infraccion === tipoSeleccionado);
+            if (inf && tipInfoBox) {
+                tipInfoBox.classList.remove('hidden');
+                if (tipGravedadBadge) {
+                    tipGravedadBadge.innerText = inf.gravedad.replace('_', ' ');
+                    tipGravedadBadge.className = 'tip-gravedad-tag';
+                    if (inf.gravedad === 'GRAVE') tipGravedadBadge.classList.add('gravedad-grave');
+                    else if (inf.gravedad === 'LEVE') tipGravedadBadge.classList.add('gravedad-leve');
+                }
+                if (tipBaseLegal) tipBaseLegal.innerText = `Base Legal: ${inf.base_legal}`;
+                if (tipDesc) tipDesc.innerText = inf.descripcion;
+            }
+        });
+    }
+
+    const selectPuesto = document.getElementById('select-fisc-puesto');
+    const expBox = document.getElementById('fisc-expediente-preview');
+    const expNombre = document.getElementById('exp-titular-nombre');
+    const expDni = document.getElementById('exp-titular-dni');
+    const expGiro = document.getElementById('exp-titular-giro');
+    const expEstado = document.getElementById('exp-puesto-estado');
+    const expCarga = document.getElementById('exp-puesto-carga');
+
+    if (selectPuesto) {
+        selectPuesto.addEventListener('change', () => {
+            const idPuesto = parseInt(selectPuesto.value, 10);
+            if (!idPuesto) {
+                if (expBox) expBox.classList.add('hidden');
+                return;
+            }
+
+            const puesto = puestosFiscCache.find(p => p.id_puesto === idPuesto);
+            if (puesto && expBox) {
+                expBox.classList.remove('hidden');
+                if (expEstado) {
+                    expEstado.innerText = puesto.estado;
+                    expEstado.className = `tag-status-mini tag-${puesto.estado.toLowerCase()}`;
+                }
+
+                // Buscar expediente del comerciante que ocupa el puesto
+                fetch(`/api/infracciones/puesto/${idPuesto}`)
+                    .then(r => r.json())
+                    .then(d => {
+                        const actasPuesto = (d.ok && Array.isArray(d.data)) ? d.data : [];
+                        const ultimaActa = actasPuesto[actasPuesto.length - 1];
+                        if (ultimaActa && ultimaActa.comerciante_nombre) {
+                            if (expNombre) expNombre.innerText = ultimaActa.comerciante_nombre;
+                            if (expDni) expDni.innerText = ultimaActa.comerciante_dni || 'Sin DNI';
+                            if (expGiro) expGiro.innerText = ultimaActa.giro_comercial || 'Giro no declarado';
+                        } else {
+                            if (expNombre) expNombre.innerText = puesto.estado === 'DISPONIBLE' ? 'Puesto Disponible (Sin ocupante)' : 'Comerciante Empadronado Oficial';
+                            if (expDni) expDni.innerText = puesto.estado === 'DISPONIBLE' ? '-' : 'DNI Registrado';
+                            if (expGiro) expGiro.innerText = 'Giro Autorizado MPH';
+                        }
+                    })
+                    .catch(() => {});
+            }
+        });
+    }
+
+    const btnRefrescarPuestos = document.getElementById('btn-fisc-refrescar-puestos');
+    if (btnRefrescarPuestos) {
+        btnRefrescarPuestos.addEventListener('click', () => {
+            cargarPuestosParaFiscalizacion();
+            mostrarNotificacion('Lista de puestos actualizada.');
+        });
+    }
+
+    // Manejo de Cámara y Evidencia Fotográfica
+    const dropzone = document.getElementById('fisc-photo-dropzone');
+    const fileInput = document.getElementById('input-fisc-foto');
+    const photoPrompt = document.getElementById('photo-prompt');
+    const previewContainer = document.getElementById('photo-preview-container');
+    const imgPreview = document.getElementById('img-fisc-preview');
+    const btnRemoverFoto = document.getElementById('btn-remover-foto');
+
+    if (dropzone && fileInput) {
+        dropzone.addEventListener('click', (e) => {
+            if (e.target.closest('#btn-remover-foto')) return;
+            fileInput.click();
+        });
+
+        fileInput.addEventListener('change', () => {
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                fotoEvidenciaActual = e.target.result;
+                if (imgPreview) imgPreview.src = fotoEvidenciaActual;
+                if (photoPrompt) photoPrompt.classList.add('hidden');
+                if (previewContainer) previewContainer.classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    if (btnRemoverFoto) {
+        btnRemoverFoto.addEventListener('click', (e) => {
+            e.stopPropagation();
+            fotoEvidenciaActual = null;
+            if (fileInput) fileInput.value = '';
+            if (imgPreview) imgPreview.src = '';
+            if (previewContainer) previewContainer.classList.add('hidden');
+            if (photoPrompt) photoPrompt.classList.remove('hidden');
+        });
+    }
+
+    // Botones de fotos de prueba rápida (Generadores visuales SVG DataURL)
+    const btnFotoSobrecarga = document.getElementById('btn-foto-ejemplo-sobrecarga');
+    if (btnFotoSobrecarga) {
+        btnFotoSobrecarga.addEventListener('click', () => {
+            fotoEvidenciaActual = generarEvidenciaDemoSVG('SOBRECARGA ELÉCTRICA DETECTADA', 'Cocina 2500W con cable mellizo sin protección de llave termomagnética', '#DC2626');
+            if (imgPreview) imgPreview.src = fotoEvidenciaActual;
+            if (photoPrompt) photoPrompt.classList.add('hidden');
+            if (previewContainer) previewContainer.classList.remove('hidden');
+            mostrarNotificacion('Foto de prueba de sobrecarga eléctrica adjuntada.');
+        });
+    }
+
+    const btnFotoPirotecnia = document.getElementById('btn-foto-ejemplo-pirotecnia');
+    if (btnFotoPirotecnia) {
+        btnFotoPirotecnia.addEventListener('click', () => {
+            fotoEvidenciaActual = generarEvidenciaDemoSVG('PIROTECNIA PROHIBIDA INCAUTADA', 'Cajas de cohetones y bombardas inflamables decomisadas en puesto', '#EA580C');
+            if (imgPreview) imgPreview.src = fotoEvidenciaActual;
+            if (photoPrompt) photoPrompt.classList.add('hidden');
+            if (previewContainer) previewContainer.classList.remove('hidden');
+            mostrarNotificacion('Foto de prueba de pirotecnia prohibida adjuntada.');
+        });
+    }
+
+    // Botón Guardar Acta (Criterio 1 y Criterio 2)
+    const btnGuardarActa = document.getElementById('btn-guardar-acta-infraccion');
+    if (btnGuardarActa) {
+        btnGuardarActa.addEventListener('click', ejecutarLevantamientoActa);
+    }
+}
+
+/**
+ * Genera una imagen demo en formato SVG Data-URL para simular la captura fotográfica del móvil
+ */
+function generarEvidenciaDemoSVG(titulo, detalle, colorBanner) {
+    const svgString = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="350" viewBox="0 0 600 350">
+        <rect width="600" height="350" fill="#183B46"/>
+        <rect x="20" y="20" width="560" height="310" rx="8" fill="#F4F2EC" stroke="${colorBanner}" stroke-width="4"/>
+        <rect x="20" y="20" width="560" height="55" rx="8" fill="${colorBanner}"/>
+        <text x="40" y="55" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#FFFFFF">EVIDENCIA FOTOGRÁFICA MUNICIPAL MPH</text>
+        <text x="40" y="115" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#183B46">${titulo}</text>
+        <text x="40" y="150" font-family="Arial, sans-serif" font-size="14" fill="#334155">${detalle}</text>
+        <line x1="40" y1="180" x2="560" y2="180" stroke="#CBD5E1" stroke-width="2"/>
+        <text x="40" y="215" font-family="Arial, sans-serif" font-size="13" fill="#64748B">OPERATIVO: Fiscalización y Serenazgo Huamanga Segura</text>
+        <text x="40" y="240" font-family="Arial, sans-serif" font-size="13" fill="#64748B">FECHA/HORA: ${new Date().toLocaleString('es-PE')}</text>
+        <text x="40" y="265" font-family="Arial, sans-serif" font-size="13" fill="#64748B">GEOREFERENCIA: Av. Mariscal Cáceres - Huamanga</text>
+        <rect x="40" y="285" width="160" height="28" rx="4" fill="#183B46"/>
+        <text x="50" y="304" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#C5A15D">REGISTRO OFICIAL</text>
+    </svg>`;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgString);
+}
+
+function ejecutarLevantamientoActa() {
+    const selectPuesto = document.getElementById('select-fisc-puesto');
+    const selectTip = document.getElementById('select-fisc-tipificacion');
+    const inputObs = document.getElementById('input-fisc-observacion');
+    const errTip = document.getElementById('error-fisc-tipificacion');
+    const alertaBox = document.getElementById('alerta-acta-infraccion');
+    const btnGuardar = document.getElementById('btn-guardar-acta-infraccion');
+
+    if (errTip) errTip.classList.add('hidden');
+    if (alertaBox) alertaBox.classList.add('hidden');
+
+    // ------------------------------------------------------------------------
+    // CRITERIO 2: VALIDACIÓN DE TIPIFICACIÓN SEGÚN ORDENANZA MUNICIPAL
+    // ------------------------------------------------------------------------
+    const tipoInfraccion = selectTip ? selectTip.value.trim() : '';
+    if (!tipoInfraccion) {
+        if (errTip) {
+            errTip.innerText = 'Debe seleccionar una infracción tipificada conforme a la ordenanza municipal.';
+            errTip.classList.remove('hidden');
+        }
+        if (selectTip) {
+            selectTip.style.borderColor = '#DC2626';
+            selectTip.focus();
+        }
+        mostrarNotificacion('Error: Debe tipificar la infracción conforme a la ordenanza.', true);
+        return;
+    }
+
+    // Validación de Puesto
+    const idPuesto = selectPuesto ? selectPuesto.value : '';
+    if (!idPuesto) {
+        mostrarAlertaFisc('Debe seleccionar el puesto intervenido para levantar el acta.', 'error');
+        if (selectPuesto) selectPuesto.focus();
+        return;
+    }
+
+    // Validación de Observación
+    const observacion = inputObs ? inputObs.value.trim() : '';
+    if (!observacion || observacion.length < 5) {
+        mostrarAlertaFisc('Debe ingresar una observación detallada del hecho constatado en campo (mínimo 5 caracteres).', 'error');
+        if (inputObs) inputObs.focus();
+        return;
+    }
+
+    // Enviar al Backend
+    if (btnGuardar) {
+        btnGuardar.disabled = true;
+        btnGuardar.innerHTML = 'Emitiendo Acta Oficial...';
+    }
+
+    const payload = {
+        id_puesto: parseInt(idPuesto, 10),
+        tipo_infraccion: tipoInfraccion,
+        observacion: observacion,
+        foto_evidencia_url: fotoEvidenciaActual
+    };
+
+    const token = localStorage.getItem('token_sesion') || (usuarioActual ? usuarioActual.token : '');
+
+    fetch('/api/infracciones/actas', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(payload)
+    })
+    .then(r => r.json().then(data => ({ status: r.status, data })))
+    .then(res => {
+        if (btnGuardar) {
+            btnGuardar.disabled = false;
+            btnGuardar.innerHTML = `<svg class="ui-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 12 18 16 14"/></svg> EMITIR ACTA DE INFRACCIÓN OFICIAL`;
+        }
+
+        if (res.status === 201 && res.data.ok) {
+            const acta = res.data.data;
+            mostrarAlertaFisc(`✅ ${res.data.mensaje}`, 'success');
+            mostrarNotificacion(`Acta ${acta.numero_acta} emitida con éxito.`);
+
+            // Limpiar formulario
+            if (inputObs) inputObs.value = '';
+            fotoEvidenciaActual = null;
+            const previewContainer = document.getElementById('photo-preview-container');
+            const photoPrompt = document.getElementById('photo-prompt');
+            const fileInput = document.getElementById('input-fisc-foto');
+            if (previewContainer) previewContainer.classList.add('hidden');
+            if (photoPrompt) photoPrompt.classList.remove('hidden');
+            if (fileInput) fileInput.value = '';
+
+            // Agregar a la lista y actualizar contadores
+            agregarActaATimeline(acta, true);
+            actualizarContadorActas();
+        } else {
+            // Manejo de error de validación (Criterio 2)
+            const errMsg = res.data.error || 'No se pudo registrar el acta de infracción.';
+            mostrarAlertaFisc(errMsg, 'error');
+            mostrarNotificacion(errMsg, true);
+            if (res.data.codigo === 'TIPIFICACION_REQUERIDA' && errTip) {
+                errTip.innerText = errMsg;
+                errTip.classList.remove('hidden');
+            }
+        }
+    })
+    .catch(err => {
+        if (btnGuardar) {
+            btnGuardar.disabled = false;
+            btnGuardar.innerHTML = 'EMITIR ACTA DE INFRACCIÓN OFICIAL';
+        }
+        mostrarAlertaFisc('Error de red al conectar con el servidor: ' + err.message, 'error');
+    });
+}
+
+function mostrarAlertaFisc(mensaje, tipo) {
+    const alertaBox = document.getElementById('alerta-acta-infraccion');
+    if (!alertaBox) return;
+    alertaBox.innerText = mensaje;
+    alertaBox.className = `fisc-alert-box ${tipo}`;
+    alertaBox.classList.remove('hidden');
+}
+
+function cargarHistorialActas() {
+    fetch('/api/infracciones/todas')
+        .then(r => r.json())
+        .then(d => {
+            if (d.ok && Array.isArray(d.data)) {
+                actasFiscCargadas = d.data;
+                renderizarHistorialActas(actasFiscCargadas);
+            }
+        })
+        .catch(err => console.error('Error al cargar historial de actas:', err));
+}
+
+function renderizarHistorialActas(actas) {
+    const timeline = document.getElementById('fisc-actas-lista');
+    const emptyState = document.getElementById('fisc-actas-vacio');
+    if (!timeline) return;
+
+    if (!actas || actas.length === 0) {
+        if (emptyState) emptyState.classList.remove('hidden');
+        actualizarContadorActas();
+        return;
+    }
+
+    if (emptyState) emptyState.classList.add('hidden');
+    timeline.innerHTML = '';
+
+    actas.forEach(acta => {
+        agregarActaATimeline(acta, false);
+    });
+
+    actualizarContadorActas();
+}
+
+function agregarActaATimeline(acta, alInicio = true) {
+    const timeline = document.getElementById('fisc-actas-lista');
+    const emptyState = document.getElementById('fisc-actas-vacio');
+    if (!timeline) return;
+
+    if (emptyState) emptyState.classList.add('hidden');
+
+    const card = document.createElement('div');
+    const gravedadClase = acta.gravedad === 'GRAVE' ? 'gravedad-grave' : (acta.gravedad === 'LEVE' ? 'gravedad-leve' : '');
+    card.className = `acta-ticket-card ${gravedadClase}`;
+
+    const fechaStr = new Date(acta.fecha_hora).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' }) + ' - ' + new Date(acta.fecha_hora).toLocaleDateString('es-PE');
+
+    let fotoHtml = '';
+    if (acta.foto_evidencia_url) {
+        fotoHtml = `
+            <div class="acta-foto-thumb-box">
+                <img src="${acta.foto_evidencia_url}" alt="Evidencia Acta ${acta.numero_acta}" class="acta-foto-thumb" onclick="window.open(this.src, '_blank')">
+            </div>
+        `;
+    }
+
+    card.innerHTML = `
+        <div class="acta-card-top">
+            <span class="acta-numero-tag">${acta.numero_acta}</span>
+            <span class="acta-fecha-tag">${fechaStr}</span>
+        </div>
+        <div class="acta-falta-badge ${acta.gravedad === 'GRAVE' ? 'falta-grave' : ''}">
+            [${acta.gravedad.replace('_', ' ')}] ${acta.infraccion_nombre || acta.tipo_infraccion}
+        </div>
+        <div class="acta-puesto-info">
+            <strong>Puesto:</strong> ${acta.codigo_puesto || `P-${acta.id_puesto}`} | 
+            <strong>Titular:</strong> ${acta.comerciante_nombre || 'No registrado'}
+            ${acta.comerciante_dni ? `(DNI: ${acta.comerciante_dni})` : ''}
+        </div>
+        <p class="acta-obs-text">"${acta.observacion}"</p>
+        ${fotoHtml}
+    `;
+
+    if (alInicio && timeline.firstChild) {
+        timeline.insertBefore(card, timeline.firstChild);
+    } else {
+        timeline.appendChild(card);
+    }
+}
+
+function actualizarContadorActas() {
+    const timeline = document.getElementById('fisc-actas-lista');
+    const badgeCount = document.getElementById('lbl-total-actas-contador');
+    const statPillActas = document.getElementById('fisc-stat-actas');
+    if (!timeline) return;
+
+    const tickets = timeline.querySelectorAll('.acta-ticket-card');
+    const count = tickets.length;
+
+    if (badgeCount) badgeCount.innerText = `${count} ${count === 1 ? 'Acta' : 'Actas'}`;
+    if (statPillActas) statPillActas.innerText = count;
+}
+

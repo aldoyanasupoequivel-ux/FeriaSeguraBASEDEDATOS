@@ -14,6 +14,7 @@ const catastroService = require('./src/services/catastroService');
 const auditoriaService = require('./src/services/auditoriaService');
 const controlElectricoService = require('./src/services/controlElectricoService');
 const credencialService = require('./src/services/credencialService');
+const infraccionService = require('./src/services/infraccionService');
 const comerciantesRouter = require('./src/routes/comerciantes');
 const { db, inicializarMatrizACL } = require('./src/db');
 
@@ -432,6 +433,92 @@ app.post('/api/electricidad/declarar', requerirPermiso('CARGA_ELECTRICA_DECLARAR
             });
         }
         return res.status(400).json({ ok: false, error: error.message });
+    }
+});
+
+// ============================================================================
+// HISTORIA HU-09 / FSAH-12: REGISTRO MÓVIL DE ACTAS DE INFRACCIÓN (Erik Ayala)
+// Criterio 1: Registro de Acta con Foto y vinculación al expediente
+// Criterio 2: Validación estricta de tipificación según ordenanza municipal
+// ============================================================================
+
+// 9.a Catálogo oficial de infracciones tipificadas
+app.get('/api/infracciones/catalogo', (req, res) => {
+    try {
+        const catalogo = infraccionService.listarCatalogoInfracciones();
+        return res.json({ ok: true, data: catalogo });
+    } catch (error) {
+        return res.status(500).json({ ok: false, error: error.message });
+    }
+});
+
+// 9.b Registrar acta de infracción en vía pública con foto (Criterios 1 y 2 de HU-09)
+app.post('/api/infracciones/actas', requerirPermiso('ACTAS_LEVANTAR_SANCION'), (req, res) => {
+    try {
+        const { id_puesto, tipo_infraccion, observacion, foto_evidencia_url, foto_evidencia } = req.body;
+        const id_fiscalizador = req.body.id_fiscalizador || (req.usuario ? req.usuario.id_usuario : null);
+
+        const resultado = infraccionService.registrarActaInfraccion({
+            id_puesto,
+            id_fiscalizador,
+            tipo_infraccion,
+            observacion,
+            foto_evidencia_url: foto_evidencia_url || foto_evidencia || null,
+            ip_origen: req.ip || req.connection.remoteAddress || '127.0.0.1'
+        });
+
+        return res.status(201).json(resultado);
+    } catch (error) {
+        if (error.codigo === 'TIPIFICACION_REQUERIDA' || error.codigo === 'TIPIFICACION_INVALIDA') {
+            return res.status(422).json({
+                ok: false,
+                error: error.message,
+                codigo: error.codigo,
+                campo: error.campo
+            });
+        }
+        return res.status(400).json({ ok: false, error: error.message });
+    }
+});
+
+// 9.c Consultar actas levantadas por el fiscalizador en sesión
+app.get('/api/infracciones/mis-actas', requerirPermiso('ACTAS_LEVANTAR_SANCION'), (req, res) => {
+    try {
+        const idFiscalizador = req.usuario ? req.usuario.id_usuario : null;
+        const actas = infraccionService.listarActasPorFiscalizador(idFiscalizador);
+        return res.json({ ok: true, data: actas });
+    } catch (error) {
+        return res.status(500).json({ ok: false, error: error.message });
+    }
+});
+
+// 9.d Consultar historial de actas de un puesto específico
+app.get('/api/infracciones/puesto/:id_puesto', (req, res) => {
+    try {
+        const actas = infraccionService.listarActasPorPuesto(req.params.id_puesto);
+        return res.json({ ok: true, data: actas });
+    } catch (error) {
+        return res.status(500).json({ ok: false, error: error.message });
+    }
+});
+
+// 9.e Consultar expediente sancionador del comerciante
+app.get('/api/infracciones/comerciante/:id_comerciante', (req, res) => {
+    try {
+        const expediente = infraccionService.obtenerExpedienteComerciante(req.params.id_comerciante);
+        return res.json({ ok: true, data: expediente });
+    } catch (error) {
+        return res.status(404).json({ ok: false, error: error.message });
+    }
+});
+
+// 9.f Listado general de actas (auditoría y reportería)
+app.get('/api/infracciones/todas', (req, res) => {
+    try {
+        const actas = infraccionService.listarTodasActas();
+        return res.json({ ok: true, data: actas });
+    } catch (error) {
+        return res.status(500).json({ ok: false, error: error.message });
     }
 });
 
