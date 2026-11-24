@@ -2058,253 +2058,6 @@ input:disabled + .slider-toggle {
     cursor: not-allowed;
 }
 
-/* ============================================================================
-   ESTILOS: CONTROL DE SOBRECARGA ELÉCTRICA 15 kW (HU-05 / FSAH-8)
-   ============================================================================ */
-
-.reserva-electricidad-seccion {
-    background: #FFFFFF;
-    border: 1.5px solid #CBD5E1;
-    border-radius: var(--radius-md);
-    padding: 14px 16px;
-    margin-bottom: 14px;
-}
-
-.elec-header-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 10px;
-}
-
-.elec-header-title {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.88rem;
-    font-weight: 700;
-    color: var(--teal-primary);
-}
-
-.elec-header-title svg {
-    width: 17px;
-    height: 17px;
-    color: #D97706;
-}
-
-.badge-cenepred-sm {
-    font-size: 0.68rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    background: #FEF3C7;
-    color: #92400E;
-    border: 1px solid #FDE68A;
-    border-radius: 999px;
-    padding: 2px 8px;
-}
-
-.elec-modalidad-selector {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin-bottom: 12px;
-}
-
-.modalidad-opt {
-    cursor: pointer;
-    position: relative;
-}
-
-.modalidad-opt input[type="radio"] {
-    position: absolute;
-    opacity: 0;
-    pointer-events: none;
-}
-
-.modalidad-card {
-    display: flex;
-    flex-direction: column;
-    padding: 10px 12px;
-    background: #F8FAFC;
-    border: 1.5px solid #E2E8F0;
-    border-radius: var(--radius-sm);
-    transition: all 0.2s ease;
-}
-
-.modalidad-label {
-    font-size: 0.84rem;
-    font-weight: 700;
-    color: var(--muni-dark);
-}
-
-.modalidad-card small {
-    font-size: 0.72rem;
-    color: var(--muni-gray);
-    margin-top: 2px;
-}
-
-.modalidad-opt input[type="radio"]:checked + .modalidad-card {
-    background: #F0FDF4;
-    border-color: #15803D;
-    box-shadow: 0 0 0 1px #15803D;
-}
-
-.modalidad-opt input[type="radio"]:checked + .modalidad-card .modalidad-label {
-    color: #15803D;
-}
-
-.panel-artefactos-box {
-    margin-top: 10px;
-    border-top: 1px dashed #CBD5E1;
-    padding-top: 12px;
-}
-
-.medidor-sector-box {
-    background: #F8FAFC;
-    border: 1px solid #E2E8F0;
-    border-radius: var(--radius-sm);
-    padding: 10px 12px;
-    margin-bottom: 12px;
-}
-
-.medidor-sector-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: var(--muni-dark);
-    margin-bottom: 6px;
-}
-
-.medidor-capacidad-sub {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-top: 6px;
-    font-size: 0.74rem;
-    color: var(--muni-gray);
-}
-
-.catalogo-artefactos-container {
-    margin-bottom: 12px;
-}
-
-.catalogo-art-heading {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 0.8rem;
-    font-weight: 700;
-    color: var(--muni-dark);
-    margin-bottom: 8px;
-}
-
-.lista-artefactos-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    max-height: 220px;
-    overflow-y: auto;
-    padding-right: 4px;
-}
-
-.artefacto-card-item {
-    background: #FAF9F5;
-    border: 1px solid #E2DDD3;
-    border-radius: var(--radius-sm);
-    padding: 8px 10px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    transition: border-color 0.15s ease;
-}
-
-.artefacto-card-item.activo {
-    background: #FFFFFF;
-    border-color: #183B46;
-    box-shadow: 0 1px 3px rgba(24, 59, 70, 0.08);
-}
-
-.artefacto-info {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    max-width: 65%;
-}
-
-.artefacto-nombre {
-    font-size: 0.76rem;
-    font-weight: 600;
-    color: var(--muni-dark);
-    line-height: 1.25;
-}
-
-.artefacto-potencia-badge {
-    font-size: 0.68rem;
-    font-weight: 700;
-    color: #D97706;
-    font-variant-numeric: tabular-nums;
-}
-
-.artefacto-qty-controls {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-}
-
-.btn-qty {
-    width: 24px;
-    height: 24px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: #E2E8F0;
-    border: 1px solid #CBD5E1;
-    border-radius: 4px;
-    font-size: 0.9rem;
-    font-weight: 700;
-    color: var(--muni-dark);
-    cursor: pointer;
-    user-select: none;
-    transition: background 0.15s ease;
-}
-
-.btn-qty:hover {
-    background: #CBD5E1;
-}
-
-.input-qty {
-    width: 28px;
-    text-align: center;
-    font-size: 0.8rem;
-    font-weight: 700;
-    border: 1px solid #CBD5E1;
-    border-radius: 4px;
-    padding: 2px 0;
-    background: #FFFFFF;
-    font-variant-numeric: tabular-nums;
-}
-
-.resumen-carga-declarada-card {
-    background: #EFF6FF;
-    border: 1px solid #BFDBFE;
-    border-radius: var(--radius-sm);
-    padding: 10px 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.resumen-carga-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 0.82rem;
-    color: #1E3A8A;
-}
-
 /* Banner de la cabecera del comerciante */
 .comerciante-header-banner {
     display: flex;
@@ -6843,6 +6596,925 @@ textarea:focus-visible {
     color: #D9D4C7 !important;
 }
 
+/* ============================================================================
+   HISTORIA FSAH-11: MÓDULO MÓVIL DE FISCALIZACIÓN EN CAMPO CON LECTOR QR
+   Subgerencia de Serenazgo y Fiscalización - Municipalidad Provincial de Huamanga
+   Paleta 60-30-10: #F4F2EC (60%), #183B46 (30%), #C5A15D (10%)
+   Estados Semánticos: Conforme #15803D (3px), No Conforme #9E3B3B (3px)
+   ============================================================================ */
+
+.box-fiscalizacion-movil {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+}
+
+.fiscalizacion-header-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    background: #FFFFFF;
+    border: 1px solid #E2DDD3;
+    border-radius: 8px;
+    padding: 16px 20px;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.fiscalizacion-header-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.badge-fiscalizacion-oficial {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #E8EEF0;
+    color: #183B46;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 4px;
+    border-left: 3px solid #183B46;
+    width: fit-content;
+}
+
+.badge-fiscalizacion-oficial .ui-icon {
+    width: 14px;
+    height: 14px;
+    stroke: #183B46;
+}
+
+.fiscalizacion-titulo {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #14262E;
+    margin: 4px 0 2px 0;
+}
+
+.fiscalizacion-subtitulo {
+    font-size: 0.85rem;
+    color: #5B6B73;
+    margin: 0;
+}
+
+.fiscalizacion-badge-inspector {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    background: #F4F2EC;
+    padding: 8px 14px;
+    border-radius: 6px;
+    border: 1px solid #E2DDD3;
+}
+
+.inspector-label {
+    font-size: 0.72rem;
+    color: #5B6B73;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.fiscalizacion-badge-inspector strong {
+    font-size: 0.95rem;
+    color: #183B46;
+    font-weight: 700;
+}
+
+/* Panel de Escaneo Activo */
+.fiscalizacion-panel-escaneo {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
+}
+
+@media (min-width: 900px) {
+    .fiscalizacion-panel-escaneo {
+        grid-template-columns: 1.3fr 1fr;
+    }
+}
+
+.scanner-card {
+    background: #FFFFFF;
+    border: 1px solid #E2DDD3;
+    border-radius: 8px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.scanner-top-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.scanner-status-text {
+    font-size: 0.82rem;
+    color: #5B6B73;
+    font-weight: 500;
+}
+
+.qr-reader-container {
+    position: relative;
+    width: 100%;
+    min-height: 280px;
+    background: #112A32;
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.4);
+}
+
+.qr-reader-viewport {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+.qr-reader-viewport video {
+    width: 100% !important;
+    height: auto !important;
+    object-fit: cover !important;
+    border-radius: 6px;
+}
+
+/* Retícula de Enfoque Óptico */
+.qr-reticle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 220px;
+    height: 220px;
+    pointer-events: none;
+    z-index: 5;
+}
+
+.reticle-corner {
+    position: absolute;
+    width: 26px;
+    height: 26px;
+    border-color: #C5A15D;
+    border-style: solid;
+}
+
+.reticle-corner.top-left {
+    top: 0;
+    left: 0;
+    border-width: 3px 0 0 3px;
+}
+
+.reticle-corner.top-right {
+    top: 0;
+    right: 0;
+    border-width: 3px 3px 0 0;
+}
+
+.reticle-corner.bottom-left {
+    bottom: 0;
+    left: 0;
+    border-width: 0 0 3px 3px;
+}
+
+.reticle-corner.bottom-right {
+    bottom: 0;
+    right: 0;
+    border-width: 0 3px 3px 0;
+}
+
+.reticle-scanline {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #C5A15D, transparent);
+    animation: scanAnim 2s infinite linear;
+}
+
+@keyframes scanAnim {
+    0% { top: 0%; opacity: 0; }
+    50% { opacity: 1; }
+    100% { top: 100%; opacity: 0; }
+}
+
+.reticle-hint {
+    position: absolute;
+    bottom: -30px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    font-size: 0.72rem;
+    color: #F4F2EC;
+    background: rgba(20, 38, 46, 0.85);
+    padding: 3px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.03em;
+}
+
+.qr-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 30px 20px;
+    text-align: center;
+    color: #F4F2EC;
+    gap: 8px;
+}
+
+.qr-placeholder-icon {
+    width: 48px;
+    height: 48px;
+    stroke: #C5A15D;
+}
+
+.qr-placeholder p {
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+.qr-placeholder small {
+    font-size: 0.78rem;
+    color: #D9D4C7;
+    max-width: 280px;
+}
+
+.scanner-main-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.btn-fiscalizacion {
+    min-height: 44px;
+    padding: 12px 20px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    border-radius: 6px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.2s ease;
+    border: none;
+    text-decoration: none;
+    touch-action: manipulation;
+}
+
+.btn-fiscalizacion .ui-icon {
+    width: 18px;
+    height: 18px;
+}
+
+.btn-fiscalizacion.btn-iniciar {
+    background: #183B46;
+    color: #FFFFFF;
+    flex: 1;
+}
+
+.btn-fiscalizacion.btn-iniciar:hover {
+    background: #112A32;
+    transform: translateY(-1px);
+}
+
+.btn-fiscalizacion.btn-detener {
+    background: #9E3B3B;
+    color: #FFFFFF;
+    flex: 1;
+}
+
+.btn-fiscalizacion.btn-detener:hover {
+    background: #7F2B2B;
+}
+
+.btn-fiscalizacion.btn-secundario {
+    background: #F4F2EC;
+    color: #183B46;
+    border: 1px solid #E2DDD3;
+}
+
+.btn-fiscalizacion.btn-secundario:hover {
+    background: #EAE6DC;
+    border-color: #C5A15D;
+}
+
+.btn-fiscalizacion.btn-reintentar {
+    background: #9E3B3B;
+    color: #FFFFFF;
+    font-weight: 700;
+}
+
+.btn-fiscalizacion.btn-reintentar:hover {
+    background: #7F2B2B;
+}
+
+.btn-scanner-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 10px;
+    background: #F4F2EC;
+    color: #183B46;
+    border: 1px solid #E2DDD3;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-scanner-action .ui-icon {
+    width: 14px;
+    height: 14px;
+    stroke: #183B46;
+}
+
+.fiscalizacion-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 12px;
+    background: #F4F2EC;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    color: #183B46;
+    font-weight: 600;
+}
+
+.spinner-circle {
+    width: 18px;
+    height: 18px;
+    border: 2px solid #E2DDD3;
+    border-top: 2px solid #183B46;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* Simulador para Pruebas en Desktop */
+.fiscalizacion-simulador-card {
+    background: #FFFFFF;
+    border: 1px solid #E2DDD3;
+    border-radius: 8px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.simulador-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.simulador-header h4 {
+    margin: 0;
+    font-size: 0.95rem;
+    color: #14262E;
+    font-weight: 700;
+}
+
+.simulador-desc {
+    font-size: 0.78rem;
+    color: #5B6B73;
+    margin: 0;
+}
+
+.simulador-presets {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.btn-preset {
+    padding: 8px 12px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    border-radius: 4px;
+    border: 1px solid #E2DDD3;
+    background: #F4F2EC;
+    color: #14262E;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.btn-preset:hover {
+    border-color: #C5A15D;
+    background: #EAE6DC;
+}
+
+.btn-preset-conforme {
+    border-left: 3px solid #15803D;
+}
+
+.btn-preset-adulterado {
+    border-left: 3px solid #9E3B3B;
+}
+
+.btn-preset-no-pago {
+    border-left: 3px solid #C5A15D;
+}
+
+.textarea-simulador {
+    width: 100%;
+    padding: 8px 10px;
+    font-size: 0.78rem;
+    font-family: monospace;
+    border: 1px solid #E2DDD3;
+    border-radius: 4px;
+    resize: vertical;
+    background: #FAF8F5;
+    color: #14262E;
+}
+
+/* ============================================================================
+   CA 1: RESULTADO CONFORME (MARCO VERDE INSTITUCIONAL #15803D - 3px)
+   ============================================================================ */
+
+.resultado-fiscalizacion {
+    background: #FFFFFF;
+    border-radius: 8px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    animation: fadeInResult 0.3s ease-out;
+}
+
+@keyframes fadeInResult {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.resultado-conforme {
+    border: 3px solid #15803D !important;
+    background: #FFFFFF !important;
+    box-shadow: 0 4px 16px rgba(21, 128, 61, 0.12);
+}
+
+.resultado-header-conforme {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #E2DDD3;
+    gap: 16px;
+}
+
+.badge-estado-conforme {
+    display: inline-block;
+    background: #DCFCE7;
+    color: #15803D;
+    font-size: 0.82rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    padding: 5px 12px;
+    border-radius: 4px;
+    border: 1.5px solid #15803D;
+    margin-bottom: 6px;
+}
+
+.resultado-titulo {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #14262E;
+    margin: 0 0 4px 0;
+}
+
+.resultado-subtitulo {
+    font-size: 0.82rem;
+    color: #5B6B73;
+}
+
+.resultado-icono-conforme {
+    width: 44px;
+    height: 44px;
+    background: #DCFCE7;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border: 2px solid #15803D;
+}
+
+.icon-check-conforme {
+    width: 24px;
+    height: 24px;
+    stroke: #15803D;
+    stroke-width: 2.5;
+}
+
+.resultado-body-conforme {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+/* Ficha del Titular con Foto */
+.comerciante-ficha-card {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    background: #F4F2EC;
+    padding: 16px 20px;
+    border-radius: 8px;
+    border: 1px solid #E2DDD3;
+    flex-wrap: wrap;
+}
+
+.comerciante-foto-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+
+.comerciante-foto-img {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2.5px solid #C5A15D;
+    background: #FFFFFF;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.foto-caption {
+    font-size: 0.68rem;
+    color: #5B6B73;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 600;
+}
+
+.comerciante-datos-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px 20px;
+    flex: 1;
+}
+
+.dato-fiscalizacion {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.dato-fiscalizacion .label {
+    font-size: 0.72rem;
+    color: #5B6B73;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-weight: 600;
+}
+
+.dato-fiscalizacion strong,
+.dato-fiscalizacion span {
+    font-size: 0.92rem;
+    color: #14262E;
+}
+
+.value-highlight {
+    font-size: 1.05rem !important;
+    font-weight: 700;
+    color: #183B46 !important;
+}
+
+.value-destacado {
+    font-size: 1.1rem !important;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: #183B46 !important;
+    font-family: monospace;
+}
+
+/* Ficha del Puesto */
+.puesto-ficha-card {
+    display: flex;
+    gap: 20px;
+    background: #FFFFFF;
+    border: 1px solid #E2DDD3;
+    border-radius: 8px;
+    padding: 16px 20px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.puesto-codigo-badge-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: #183B46;
+    color: #FFFFFF;
+    padding: 12px 18px;
+    border-radius: 6px;
+    min-width: 130px;
+}
+
+.puesto-label {
+    font-size: 0.68rem;
+    color: #C5A15D;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 700;
+}
+
+.puesto-codigo-text {
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    color: #FFFFFF;
+}
+
+.puesto-dimension {
+    font-size: 0.72rem;
+    color: #D9D4C7;
+}
+
+.puesto-detalles-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px 20px;
+    flex: 1;
+}
+
+/* Artefactos Eléctricos */
+.artefactos-ficha-card {
+    background: #FFFFFF;
+    border: 1px solid #E2DDD3;
+    border-radius: 8px;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.artefactos-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.artefactos-card-header h4 {
+    margin: 0;
+    font-size: 0.95rem;
+    color: #183B46;
+    font-weight: 700;
+}
+
+.badge-carga-total {
+    background: #E8EEF0;
+    color: #183B46;
+    font-size: 0.82rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 4px;
+    border: 1px solid #183B46;
+}
+
+.table-artefactos {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+
+.table-artefactos th {
+    background: #F4F2EC;
+    color: #14262E;
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 8px 12px;
+    border-bottom: 2px solid #E2DDD3;
+    font-weight: 700;
+}
+
+.table-artefactos td {
+    padding: 8px 12px;
+    border-bottom: 1px solid #E2DDD3;
+    color: #14262E;
+}
+
+.table-artefactos tfoot th {
+    background: #FAF8F5;
+    padding: 10px 12px;
+    font-size: 0.88rem;
+    color: #183B46;
+    border-top: 2px solid #183B46;
+}
+
+.cenepred-alerta-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #F4F2EC;
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-size: 0.78rem;
+    color: #5B6B73;
+    border-left: 3px solid #C5A15D;
+}
+
+.cenepred-alerta-info .ui-icon {
+    width: 16px;
+    height: 16px;
+    stroke: #C5A15D;
+    flex-shrink: 0;
+}
+
+/* ============================================================================
+   CA 2: RESULTADO NO CONFORME / ALERTA (MARCO ROJO #9E3B3B - 3px)
+   ============================================================================ */
+
+.resultado-no-valido {
+    border: 3px solid #9E3B3B !important;
+    background: #FFFFFF !important;
+    box-shadow: 0 4px 16px rgba(158, 59, 59, 0.15);
+}
+
+.resultado-header-alerta {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding-bottom: 16px;
+    border-bottom: 2px solid #FBEBEB;
+}
+
+.resultado-icono-alerta {
+    width: 52px;
+    height: 52px;
+    background: #FBEBEB;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border: 2px solid #9E3B3B;
+}
+
+.icon-alerta-grande {
+    width: 28px;
+    height: 28px;
+    stroke: #9E3B3B;
+    stroke-width: 2.2;
+}
+
+.resultado-titulo-alerta {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: #9E3B3B;
+    letter-spacing: 0.04em;
+    margin: 0 0 4px 0;
+}
+
+.resultado-subtitulo-alerta {
+    font-size: 0.84rem;
+    color: #5B6B73;
+}
+
+.resultado-body-alerta {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.alerta-motivo-box {
+    background: #FBEBEB;
+    border-left: 4px solid #9E3B3B;
+    padding: 14px 18px;
+    border-radius: 0 6px 6px 0;
+}
+
+.alerta-motivo-label {
+    display: block;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #9E3B3B;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 4px;
+}
+
+.alerta-motivo-texto {
+    font-size: 0.92rem;
+    color: #14262E;
+    margin: 0;
+    line-height: 1.4;
+    font-weight: 500;
+}
+
+.alerta-instrucciones {
+    background: #F4F2EC;
+    border: 1px solid #E2DDD3;
+    border-radius: 6px;
+    padding: 14px 18px;
+}
+
+.alerta-instrucciones h4 {
+    margin: 0 0 8px 0;
+    font-size: 0.88rem;
+    color: #183B46;
+    font-weight: 700;
+}
+
+.alerta-instrucciones ul {
+    margin: 0;
+    padding-left: 20px;
+    font-size: 0.82rem;
+    color: #14262E;
+    line-height: 1.5;
+}
+
+.resultado-footer-actions {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 10px;
+}
+
+/* Historial de Inspecciones */
+.fiscalizacion-historial-card {
+    background: #FFFFFF;
+    border: 1px solid #E2DDD3;
+    border-radius: 8px;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.historial-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.historial-header h4 {
+    margin: 0;
+    font-size: 0.95rem;
+    color: #183B46;
+    font-weight: 700;
+}
+
+.table-historial-fiscalizacion {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+}
+
+.table-historial-fiscalizacion th {
+    background: #F4F2EC;
+    color: #14262E;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 8px 12px;
+    border-bottom: 2px solid #E2DDD3;
+    text-align: left;
+    font-weight: 700;
+}
+
+.table-historial-fiscalizacion td {
+    padding: 8px 12px;
+    border-bottom: 1px solid #E2DDD3;
+    color: #14262E;
+}
+
+.badge-hist-conforme {
+    display: inline-block;
+    background: #DCFCE7;
+    color: #15803D;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.72rem;
+}
+
+.badge-hist-alerta {
+    display: inline-block;
+    background: #FBEBEB;
+    color: #9E3B3B;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.72rem;
+}
+
 /* ========================================================================== */
 /* HISTORIA HU-09 / FSAH-12: MÓDULO MÓVIL DE FISCALIZACIÓN Y ACTAS (60-30-10) */
 /* Responsable: Erik Hernando Ayala Cisneros (Dev 4)                         */
@@ -7454,4 +8126,3 @@ textarea:focus-visible {
 .acta-foto-thumb:hover {
     opacity: 0.9;
 }
-

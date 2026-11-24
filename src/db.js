@@ -161,6 +161,7 @@ const db = {
             direccion: 'Jr. 28 de Julio 450, Huamanga',
             giro_comercial: 'Artesanías y Retablos',
             condicion_sisfoh: 'POBRE',
+            foto_url: '/imagenes/comerciantes/45871234.svg',
             fecha_empadronamiento: new Date('2026-11-04')
         },
         {
@@ -171,6 +172,7 @@ const db = {
             direccion: 'Av. Mariscal Cáceres 120, Huamanga',
             giro_comercial: 'Textiles y Telares',
             condicion_sisfoh: 'NO POBRE',
+            foto_url: '/imagenes/comerciantes/70891234.svg',
             fecha_empadronamiento: new Date('2026-11-05')
         },
         {
@@ -181,14 +183,15 @@ const db = {
             direccion: 'Jr. Bellido 210, Huamanga',
             giro_comercial: 'Cerámica Tradicional',
             condicion_sisfoh: 'POBRE EXTREMO',
+            foto_url: '/imagenes/comerciantes/41239876.svg',
             fecha_empadronamiento: new Date('2026-11-06')
         }
     ],
 
-    // MÓDULO 4: TABLA TRANSACCIONAL DE RESERVAS (FSAH-7)
+    // MÓDULO 4: TABLA TRANSACCIONAL DE RESERVAS Y CARGA ELÉCTRICA (FSAH-7, FSAH-8 y FSAH-11)
     reservas: [],
 
-    // MÓDULO 4: CONTROL ELÉCTRICO Y CATÁLOGO DE ARTEFACTOS (FSAH-8 / HU-05 - Erik Ayala)
+    // Catálogo reglamentario de artefactos eléctricos (DICCIONARIO_DATOS_FERIASEGURA.md)
     artefactos_catalogo: [
         { id_artefacto: 1, nombre_equipo: 'Foco LED de Alta Eficiencia (Iluminación básica)', potencia_nominal_w: 20 },
         { id_artefacto: 2, nombre_equipo: 'Balanza Digital Comercial', potencia_nominal_w: 30 },
@@ -202,7 +205,11 @@ const db = {
         { id_artefacto: 10, nombre_equipo: 'Máquina de Café / Hervidor Eléctrico', potencia_nominal_w: 1000 }
     ],
 
-    reserva_artefactos: [],
+    // Artefactos eléctricos declarados por reserva (3FN)
+    reserva_artefactos: [
+        { id: 1, id_reserva: 101, id_artefacto: 1, cantidad: 2, potencia_subtotal_w: 40 },
+        { id: 2, id_reserva: 101, id_artefacto: 2, cantidad: 1, potencia_subtotal_w: 15 }
+    ],
 
     // MÓDULO 5: FISCALIZACIÓN EN CAMPO Y ACTAS DE INFRACCIÓN (FSAH-12 / HU-09 - Erik Ayala)
     infracciones_catalogo: [
@@ -514,7 +521,10 @@ function reiniciarCatastro() {
     ];
 
     db.reservas = [];
-    db.reserva_artefactos = [];
+    db.reserva_artefactos = [
+        { id: 1, id_reserva: 101, id_artefacto: 1, cantidad: 2, potencia_subtotal_w: 40 },
+        { id: 2, id_reserva: 101, id_artefacto: 2, cantidad: 1, potencia_subtotal_w: 15 }
+    ];
     db.actas_infraccion = [];
     mutexPuestos.clear();
 }
@@ -576,6 +586,21 @@ function inicializarMatrizACL() {
 }
 
 inicializarMatrizACL();
+reiniciarCatastro();
+
+// Semilla de reserva autorizada para demostración en entorno de desarrollo local (FSAH-10 / FSAH-11)
+// Limitada estrictamente a desarrollo y ejecución manual (excluye entorno de pruebas 'test')
+if (process.env.NODE_ENV !== 'test') {
+    db.reservas.push({
+        id_reserva: 101,
+        id_comerciante: 1,
+        id_puesto: 1,
+        fecha_reserva: new Date('2026-11-20T10:00:00Z'),
+        fecha_vencimiento_24h: new Date('2026-12-31T23:59:59Z'),
+        estado_reserva: 'AUTORIZADO',
+        total_potencia_w: 55
+    });
+}
 
 module.exports = {
     db,

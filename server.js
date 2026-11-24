@@ -15,6 +15,7 @@ const auditoriaService = require('./src/services/auditoriaService');
 const controlElectricoService = require('./src/services/controlElectricoService');
 const credencialService = require('./src/services/credencialService');
 const infraccionService = require('./src/services/infraccionService');
+const fiscalizacionService = require('./src/services/fiscalizacionService');
 const comerciantesRouter = require('./src/routes/comerciantes');
 const { db, inicializarMatrizACL } = require('./src/db');
 
@@ -703,7 +704,7 @@ app.post('/api/reservas/mi-reserva/aprobar-pago', requerirPermiso('PUESTO_POSTUL
     }
 });
 
-// Endpoint de verificación criptográfica de QR (fiscalización en campo FSAH-11)
+// Endpoint de verificación criptográfica de QR (compatibilidad FSAH-10)
 app.post('/api/credenciales/verificar-qr', (req, res) => {
     try {
         const { qrData } = req.body;
@@ -720,6 +721,47 @@ app.post('/api/credenciales/verificar-qr', (req, res) => {
                 ? 'Firma digital válida: Credencial oficial legítima emitida por la Municipalidad Provincial de Huamanga.'
                 : 'ALERTA DE SEGURIDAD: Firma digital inválida o credencial adulterada.'
         });
+    } catch (err) {
+        return res.status(500).json({ ok: false, error: err.message });
+    }
+});
+
+// ============================================================================
+// HISTORIA FSAH-11: MÓDULO MÓVIL DE FISCALIZACIÓN EN CAMPO CON LECTOR QR
+// Responsable: Jhover Erickson Vasquez Quispe
+// ============================================================================
+
+// Endpoint oficial de inspección móvil con verificación criptográfica y de base de datos
+app.post('/api/fiscalizacion/verificar-qr', requerirPermiso('QR_ESCANEAR_MOVIL'), async (req, res) => {
+    try {
+        const resultado = await fiscalizacionService.verificarAutorizacionQR(req.body, {
+            usuario: req.usuario,
+            ipOrigen: req.ip || req.socket?.remoteAddress || '127.0.0.1'
+        });
+
+        return res.json(resultado);
+    } catch (err) {
+        return res.status(500).json({
+            ok: false,
+            valido: false,
+            autorizado: false,
+            estado: 'ERROR_INTERNO',
+            mensaje: fiscalizacionService.MENSAJE_NO_AUTORIZADO,
+            error: err.message
+        });
+    }
+});
+
+// Bitácora de inspecciones realizadas en campo por el fiscalizador
+app.get('/api/fiscalizacion/historial', requerirPermiso('QR_ESCANEAR_MOVIL'), (req, res) => {
+    try {
+        const usuarioId = req.usuario ? req.usuario.identificador : null;
+        const historial = (db.auditoria_seguridad || [])
+            .filter(e => e.modulo === 'FISCALIZACION' && (!usuarioId || e.usuario_responsable === usuarioId))
+            .slice(-20)
+            .reverse();
+
+        return res.json({ ok: true, data: historial });
     } catch (err) {
         return res.status(500).json({ ok: false, error: err.message });
     }
