@@ -675,6 +675,7 @@ function cerrarSesion() {
 
     if (intervalReloj24h) clearInterval(intervalReloj24h);
     if (boxReservaComerciante) boxReservaComerciante.classList.add('hidden');
+    detenerEscanerFiscalizacion();
 
     userSessionBar.classList.add('hidden');
     seccionSuperadmin.classList.add('hidden');
@@ -1117,13 +1118,18 @@ function renderizarVistaOperativa(usuario, permisos) {
 
     if (usuario.rol === 'ADMIN_MUNICIPAL') {
         if (boxReservaComerciante) boxReservaComerciante.classList.add('hidden');
+        detenerEscanerFiscalizacion();
         inicializarModuloCatastro();
     } else if (usuario.rol === 'COMERCIANTE') {
         if (boxCatastroAdmin) boxCatastroAdmin.classList.add('hidden');
+        detenerEscanerFiscalizacion();
         inicializarModuloReservas();
-    } else if (usuario.rol === 'FISCALIZADOR') {
+    } else if (usuario.rol === 'FISCALIZADOR' || (permisos && permisos.includes('QR_ESCANEAR_MOVIL'))) {
         if (boxReservaComerciante) boxReservaComerciante.classList.add('hidden');
         if (boxCatastroAdmin) boxCatastroAdmin.classList.add('hidden');
+        const boxFiscalizacionMovil = document.getElementById('box-fiscalizacion-movil');
+        if (boxFiscalizacionMovil) boxFiscalizacionMovil.classList.remove('hidden');
+        inicializarModuloFiscalizacion(usuario);
     }
 }
 
@@ -3468,4 +3474,411 @@ function mostrarNotificacion(mensaje, esError = false) {
     timerToast = setTimeout(() => {
         toastNotificacion.classList.add('hidden');
     }, 3200);
+}
+
+// ============================================================================
+// HISTORIA FSAH-11: MÓDULO MÓVIL DE FISCALIZACIÓN EN CAMPO CON LECTOR QR
+// Subgerencia de Serenazgo y Fiscalización - Jhover Erickson Vasquez Quispe
+// ============================================================================
+
+let html5QrCodeInstance = null;
+let escanerFiscalizacionActivo = false;
+let camaraFacingMode = 'environment';
+let moduloFiscalizacionInicializado = false;
+
+// Referencias DOM del Módulo de Fiscalización
+const boxFiscalizacionMovil = document.getElementById('box-fiscalizacion-movil');
+const fiscalizacionInspectorCodigo = document.getElementById('fiscalizacion-inspector-codigo');
+const btnIniciarCamara = document.getElementById('btn-iniciar-camara');
+const btnDetenerCamara = document.getElementById('btn-detener-camara');
+const btnCambiarCamara = document.getElementById('btn-cambiar-camara');
+const qrReticle = document.getElementById('qr-reticle');
+const qrPlaceholder = document.getElementById('qr-placeholder');
+const scannerStatusText = document.getElementById('scanner-status-text');
+const fiscalizacionLoading = document.getElementById('fiscalizacion-loading');
+
+const resultadoConforme = document.getElementById('fiscalizacion-resultado-conforme');
+const conformeFotoTitular = document.getElementById('conforme-foto-titular');
+const conformeTitularNombre = document.getElementById('conforme-titular-nombre');
+const conformeTitularDni = document.getElementById('conforme-titular-dni');
+const conformeGiroComercial = document.getElementById('conforme-giro-comercial');
+const conformeSisfoh = document.getElementById('conforme-sisfoh');
+const conformeCodigoPuesto = document.getElementById('conforme-codigo-puesto');
+const conformeFeriaNombre = document.getElementById('conforme-feria-nombre');
+const conformeOrdenanza = document.getElementById('conforme-ordenanza');
+const conformeUbicacion = document.getElementById('conforme-ubicacion');
+const conformeVigencia = document.getElementById('conforme-vigencia');
+const conformeCargaTotalBadge = document.getElementById('conforme-carga-total-badge');
+const conformeArtefactosTbody = document.getElementById('conforme-artefactos-tbody');
+const conformeTotalPotenciaCell = document.getElementById('conforme-total-potencia-cell');
+const btnConformeNuevoEscaneo = document.getElementById('btn-conforme-nuevo-escaneo');
+
+const resultadoAlerta = document.getElementById('fiscalizacion-resultado-alerta');
+const alertaMotivoTexto = document.getElementById('alerta-motivo-texto');
+const btnAlertaReintentar = document.getElementById('btn-alerta-reintentar');
+
+const fiscalizacionManualInput = document.getElementById('fiscalizacion-manual-input');
+const btnVerificarManual = document.getElementById('btn-verificar-manual');
+const btnDemoConforme = document.getElementById('btn-demo-conforme');
+const btnDemoAdulterado = document.getElementById('btn-demo-adulterado');
+const btnDemoNoPago = document.getElementById('btn-demo-no-pago');
+const btnActualizarHistorialFisc = document.getElementById('btn-actualizar-historial-fisc');
+const fiscalizacionHistorialTbody = document.getElementById('fiscalizacion-historial-tbody');
+
+// Payloads de Demostración para Simulación de Campo
+const DEMO_QR_CONFORME = JSON.stringify({
+    id_reserva: 101,
+    dni: '45871234',
+    titular: 'Rosa Gutiérrez Prado',
+    codigo_puesto: 'MC-ART-01',
+    giro_comercial: 'ARTESANIAS',
+    feria: 'Feria Navideña Huamanga 2026',
+    ordenanza: 'OM-045-2026-MPH',
+    estado: 'AUTORIZADO',
+    firma_digital: 'ae8201b5a8d4c150732402def89ed9f8fb4b86c286607c53bbcebd8dcb25c19b',
+    firmado_en: '2026-11-20T10:00:00Z'
+}, null, 2);
+
+const DEMO_QR_ADULTERADO = JSON.stringify({
+    id_reserva: 101,
+    dni: '99999999',
+    titular: 'Intento de Suplantación Ilícita',
+    codigo_puesto: 'MC-ART-01',
+    giro_comercial: 'ARTESANIAS',
+    feria: 'Feria Navideña Huamanga 2026',
+    ordenanza: 'OM-045-2026-MPH',
+    estado: 'AUTORIZADO',
+    firma_digital: 'ffeeddccbbaa00112233445566778899aabbccddeeff00112233445566778899',
+    firmado_en: '2026-11-23T12:00:00Z'
+}, null, 2);
+
+const DEMO_QR_NO_PAGO = JSON.stringify({
+    id_reserva: 999,
+    dni: '70891234',
+    titular: 'Comerciante en Trámite',
+    codigo_puesto: 'MC-ART-02',
+    giro_comercial: 'TEXTILES',
+    feria: 'Feria Navideña Huamanga 2026',
+    ordenanza: 'OM-045-2026-MPH',
+    estado: 'PENDIENTE_PAGO',
+    firma_digital: '1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef',
+    firmado_en: '2026-11-23T12:00:00Z'
+}, null, 2);
+
+function inicializarModuloFiscalizacion(usuario) {
+    if (fiscalizacionInspectorCodigo && usuario) {
+        fiscalizacionInspectorCodigo.innerText = (usuario.funcionario && usuario.funcionario.codigo_institucional)
+            ? usuario.funcionario.codigo_institucional
+            : (usuario.identificador || 'FIS-2026-05');
+    }
+
+    ocultarResultadosFiscalizacion();
+
+    if (!moduloFiscalizacionInicializado) {
+        vincularEventosFiscalizacion();
+        moduloFiscalizacionInicializado = true;
+    }
+
+    cargarHistorialFiscalizacion();
+}
+
+function vincularEventosFiscalizacion() {
+    if (btnIniciarCamara) {
+        btnIniciarCamara.addEventListener('click', iniciarCamaraFiscalizacion);
+    }
+    if (btnDetenerCamara) {
+        btnDetenerCamara.addEventListener('click', detenerEscanerFiscalizacion);
+    }
+    if (btnCambiarCamara) {
+        btnCambiarCamara.addEventListener('click', alternarCamaraFiscalizacion);
+    }
+    if (btnVerificarManual) {
+        btnVerificarManual.addEventListener('click', () => {
+            const raw = fiscalizacionManualInput ? fiscalizacionManualInput.value.trim() : '';
+            if (!raw) {
+                mostrarNotificacion('Ingrese o seleccione un payload QR para verificar.', true);
+                return;
+            }
+            procesarVerificacionQR(raw);
+        });
+    }
+
+    // Presets del simulador
+    if (btnDemoConforme) {
+        btnDemoConforme.addEventListener('click', () => {
+            if (fiscalizacionManualInput) fiscalizacionManualInput.value = DEMO_QR_CONFORME;
+            procesarVerificacionQR(DEMO_QR_CONFORME);
+        });
+    }
+    if (btnDemoAdulterado) {
+        btnDemoAdulterado.addEventListener('click', () => {
+            if (fiscalizacionManualInput) fiscalizacionManualInput.value = DEMO_QR_ADULTERADO;
+            procesarVerificacionQR(DEMO_QR_ADULTERADO);
+        });
+    }
+    if (btnDemoNoPago) {
+        btnDemoNoPago.addEventListener('click', () => {
+            if (fiscalizacionManualInput) fiscalizacionManualInput.value = DEMO_QR_NO_PAGO;
+            procesarVerificacionQR(DEMO_QR_NO_PAGO);
+        });
+    }
+
+    // Botones de reintentar / nuevo escaneo
+    if (btnConformeNuevoEscaneo) {
+        btnConformeNuevoEscaneo.addEventListener('click', () => {
+            ocultarResultadosFiscalizacion();
+            const panel = document.getElementById('fiscalizacion-panel-escaneo');
+            if (panel) panel.scrollIntoView({ behavior: 'smooth' });
+        });
+    }
+    if (btnAlertaReintentar) {
+        btnAlertaReintentar.addEventListener('click', () => {
+            ocultarResultadosFiscalizacion();
+            const panel = document.getElementById('fiscalizacion-panel-escaneo');
+            if (panel) panel.scrollIntoView({ behavior: 'smooth' });
+        });
+    }
+
+    if (btnActualizarHistorialFisc) {
+        btnActualizarHistorialFisc.addEventListener('click', cargarHistorialFiscalizacion);
+    }
+}
+
+async function iniciarCamaraFiscalizacion() {
+    if (typeof Html5Qrcode === 'undefined') {
+        mostrarNotificacion('El módulo de cámara QR no está cargado.', true);
+        return;
+    }
+
+    try {
+        if (scannerStatusText) scannerStatusText.innerText = 'Iniciando sensor óptico de cámara...';
+        if (qrPlaceholder) qrPlaceholder.classList.add('hidden');
+        if (qrReticle) qrReticle.classList.remove('hidden');
+
+        if (btnIniciarCamara) btnIniciarCamara.classList.add('hidden');
+        if (btnDetenerCamara) btnDetenerCamara.classList.remove('hidden');
+        if (btnCambiarCamara) btnCambiarCamara.classList.remove('hidden');
+
+        if (!html5QrCodeInstance) {
+            html5QrCodeInstance = new Html5Qrcode('qr-reader');
+        }
+
+        const config = {
+            fps: 10,
+            qrbox: { width: 240, height: 240 },
+            aspectRatio: 1.0
+        };
+
+        const cameraConfig = { facingMode: camaraFacingMode };
+
+        await html5QrCodeInstance.start(
+            cameraConfig,
+            config,
+            (decodedText) => {
+                if (navigator.vibrate) {
+                    try { navigator.vibrate([100, 50, 100]); } catch (_) {}
+                }
+                detenerEscanerFiscalizacion();
+                procesarVerificacionQR(decodedText);
+            },
+            () => {}
+        );
+
+        escanerFiscalizacionActivo = true;
+        if (scannerStatusText) scannerStatusText.innerText = 'Escaneando... Apunte al código QR oficial del puesto.';
+    } catch (err) {
+        console.warn('Fallo al iniciar cámara en modo principal:', err);
+        try {
+            await html5QrCodeInstance.start(
+                { facingMode: 'user' },
+                { fps: 10, qrbox: { width: 240, height: 240 } },
+                (decodedText) => {
+                    detenerEscanerFiscalizacion();
+                    procesarVerificacionQR(decodedText);
+                },
+                () => {}
+            );
+            escanerFiscalizacionActivo = true;
+            if (scannerStatusText) scannerStatusText.innerText = 'Escaneando con cámara secundaria...';
+        } catch (errSecundario) {
+            detenerEscanerFiscalizacion();
+            if (scannerStatusText) {
+                scannerStatusText.innerText = 'No se pudo acceder a la cámara o permiso denegado. Utilice el simulador inferior.';
+            }
+            mostrarNotificacion('Cámara no disponible. Puede usar los botones del simulador inferior.', true);
+        }
+    }
+}
+
+async function detenerEscanerFiscalizacion() {
+    if (html5QrCodeInstance && escanerFiscalizacionActivo) {
+        try {
+            await html5QrCodeInstance.stop();
+        } catch (_) {}
+        escanerFiscalizacionActivo = false;
+    }
+
+    if (qrReticle) qrReticle.classList.add('hidden');
+    if (qrPlaceholder) qrPlaceholder.classList.remove('hidden');
+    if (btnIniciarCamara) btnIniciarCamara.classList.remove('hidden');
+    if (btnDetenerCamara) btnDetenerCamara.classList.add('hidden');
+    if (btnCambiarCamara) btnCambiarCamara.classList.add('hidden');
+    if (scannerStatusText) scannerStatusText.innerText = 'Cámara en espera. Presione "Iniciar Cámara QR".';
+}
+
+async function alternarCamaraFiscalizacion() {
+    camaraFacingMode = (camaraFacingMode === 'environment') ? 'user' : 'environment';
+    await detenerEscanerFiscalizacion();
+    await iniciarCamaraFiscalizacion();
+}
+
+function ocultarResultadosFiscalizacion() {
+    if (resultadoConforme) resultadoConforme.classList.add('hidden');
+    if (resultadoAlerta) resultadoAlerta.classList.add('hidden');
+}
+
+async function procesarVerificacionQR(qrInput) {
+    if (!qrInput) return;
+
+    ocultarResultadosFiscalizacion();
+    if (fiscalizacionLoading) fiscalizacionLoading.classList.remove('hidden');
+
+    try {
+        const token = (sesionActiva && sesionActiva.token) ? sesionActiva.token : '';
+        const res = await fetch('/api/fiscalizacion/verificar-qr', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({ qr_string: qrInput })
+        });
+
+        const data = await res.json();
+        if (fiscalizacionLoading) fiscalizacionLoading.classList.add('hidden');
+
+        // CRITERIO 1: Comerciante Conforme (AUTORIZADO)
+        if (data.ok && data.autorizado && data.estado === 'AUTORIZADO' && data.datos) {
+            renderizarResultadoConforme(data.datos);
+        } else {
+            // CRITERIO 2: Código QR Falso o Adulterado (NO_AUTORIZADO)
+            const motivo = data.motivo || 'El código QR carece de firma digital auténtica, pertenece a una postulación sin pago TUPA validado o no existe en los registros oficiales.';
+            renderizarResultadoAlerta(data.mensaje || 'AUTORIZACIÓN NO VÁLIDA O INEXISTENTE', motivo);
+        }
+
+        cargarHistorialFiscalizacion();
+    } catch (err) {
+        if (fiscalizacionLoading) fiscalizacionLoading.classList.add('hidden');
+        renderizarResultadoAlerta(
+            'AUTORIZACIÓN NO VÁLIDA O INEXISTENTE',
+            'No fue posible consultar el servidor municipal de fiscalización o la credencial es inválida.'
+        );
+    }
+}
+
+function renderizarResultadoConforme(datos) {
+    ocultarResultadosFiscalizacion();
+    if (!resultadoConforme) return;
+
+    const com = datos.comerciante || {};
+    const puesto = datos.puesto || {};
+    const artefactos = datos.artefactos_electricos || [];
+
+    // 1. Fotografía y Datos del Titular
+    if (conformeFotoTitular) {
+        conformeFotoTitular.src = com.foto_url || '/imagenes/default-avatar.svg';
+    }
+    if (conformeTitularNombre) conformeTitularNombre.innerText = com.titular || '-';
+    if (conformeTitularDni) conformeTitularDni.innerText = com.dni || '-';
+    if (conformeGiroComercial) conformeGiroComercial.innerText = com.giro_comercial || 'GENERAL';
+    if (conformeSisfoh) conformeSisfoh.innerText = com.condicion_sisfoh || 'NO EVALUADO';
+
+    // 2. Ficha de Puesto
+    if (conformeCodigoPuesto) conformeCodigoPuesto.innerText = puesto.codigo_puesto || '-';
+    if (conformeFeriaNombre) conformeFeriaNombre.innerText = puesto.nombre_feria || '-';
+    if (conformeOrdenanza) conformeOrdenanza.innerText = puesto.ordenanza_municipal || '-';
+    if (conformeUbicacion) conformeUbicacion.innerText = `${puesto.nombre_sector || ''} - ${puesto.ubicacion_calle || ''}`.trim();
+
+    if (conformeVigencia && datos.vigencia) {
+        conformeVigencia.innerText = `${datos.vigencia.fecha_inicio} al ${datos.vigencia.fecha_fin}`;
+    }
+
+    // 3. Artefactos Eléctricos y Carga CENEPRED
+    if (conformeCargaTotalBadge) {
+        conformeCargaTotalBadge.innerText = `Total: ${datos.total_potencia_w || 0} W`;
+    }
+    if (conformeTotalPotenciaCell) {
+        conformeTotalPotenciaCell.innerText = `${datos.total_potencia_w || 0} W`;
+    }
+
+    if (conformeArtefactosTbody) {
+        conformeArtefactosTbody.innerHTML = '';
+        if (artefactos.length === 0) {
+            conformeArtefactosTbody.innerHTML = '<tr><td colspan="4" class="text-center" style="color:var(--muni-gray);">Sin artefactos eléctricos declarados para este casillero.</td></tr>';
+        } else {
+            artefactos.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>${item.nombre_equipo}</strong></td>
+                    <td class="text-center">${item.cantidad}</td>
+                    <td class="text-right">${item.potencia_nominal_w} W</td>
+                    <td class="text-right"><strong>${item.potencia_subtotal_w} W</strong></td>
+                `;
+                conformeArtefactosTbody.appendChild(tr);
+            });
+        }
+    }
+
+    resultadoConforme.classList.remove('hidden');
+    resultadoConforme.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function renderizarResultadoAlerta(mensajeTitulo, motivoDetalle) {
+    ocultarResultadosFiscalizacion();
+    if (!resultadoAlerta) return;
+
+    if (alertaMotivoTexto) {
+        alertaMotivoTexto.innerText = motivoDetalle || 'El código QR presentado carece de firma digital auténtica, pertenece a una postulación sin pago TUPA validado o no existe en los registros oficiales.';
+    }
+
+    resultadoAlerta.classList.remove('hidden');
+    resultadoAlerta.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+async function cargarHistorialFiscalizacion() {
+    if (!fiscalizacionHistorialTbody) return;
+
+    try {
+        const token = (sesionActiva && sesionActiva.token) ? sesionActiva.token : '';
+        const res = await fetch('/api/fiscalizacion/historial', {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+
+        const data = await res.json();
+        if (!data.ok || !Array.isArray(data.data) || data.data.length === 0) {
+            fiscalizacionHistorialTbody.innerHTML = '<tr><td colspan="4" class="text-center" style="color:var(--muni-gray);">Sin intervenciones registradas en la jornada actual.</td></tr>';
+            return;
+        }
+
+        fiscalizacionHistorialTbody.innerHTML = '';
+        data.data.forEach(item => {
+            const tr = document.createElement('tr');
+            const hora = new Date(item.fecha_hora).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+            const esConforme = item.accion.includes('CONFORME');
+
+            tr.innerHTML = `
+                <td><code>${hora}</code></td>
+                <td><strong>${item.accion}</strong></td>
+                <td>${item.detalle}</td>
+                <td>
+                    <span class="${esConforme ? 'badge-hist-conforme' : 'badge-hist-alerta'}">
+                        ${esConforme ? 'CONFORME' : 'ALERTA'}
+                    </span>
+                </td>
+            `;
+            fiscalizacionHistorialTbody.appendChild(tr);
+        });
+    } catch (_) {
+        fiscalizacionHistorialTbody.innerHTML = '<tr><td colspan="4" class="text-center" style="color:var(--muni-gray);">Bitácora offline.</td></tr>';
+    }
 }
