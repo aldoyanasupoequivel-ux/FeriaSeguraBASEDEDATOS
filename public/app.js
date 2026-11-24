@@ -685,6 +685,7 @@ function cerrarSesion() {
     if (modalVisorAdmin) modalVisorAdmin.classList.add('hidden');
     const modalObsAdmin = document.getElementById('modal-observar-voucher-admin');
     if (modalObsAdmin) modalObsAdmin.classList.add('hidden');
+    ultimaObservacionNotificadaId = null;
     reservaActivaComercianteCache = null;
     ocultarResultadosFiscalizacion();
     detenerEscanerFiscalizacion();
@@ -2871,6 +2872,16 @@ async function verificarReservaActivaComerciante() {
         const btnSimularPlano = document.getElementById('btn-simular-pago-tupa');
         const btnSimularCat = document.getElementById('btn-simular-pago-tupa-cat');
         const btnSimularBanner = document.getElementById('btn-simular-pago-tupa-banner');
+        const alertaObsCat = document.getElementById('alerta-observacion-voucher-cat');
+        const alertaObsPlano = document.getElementById('alerta-observacion-voucher-plano');
+        const tituloObsCat = document.getElementById('obs-comerciante-titulo-cat');
+        const motivoObsCat = document.getElementById('obs-comerciante-motivo-cat');
+        const fechaObsCat = document.getElementById('obs-comerciante-fecha-cat');
+        const tituloObsPlano = document.getElementById('obs-comerciante-titulo-plano');
+        const motivoObsPlano = document.getElementById('obs-comerciante-motivo-plano');
+
+        if (alertaObsCat) alertaObsCat.classList.add('hidden');
+        if (alertaObsPlano) alertaObsPlano.classList.add('hidden');
 
         if (data.ok && data.data && ['PENDIENTE_PAGO', 'PAGO_EN_REVISION', 'AUTORIZADO', 'AUTORIZADA'].includes(data.data.estado_reserva)) {
             const idReservaPuesto = data.data.id_puesto;
@@ -2946,28 +2957,66 @@ async function verificarReservaActivaComerciante() {
                     iniciarTemporizador24h(new Date(data.data.fecha_vencimiento_24h));
                 }
             } else {
-                // Estado PENDIENTE_PAGO (Criterio 2: Reserva activa con plazo perentorio de 24h)
-                const obsPago = (data.data.pago_tupa && data.data.pago_tupa.estado_pago === 'OBSERVADO' && data.data.pago_tupa.motivo_observacion)
-                    ? ` (Observación municipal: ${data.data.pago_tupa.motivo_observacion})`
-                    : '';
-                if (txtPuesto) txtPuesto.innerHTML = `<span style="color:#D97706; font-weight:700; display:inline-flex; align-items:center; gap:4px;"><svg class="ui-icon" style="width:14px;height:14px;stroke:#D97706;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> RESERVA PENDIENTE:</span> Puesto ${codigoPuesto}`;
-                if (txtSub) txtSub.innerText = `Su reserva está vigente por 24 horas para pago TUPA. Adjunte su comprobante antes del vencimiento.${obsPago}`;
-                if (bannerActiva) {
-                    bannerActiva.classList.remove('hidden');
-                    bannerActiva.style.borderLeft = '4px solid #C5A15D';
-                }
+                // Estado PENDIENTE_PAGO: distinguir entre reserva nueva vs comprobante OBSERVADO
+                const pagoTupaInfo = data.data.pago_tupa || null;
+                const esObservado = Boolean(pagoTupaInfo && pagoTupaInfo.estado_pago === 'OBSERVADO');
+                const textoMotivoObs = (esObservado && pagoTupaInfo.motivo_observacion)
+                    ? pagoTupaInfo.motivo_observacion
+                    : 'Comprobante observado por Caja Municipal. Por favor adjunte una nueva captura nítida.';
 
-                if (tituloCat) tituloCat.innerText = '¡Usted ya cuenta con una Reserva Activa!';
-                if (txtCat) txtCat.innerText = 'Dispone de 24 horas para abonar la tasa TUPA en caja municipal y adjuntar el comprobante.';
-                if (boxRelojCat) boxRelojCat.classList.remove('hidden');
-                if (bannerCat) bannerCat.classList.remove('hidden');
+                if (esObservado) {
+                    // Mostrar tarjetas destacadas de subsanación en Catálogo y en Plano
+                    if (tituloObsCat) tituloObsCat.innerText = `Comprobante TUPA Observado — Puesto ${codigoPuesto}`;
+                    if (motivoObsCat) motivoObsCat.innerText = textoMotivoObs;
+                    if (fechaObsCat && pagoTupaInfo.fecha_validacion) {
+                        const fVal = new Date(pagoTupaInfo.fecha_validacion);
+                        fechaObsCat.innerText = `Revisado: ${fVal.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })}`;
+                    }
+                    if (tituloObsPlano) tituloObsPlano.innerText = `Comprobante TUPA Observado — Puesto ${codigoPuesto}`;
+                    if (motivoObsPlano) motivoObsPlano.innerText = textoMotivoObs;
+
+                    if (alertaObsCat) alertaObsCat.classList.remove('hidden');
+                    if (alertaObsPlano) alertaObsPlano.classList.remove('hidden');
+                    // Ocultar el banner verde de celebración en catálogo para no confundir con la alerta roja
+                    if (bannerCat) bannerCat.classList.add('hidden');
+
+                    if (txtPuesto) txtPuesto.innerHTML = `<span style="color:#9E3B3B; font-weight:800; display:inline-flex; align-items:center; gap:4px;"><svg class="ui-icon" style="width:14px;height:14px;stroke:#9E3B3B;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> PAGO OBSERVADO:</span> Puesto ${codigoPuesto}`;
+                    if (txtSub) txtSub.innerText = `Observación municipal: "${textoMotivoObs}" — Corrija y vuelva a subir su comprobante.`;
+                    if (bannerActiva) {
+                        bannerActiva.classList.remove('hidden');
+                        bannerActiva.style.borderLeft = '4px solid #9E3B3B';
+                    }
+
+                    const claveAviso = `${pagoTupaInfo.id_pago}_${pagoTupaInfo.fecha_validacion || textoMotivoObs}`;
+                    if (ultimaObservacionNotificadaId !== claveAviso) {
+                        ultimaObservacionNotificadaId = claveAviso;
+                        mostrarNotificacion(`Atención: Su comprobante del Puesto ${codigoPuesto} tiene una observación municipal por subsanar.`, true);
+                    }
+                } else {
+                    if (txtPuesto) txtPuesto.innerHTML = `<span style="color:#D97706; font-weight:700; display:inline-flex; align-items:center; gap:4px;"><svg class="ui-icon" style="width:14px;height:14px;stroke:#D97706;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> RESERVA PENDIENTE:</span> Puesto ${codigoPuesto}`;
+                    if (txtSub) txtSub.innerText = 'Su reserva está vigente por 24 horas para pago TUPA. Adjunte su comprobante antes del vencimiento.';
+                    if (bannerActiva) {
+                        bannerActiva.classList.remove('hidden');
+                        bannerActiva.style.borderLeft = '4px solid #C5A15D';
+                    }
+
+                    if (tituloCat) tituloCat.innerText = '¡Usted ya cuenta con una Reserva Activa!';
+                    if (txtCat) txtCat.innerText = 'Dispone de 24 horas para abonar la tasa TUPA en caja municipal y adjuntar el comprobante.';
+                    if (boxRelojCat) boxRelojCat.classList.remove('hidden');
+                    if (bannerCat) bannerCat.classList.remove('hidden');
+                }
 
                 if (btnCancelar) btnCancelar.classList.remove('hidden');
 
                 const triggers = document.querySelectorAll('.btn-adjuntar-tupa-trigger');
                 triggers.forEach(t => {
                     t.classList.remove('hidden');
-                    t.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" style="stroke:currentColor; width:15px; height:15px;"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg> Adjuntar Comprobante TUPA';
+                    if (!t.classList.contains('btn-subsanar-voucher-cta')) {
+                        t.innerHTML = esObservado
+                            ? '<svg class="ui-icon" viewBox="0 0 24 24" style="stroke:currentColor; width:15px; height:15px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Subsanar Comprobante TUPA'
+                            : '<svg class="ui-icon" viewBox="0 0 24 24" style="stroke:currentColor; width:15px; height:15px;"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg> Adjuntar Comprobante TUPA';
+                    }
+                    t.onclick = abrirModalPagoTupa;
                 });
 
                 if (data.data.fecha_vencimiento_24h) {
@@ -3558,6 +3607,8 @@ function iniciarTemporizador24h(fechaFin) {
         if (contador24hReloj) contador24hReloj.innerText = txtTiempo;
         const contadorRelojCat = document.getElementById('contador-24h-reloj-cat');
         if (contadorRelojCat) contadorRelojCat.innerText = txtTiempo;
+        const contadorRelojObs = document.getElementById('contador-24h-reloj-obs');
+        if (contadorRelojObs) contadorRelojObs.innerText = txtTiempo;
         const relojModal = document.getElementById('tupa-reloj-modal');
         if (relojModal) relojModal.innerText = txtTiempo;
     };
@@ -3573,6 +3624,7 @@ let reservaActivaComercianteCache = null;
 let voucherFotoBase64Tupa = null;
 let bandejaPagosAdminConfigurada = false;
 let cachePagosPendientesAdmin = [];
+let ultimaObservacionNotificadaId = null;
 
 const modalPagoTupa = document.getElementById('modal-pago-tupa');
 const btnCerrarModalPagoTupa = document.getElementById('btn-cerrar-modal-pago-tupa');
@@ -3770,13 +3822,31 @@ function abrirModalPagoTupa() {
         tupaResumenMonto.innerText = `S/ ${montoMostrar}`;
     }
 
-    // Si ya había un voucher registrado (ej. en revisión), precargarlo
-    if (reservaActivaComercianteCache.pago_tupa && reservaActivaComercianteCache.pago_tupa.voucher_foto_url) {
-        if (selectMedio && reservaActivaComercianteCache.pago_tupa.medio_pago) {
-            selectMedio.value = reservaActivaComercianteCache.pago_tupa.medio_pago;
+    const avisoObsModal = document.getElementById('tupa-aviso-observacion-previa');
+    const txtObsModal = document.getElementById('tupa-aviso-observacion-texto');
+    const pagoPrevio = reservaActivaComercianteCache.pago_tupa || null;
+    const fueObservado = Boolean(pagoPrevio && pagoPrevio.estado_pago === 'OBSERVADO');
+
+    if (avisoObsModal) {
+        if (fueObservado) {
+            if (txtObsModal) txtObsModal.innerText = pagoPrevio.motivo_observacion || 'Comprobante observado por Caja Municipal.';
+            avisoObsModal.classList.remove('hidden');
+        } else {
+            avisoObsModal.classList.add('hidden');
         }
-        if (inputTupaNumRecibo) inputTupaNumRecibo.value = reservaActivaComercianteCache.pago_tupa.numero_recibo || '';
-        establecerFotoVoucher(reservaActivaComercianteCache.pago_tupa.voucher_foto_url);
+    }
+
+    // Si fue observado, limpiar foto anterior para que suba la corregida; si está en revisión, precargarla
+    if (fueObservado) {
+        if (selectMedio && pagoPrevio.medio_pago) selectMedio.value = pagoPrevio.medio_pago;
+        if (inputTupaNumRecibo) inputTupaNumRecibo.value = pagoPrevio.numero_recibo || '';
+        limpiarFotoVoucher();
+    } else if (pagoPrevio && pagoPrevio.voucher_foto_url) {
+        if (selectMedio && pagoPrevio.medio_pago) {
+            selectMedio.value = pagoPrevio.medio_pago;
+        }
+        if (inputTupaNumRecibo) inputTupaNumRecibo.value = pagoPrevio.numero_recibo || '';
+        establecerFotoVoucher(pagoPrevio.voucher_foto_url);
     } else if (!voucherFotoBase64Tupa) {
         limpiarFotoVoucher();
         if (inputTupaNumRecibo) inputTupaNumRecibo.value = '';

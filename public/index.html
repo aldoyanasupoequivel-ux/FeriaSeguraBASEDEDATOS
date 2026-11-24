@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistema Integrado FeriaSegura - Municipalidad Provincial de Huamanga</title>
-    <link rel="stylesheet" href="styles.css?v=5">
+    <link rel="stylesheet" href="styles.css?v=6">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -813,6 +813,31 @@
                             <p class="catalogo-subtitulo">Seleccione la feria en la que desea participar para explorar su plano cartográfico y reservar su puesto reglamentario de 2.00 m × 2.00 m:</p>
                         </div>
 
+                        <!-- Aviso Prioritario: Comprobante TUPA Observado por Administración Municipal -->
+                        <div id="alerta-observacion-voucher-cat" class="aviso-voucher-observado-card hidden" role="alert">
+                            <div class="aviso-obs-icon-col">
+                                <svg class="ui-icon" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                            </div>
+                            <div class="aviso-obs-body">
+                                <div class="aviso-obs-top">
+                                    <span class="aviso-obs-badge">SUBSANACIÓN REQUERIDA &bull; CAJA MUNICIPAL</span>
+                                    <span id="obs-comerciante-fecha-cat" class="aviso-obs-fecha"></span>
+                                </div>
+                                <h4 id="obs-comerciante-titulo-cat" class="aviso-obs-titulo">Su comprobante de pago TUPA fue observado</h4>
+                                <div class="aviso-obs-motivo-box">
+                                    <strong>Motivo indicado por el Administrador Municipal:</strong>
+                                    <p id="obs-comerciante-motivo-cat">-</p>
+                                </div>
+                                <div class="aviso-obs-actions">
+                                    <button type="button" class="btn-subsanar-voucher-cta btn-adjuntar-tupa-trigger">
+                                        <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                        <span>Corregir y Subir Nuevo Comprobante</span>
+                                    </button>
+                                    <span class="aviso-obs-reloj-inline">Plazo vigente: <strong id="contador-24h-reloj-obs">23:59:59</strong></span>
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- Alertas globales de Reserva si ya tiene una -->
                         <div id="alerta-antiacaparamiento-cat" class="banner-alerta banner-alerta-amarillo hidden">
                             <span class="icono-alerta"><svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
@@ -864,6 +889,29 @@
                             <p class="comerciante-hint-text">
                                 Haga clic sobre cualquier casillero <strong style="color:#15803D;">VERDE</strong> en la calle para ver la ficha y reservar.
                             </p>
+                        </div>
+
+                        <!-- Aviso Prioritario en Plano: Comprobante TUPA Observado -->
+                        <div id="alerta-observacion-voucher-plano" class="aviso-voucher-observado-card hidden" role="alert" style="margin-bottom:14px;">
+                            <div class="aviso-obs-icon-col">
+                                <svg class="ui-icon" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                            </div>
+                            <div class="aviso-obs-body">
+                                <div class="aviso-obs-top">
+                                    <span class="aviso-obs-badge">SUBSANACIÓN REQUERIDA &bull; CAJA MUNICIPAL</span>
+                                </div>
+                                <h4 id="obs-comerciante-titulo-plano" class="aviso-obs-titulo">Su comprobante de pago TUPA fue observado</h4>
+                                <div class="aviso-obs-motivo-box">
+                                    <strong>Motivo indicado por el Administrador Municipal:</strong>
+                                    <p id="obs-comerciante-motivo-plano">-</p>
+                                </div>
+                                <div class="aviso-obs-actions">
+                                    <button type="button" class="btn-subsanar-voucher-cta btn-adjuntar-tupa-trigger">
+                                        <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                        <span>Corregir y Subir Nuevo Comprobante</span>
+                                    </button>
+                                </div>
+                            </div>
                         </div>
 
                         <!-- Banner de Reserva Activa del Comerciante con opción de Cancelación/Liberación y Descarga -->
@@ -1973,6 +2021,16 @@
                     </div>
                 </div>
 
+                <!-- Aviso dentro del modal si el comprobante anterior fue observado -->
+                <div id="tupa-aviso-observacion-previa" class="aviso-modal-obs-previa hidden">
+                    <div class="aviso-modal-obs-head">
+                        <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                        <strong>Observación Municipal Pendiente de Subsanar:</strong>
+                    </div>
+                    <p id="tupa-aviso-observacion-texto">-</p>
+                    <small>Verifique el número de operación y cargue una nueva imagen nítida del comprobante.</small>
+                </div>
+
                 <!-- Formulario de Voucher -->
                 <form id="form-registro-pago-tupa" class="form-standard" onsubmit="return false;">
                     <input type="hidden" id="tupa-id-reserva" value="">
@@ -2139,6 +2197,6 @@
     <!-- Toast de Notificaciones -->
     <div id="toast-notificacion" class="toast-box hidden"></div>
 
-    <script src="app.js?v=5"></script>
+    <script src="app.js?v=6"></script>
 </body>
 </html>

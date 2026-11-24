@@ -9000,3 +9000,187 @@ textarea:focus-visible {
     color: #F4F2EC;
     border-color: #183B46;
 }
+
+/* ==========================================================================
+   AVISO DESTACADO AL COMERCIANTE POR COMPROBANTE TUPA OBSERVADO
+   ========================================================================== */
+.aviso-voucher-observado-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    background: #FFFDFB;
+    border: 1.5px solid #F3D2D2;
+    border-left: 5px solid #9E3B3B;
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-bottom: 18px;
+    box-shadow: 0 6px 18px rgba(158, 59, 59, 0.08);
+}
+
+.aviso-obs-icon-col {
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    background: #FDF2F2;
+    border: 1px solid #F5C6C6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.aviso-obs-icon-col .ui-icon {
+    width: 22px;
+    height: 22px;
+    stroke: #9E3B3B;
+}
+
+.aviso-obs-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.aviso-obs-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.aviso-obs-badge {
+    background: #9E3B3B;
+    color: #FFFFFF;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    padding: 3px 9px;
+    border-radius: 4px;
+}
+
+.aviso-obs-fecha {
+    font-size: 0.75rem;
+    color: #5B6B73;
+    font-weight: 600;
+}
+
+.aviso-obs-titulo {
+    margin: 0;
+    font-size: 1.04rem;
+    font-weight: 800;
+    color: #14262E;
+}
+
+.aviso-obs-motivo-box {
+    background: #FDF4F4;
+    border: 1px solid #F3D2D2;
+    border-radius: 8px;
+    padding: 10px 14px;
+}
+
+.aviso-obs-motivo-box strong {
+    display: block;
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #7F2B2B;
+    margin-bottom: 4px;
+}
+
+.aviso-obs-motivo-box p {
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #14262E;
+    line-height: 1.45;
+}
+
+.aviso-obs-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-top: 2px;
+}
+
+.btn-subsanar-voucher-cta {
+    background: #9E3B3B;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 7px;
+    padding: 9px 16px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    box-shadow: 0 2px 8px rgba(158, 59, 59, 0.22);
+    transition: all 0.15s ease;
+}
+
+.btn-subsanar-voucher-cta:hover {
+    background: #7F2B2B;
+    transform: translateY(-1px);
+}
+
+.btn-subsanar-voucher-cta .ui-icon {
+    width: 15px;
+    height: 15px;
+    stroke: currentColor;
+}
+
+.aviso-obs-reloj-inline {
+    font-size: 0.8rem;
+    color: #5B6B73;
+}
+
+.aviso-obs-reloj-inline strong {
+    color: #92400E;
+    background: #FEF3C7;
+    border: 1px solid #FCD34D;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-family: monospace;
+}
+
+.aviso-modal-obs-previa {
+    background: #FDF4F4;
+    border: 1px solid #F3D2D2;
+    border-left: 4px solid #9E3B3B;
+    border-radius: 8px;
+    padding: 11px 14px;
+    margin-bottom: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.aviso-modal-obs-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #9E3B3B;
+    font-size: 0.82rem;
+}
+
+.aviso-modal-obs-head .ui-icon {
+    width: 16px;
+    height: 16px;
+    stroke: #9E3B3B;
+    flex-shrink: 0;
+}
+
+.aviso-modal-obs-previa p {
+    margin: 0;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: #14262E;
+}
+
+.aviso-modal-obs-previa small {
+    font-size: 0.75rem;
+    color: #5B6B73;
+}
