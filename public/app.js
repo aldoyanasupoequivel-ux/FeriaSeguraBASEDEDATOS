@@ -431,6 +431,32 @@ document.addEventListener('DOMContentLoaded', () => {
     formAltaFuncionario.addEventListener('submit', registrarNuevoServidor);
 
     // 8. Navegacion y Control del Formulario de Empadronamiento (FSAH-15)
+    const btnToggleLoginPass = document.getElementById('btn-toggle-login-pass');
+    const iconEyeOpen = document.getElementById('icon-eye-open');
+    const iconEyeClosed = document.getElementById('icon-eye-closed');
+
+    if (btnToggleLoginPass && inputPassword) {
+        btnToggleLoginPass.addEventListener('click', () => {
+            const mostrar = inputPassword.type === 'password';
+            inputPassword.type = mostrar ? 'text' : 'password';
+            if (iconEyeOpen) iconEyeOpen.classList.toggle('hidden', mostrar);
+            if (iconEyeClosed) iconEyeClosed.classList.toggle('hidden', !mostrar);
+            inputPassword.focus();
+        });
+    }
+
+    document.querySelectorAll('.fs-feature-card').forEach(card => {
+        card.addEventListener('click', () => {
+            const action = card.dataset.featureAction;
+            if (action === 'registro' && btnIrARegistro) {
+                btnIrARegistro.click();
+            } else if (action === 'login' && inputIdentificador) {
+                inputIdentificador.focus();
+                mostrarNotificacion('Ingrese su DNI o Código Institucional para acceder a este servicio.');
+            }
+        });
+    });
+
     if (btnIrARegistro) {
         btnIrARegistro.addEventListener('click', () => {
             window.location.hash = 'registro';
@@ -681,7 +707,12 @@ async function procesarLogin(identificador, password) {
     }
 
     btnEntrar.disabled = true;
-    btnEntrar.innerText = 'Validando credenciales...';
+    const lblBtnEntrar = document.getElementById('btn-entrar-label');
+    if (lblBtnEntrar) {
+        lblBtnEntrar.innerText = 'Validando credenciales...';
+    } else {
+        btnEntrar.innerText = 'Validando credenciales...';
+    }
 
     try {
         const respuesta = await fetch('/api/auth/login', {
@@ -704,12 +735,17 @@ async function procesarLogin(identificador, password) {
         errorLoginMsg.classList.remove('hidden');
     } finally {
         btnEntrar.disabled = false;
-        btnEntrar.innerText = 'Ingresar al Sistema';
+        if (lblBtnEntrar) {
+            lblBtnEntrar.innerText = 'Ingresar al Sistema';
+        } else {
+            btnEntrar.innerText = 'Ingresar al Sistema';
+        }
     }
 }
 
 function iniciarSesionEnUI(usuario, token, permisos) {
     sesionActiva = { usuario, token, permisos };
+    document.body.classList.remove('auth-landing-mode');
 
     // Barra de sesión
     sessionUserName.innerText = usuario.nombre_completo;
@@ -717,8 +753,9 @@ function iniciarSesionEnUI(usuario, token, permisos) {
     sessionUserId.innerText = usuario.identificador;
     userSessionBar.classList.remove('hidden');
 
-    // Ocultar login
+    // Ocultar login y registro
     seccionLogin.classList.add('hidden');
+    if (seccionRegistro) seccionRegistro.classList.add('hidden');
 
     const mainContainer = document.getElementById('main-app-container');
     const headerGob = document.querySelector('.header-gob');
@@ -777,8 +814,15 @@ function cerrarSesion() {
     userSessionBar.classList.add('hidden');
     seccionSuperadmin.classList.add('hidden');
     seccionOperativa.classList.add('hidden');
+    if (seccionRegistro) seccionRegistro.classList.add('hidden');
+    document.body.classList.add('auth-landing-mode');
     seccionLogin.classList.remove('hidden');
     formAutenticacion.reset();
+    if (inputPassword) inputPassword.type = 'password';
+    const iconEyeOpen = document.getElementById('icon-eye-open');
+    const iconEyeClosed = document.getElementById('icon-eye-closed');
+    if (iconEyeOpen) iconEyeOpen.classList.remove('hidden');
+    if (iconEyeClosed) iconEyeClosed.classList.add('hidden');
     errorLoginMsg.classList.add('hidden');
     mostrarNotificacion('Sesión cerrada correctamente.');
 }

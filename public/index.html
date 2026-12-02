@@ -3,8 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sistema Integrado FeriaSegura - Municipalidad Provincial de Huamanga</title>
-    <link rel="stylesheet" href="styles.css?v=15">
+    <title>FeriaSegura - Municipalidad Provincial de Huamanga</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+    <link rel="alternate icon" type="image/webp" href="/assets/logocompleto.webp">
+    <link rel="preload" as="image" href="/assets/fondo.webp">
+    <link rel="stylesheet" href="styles.css?v=16">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -14,12 +17,12 @@
     <!-- Lector QR Móvil Oficial (Html5Qrcode) -->
     <script src="/vendor/html5-qrcode.min.js"></script>
 </head>
-<body>
-    <!-- Barra Superior Institucional -->
+<body class="auth-landing-mode">
+    <!-- Barra Superior Institucional (Paneles Internos Autenticados) -->
     <header class="header-gob">
         <div class="container header-flex">
             <div class="brand-box">
-                <img src="/imagenes/logo.jpg" alt="Escudo Oficial de Huamanga" class="escudo-img" onerror="this.style.display='none'">
+                <img src="/assets/logomuni.webp" alt="Escudo Oficial de Huamanga" class="escudo-img" onerror="this.style.display='none'">
                 <div class="brand-text">
                     <span class="entidad-title">MUNICIPALIDAD PROVINCIAL DE HUAMANGA</span>
                     <h1 class="sistema-title">FeriaSegura <span>Huamanga</span></h1>
@@ -48,91 +51,250 @@
     <main id="main-app-container" class="container page-body">
 
         <!-- ============================================================== -->
-        <!-- MÓDULO 1: FORMULARIO DE ACCESO UNIFICADO (SPLIT-SCREEN MODERNO) -->
+        <!-- MÓDULO 1: PORTAL INICIAL FERIASEGURA (DESKTOP & MÓVIL OFICIAL) -->
         <!-- ============================================================== -->
-        <section id="seccion-login" class="login-container login-split-wrapper">
-            <div class="login-split-card">
-                <!-- Panel Izquierdo: Identidad Institucional (Flat Solid Deep Teal #183B46) -->
-                <div class="login-hero-panel">
-                    <div class="login-hero-content">
-                        <h2 class="hero-title">FeriaSegura Huamanga</h2>
-                        <p class="hero-subtitle">Plataforma oficial de catastro comercial y adjudicación transparente de ferias municipales en espacios públicos.</p>
+        <section id="seccion-login" class="fs-login-shell">
+            <!-- Franja Institucional Superior: Municipalidad Provincial de Huamanga -->
+            <div class="fs-muni-topbar">
+                <div class="fs-muni-topbar-inner">
+                    <img src="/assets/logomuni.webp" alt="Escudo de la Municipalidad Provincial de Huamanga" class="fs-muni-shield">
+                    <span class="fs-muni-divider" aria-hidden="true"></span>
+                    <span class="fs-muni-title">MUNICIPALIDAD PROVINCIAL <br class="fs-mobile-br">DE HUAMANGA</span>
+                </div>
+            </div>
 
-                        <div class="hero-highlights">
-                            <div class="hero-highlight-item">
-                                <span class="hero-highlight-dot"></span>
-                                <span>Puestos reglamentarios de 2.00 &times; 2.00 m</span>
-                            </div>
-                            <div class="hero-highlight-item">
-                                <span class="hero-highlight-dot"></span>
-                                <span>Adjudicación personal y única por DNI</span>
-                            </div>
-                            <div class="hero-highlight-item">
-                                <span class="hero-highlight-dot"></span>
-                                <span>Corredores seguros CENEPRED y Ley N° 27972</span>
-                            </div>
+            <!-- Columna Blanca de Autenticación (Lateral en Desktop / Tarjeta Flotante en Móvil) -->
+            <div class="fs-login-sidebar-wrap">
+                <div class="fs-login-panel">
+                    <div class="fs-login-panel-body">
+                        <!-- Marca Oficial FeriaSegura -->
+                        <div class="fs-brand-block">
+                            <img src="/assets/logocompleto.webp" alt="FeriaSegura" class="fs-brand-logo">
+                            <p class="fs-brand-tagline">Gestión de puestos para<br>ferias y mercados</p>
                         </div>
+
+                        <hr class="fs-panel-divider">
+
+                        <!-- Encabezado de Formulario -->
+                        <div class="fs-auth-heading">
+                            <h2>Iniciar Sesión</h2>
+                            <p>Ingrese sus credenciales oficiales para acceder al sistema.</p>
+                        </div>
+
+                        <!-- Formulario de Acceso Unificado -->
+                        <form id="form-autenticacion" class="fs-auth-form" novalidate>
+                            <span id="identificador-badge" class="hidden" aria-hidden="true"></span>
+                            <small id="input-identificador-hint" class="hidden" aria-hidden="true"></small>
+
+                            <div class="fs-input-pill">
+                                <span class="fs-input-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                                        <circle cx="12" cy="7" r="4"/>
+                                    </svg>
+                                </span>
+                                <input
+                                    type="text"
+                                    id="input-identificador"
+                                    name="identificador"
+                                    placeholder="DNI o Código Institucional"
+                                    maxlength="15"
+                                    required
+                                    autocomplete="username"
+                                    spellcheck="false"
+                                    aria-label="DNI o Código Institucional"
+                                >
+                            </div>
+
+                            <div class="fs-input-pill">
+                                <span class="fs-input-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="4" y="11" width="16" height="10" rx="2.5"/>
+                                        <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+                                        <circle cx="12" cy="16" r="1.2" fill="currentColor" stroke="none"/>
+                                    </svg>
+                                </span>
+                                <input
+                                    type="password"
+                                    id="input-password"
+                                    name="password"
+                                    placeholder="Contraseña"
+                                    required
+                                    autocomplete="current-password"
+                                    aria-label="Contraseña"
+                                >
+                                <button type="button" id="btn-toggle-login-pass" class="fs-eye-btn" title="Mostrar u ocultar contraseña" aria-label="Mostrar u ocultar contraseña">
+                                    <svg id="icon-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7Z"/>
+                                        <circle cx="12" cy="12" r="3"/>
+                                    </svg>
+                                    <svg id="icon-eye-closed" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.2 0-10-7-10-7a18.45 18.45 0 0 1 5.06-5.94"/>
+                                        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6.2 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19"/>
+                                        <line x1="2" y1="2" x2="22" y2="22"/>
+                                    </svg>
+                                </button>
+                            </div>
+
+                            <div id="error-login-msg" class="msg-error fs-login-error hidden" role="alert"></div>
+
+                            <button type="submit" id="btn-entrar" class="fs-btn-ingresar">
+                                <svg class="fs-btn-ingresar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/>
+                                    <polyline points="10 16 14 12 10 8"/>
+                                    <line x1="14" y1="12" x2="3" y2="12"/>
+                                </svg>
+                                <span id="btn-entrar-label">Ingresar al Sistema</span>
+                            </button>
+
+                            <hr class="fs-panel-divider fs-divider-bottom">
+
+                            <div class="fs-empadronamiento-box">
+                                <span class="fs-empadronamiento-question">¿Es comerciante ambulante y no está empadronado?</span>
+                                <button type="button" id="btn-ir-a-registro" class="fs-empadronamiento-link">
+                                    Empadronamiento Digital Aquí
+                                </button>
+                            </div>
+                        </form>
                     </div>
 
-                    <div class="login-hero-footer">
-                        <span>Municipalidad Provincial de Huamanga</span>
-                        <a href="#" class="hero-legal-link btn-abrir-terminos">Marco Legal (Ley N° 27972)</a>
+                    <!-- Ilustración Inferior Oficial: Ondas Cálidas y Siluetas Feriales -->
+                    <div class="fs-login-waves" aria-hidden="true">
+                        <svg viewBox="0 0 400 112" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+                            <defs>
+                                <linearGradient id="fsWaveMain" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" stop-color="#F16807"/>
+                                    <stop offset="52%" stop-color="#F79433"/>
+                                    <stop offset="100%" stop-color="#FBC279"/>
+                                </linearGradient>
+                            </defs>
+                            <!-- Capa crema suave de fondo -->
+                            <path d="M0,34 C68,26 112,72 178,74 C242,76 286,34 400,20 L400,112 L0,112 Z" fill="#FDF1E2"/>
+                            <!-- Siluetas sutiles de casilleros feriales a la derecha -->
+                            <g fill="#F6BA6F" opacity="0.88">
+                                <!-- Puesto 1 -->
+                                <path d="M276,62 L283,50 L317,50 L324,62 Z"/>
+                                <circle cx="281" cy="63" r="4"/><circle cx="290" cy="63" r="4"/><circle cx="300" cy="63" r="4"/><circle cx="310" cy="63" r="4"/><circle cx="319" cy="63" r="4"/>
+                                <rect x="281" y="64" width="3.2" height="22"/>
+                                <rect x="316" y="64" width="3.2" height="22"/>
+                                <rect x="279" y="77" width="42" height="8"/>
+                                <!-- Puesto 2 -->
+                                <path d="M332,54 L340,40 L382,40 L390,54 Z"/>
+                                <circle cx="338" cy="55" r="4.5"/><circle cx="349" cy="55" r="4.5"/><circle cx="361" cy="55" r="4.5"/><circle cx="373" cy="55" r="4.5"/><circle cx="384" cy="55" r="4.5"/>
+                                <rect x="338" y="56" width="3.5" height="26"/>
+                                <rect x="380" y="56" width="3.5" height="26"/>
+                                <rect x="336" y="71" width="50" height="10"/>
+                            </g>
+                            <!-- Capa intermedia durazno -->
+                            <path d="M0,52 C58,48 106,86 168,94 C228,101 294,74 400,68 L400,112 L0,112 Z" fill="#F9A14B"/>
+                            <!-- Capa frontal naranja cálido -->
+                            <path d="M0,72 C55,68 102,96 176,104 C248,110 315,66 400,64 L400,112 L0,112 Z" fill="url(#fsWaveMain)"/>
+                        </svg>
                     </div>
                 </div>
+            </div>
 
-                <!-- Panel Derecho: Formulario de Autenticación (60% Blanco Limpio) -->
-                <div class="login-card login-form-panel">
-                    <div class="login-top">
-                        <h2>Iniciar Sesión</h2>
-                        <p class="login-desc">Ingrese sus credenciales oficiales para acceder al sistema.</p>
+            <!-- Escenario Fotográfico Derecho con Bienvenida y 6 Tarjetas (Desktop) -->
+            <div class="fs-hero-stage">
+                <div class="fs-hero-inner">
+                    <div class="fs-hero-welcome">
+                        <h1 class="fs-hero-title">
+                            Bienvenido a
+                            <span class="fs-hero-highlight">
+                                FeriaSegura
+                                <svg class="fs-hero-sparkle" viewBox="0 0 38 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                    <line x1="6" y1="16" x2="10" y2="4" stroke="#F8A12E" stroke-width="3.4" stroke-linecap="round"/>
+                                    <line x1="14" y1="21" x2="27" y2="11" stroke="#F8A12E" stroke-width="3.4" stroke-linecap="round"/>
+                                    <line x1="17" y1="28" x2="31" y2="26" stroke="#F8A12E" stroke-width="3.4" stroke-linecap="round"/>
+                                </svg>
+                            </span>
+                        </h1>
+                        <p class="fs-hero-subtitle">
+                            Elige, reserva y gestiona tu puesto de forma<br>rápida y segura.
+                        </p>
+                        <span class="fs-hero-accent-bar" aria-hidden="true"></span>
                     </div>
 
-                    <form id="form-autenticacion" class="form-standard">
-                        <div class="campo">
-                            <div class="label-wrapper">
-                                <label for="input-identificador">DNI o Código Institucional</label>
-                                <span id="identificador-badge" class="badge-formato hidden"></span>
-                            </div>
-                            <input 
-                                type="text" 
-                                id="input-identificador" 
-                                name="identificador" 
-                                placeholder="Ingrese DNI (8 dígitos) o Código (ej. ADM-2026-01)" 
-                                maxlength="15"
-                                required 
-                                autocomplete="username"
-                                spellcheck="false"
-                            >
-                            <small id="input-identificador-hint" class="helper-text">Servidores municipales: código asignado; comerciantes: 8 dígitos de DNI.</small>
-                        </div>
-
-                        <div class="campo">
-                            <label for="input-password">Contraseña</label>
-                            <input 
-                                type="password" 
-                                id="input-password" 
-                                name="password" 
-                                placeholder="Ingrese su contraseña" 
-                                required 
-                                autocomplete="current-password"
-                            >
-                        </div>
-
-                        <div id="error-login-msg" class="msg-error hidden"></div>
-
-                        <button type="submit" id="btn-entrar" class="btn-submit">
-                            Ingresar al Sistema
+                    <!-- Grilla 3x2 de Servicios Ciudadanos -->
+                    <div class="fs-feature-grid">
+                        <!-- 1. Elegir Puesto -->
+                        <button type="button" class="fs-feature-card" data-feature-action="login">
+                            <span class="fs-feature-icon-pill" aria-hidden="true">
+                                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M5 13L7.5 6h17L27 13"/>
+                                    <path d="M5 13a3.6 3.6 0 0 0 7.3 0 3.7 3.7 0 0 0 7.4 0 3.6 3.6 0 0 0 7.3 0"/>
+                                    <path d="M7 15.5V25h18v-9.5"/>
+                                    <path d="M13.5 25v-5.5h5V25"/>
+                                </svg>
+                            </span>
+                            <strong class="fs-feature-title">Elegir Puesto</strong>
+                            <span class="fs-feature-desc">Consulta el mapa y selecciona tu ubicación.</span>
                         </button>
 
-                        <div class="login-registro-prompt">
-                            <span>¿Es comerciante ambulante y no está empadronado?</span>
-                            <button type="button" id="btn-ir-a-registro" class="btn-link">Empadronamiento Digital Aquí</button>
-                        </div>
-                    </form>
+                        <!-- 2. Mis Reservas -->
+                        <button type="button" class="fs-feature-card" data-feature-action="login">
+                            <span class="fs-feature-icon-pill" aria-hidden="true">
+                                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="5" y="7" width="22" height="20" rx="3"/>
+                                    <line x1="11" y1="4" x2="11" y2="9"/>
+                                    <line x1="21" y1="4" x2="21" y2="9"/>
+                                    <line x1="5" y1="13" x2="27" y2="13"/>
+                                    <polyline points="12 20 15 23 20.5 17.5"/>
+                                </svg>
+                            </span>
+                            <strong class="fs-feature-title">Mis Reservas</strong>
+                            <span class="fs-feature-desc">Revisa tus puestos reservados.</span>
+                        </button>
 
-                    <div class="login-footer">
-                        <p>Municipalidad Provincial de Huamanga &copy; 2026</p>
-                        <small><a href="#" class="link-terminos-legales btn-abrir-terminos">Términos y Condiciones del Uso del Espacio Público</a></small>
+                        <!-- 3. Pagos -->
+                        <button type="button" class="fs-feature-card" data-feature-action="login">
+                            <span class="fs-feature-icon-pill" aria-hidden="true">
+                                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="4" y="8" width="24" height="16" rx="3"/>
+                                    <line x1="4" y1="14" x2="28" y2="14"/>
+                                    <line x1="20" y1="20" x2="23" y2="20"/>
+                                </svg>
+                            </span>
+                            <strong class="fs-feature-title">Pagos</strong>
+                            <span class="fs-feature-desc">Consulta y registra tus pagos.</span>
+                        </button>
+
+                        <!-- 4. Mi Perfil -->
+                        <button type="button" class="fs-feature-card" data-feature-action="registro">
+                            <span class="fs-feature-icon-pill" aria-hidden="true">
+                                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="16" cy="11" r="5"/>
+                                    <path d="M7 26c0-4.4 4-8 9-8s9 3.6 9 8"/>
+                                </svg>
+                            </span>
+                            <strong class="fs-feature-title">Mi Perfil</strong>
+                            <span class="fs-feature-desc">Actualiza tus datos como comerciante.</span>
+                        </button>
+
+                        <!-- 5. Notificaciones -->
+                        <button type="button" class="fs-feature-card" data-feature-action="login">
+                            <span class="fs-feature-icon-pill" aria-hidden="true">
+                                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M24 19v-5a8 8 0 1 0-16 0v5l-2.5 3h21L24 19Z"/>
+                                    <path d="M13.5 25a2.8 2.8 0 0 0 5 0"/>
+                                </svg>
+                            </span>
+                            <strong class="fs-feature-title">Notificaciones</strong>
+                            <span class="fs-feature-desc">Recibe avisos importantes de la feria.</span>
+                        </button>
+
+                        <!-- 6. Mesa de Ayuda -->
+                        <button type="button" class="fs-feature-card btn-abrir-terminos" data-feature-action="ayuda">
+                            <span class="fs-feature-icon-pill" aria-hidden="true">
+                                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M16 5C9.9 5 5 9.3 5 14.6c0 2.9 1.5 5.5 3.9 7.3L7.5 27l5.5-2.1c1 .2 2 .3 3 .3 6.1 0 11-4.3 11-9.6S22.1 5 16 5Z"/>
+                                    <path d="M13.6 12.4a2.5 2.5 0 0 1 4.8.9c0 1.6-2.4 2.1-2.4 3.4"/>
+                                    <circle cx="16" cy="20.2" r="1" fill="currentColor" stroke="none"/>
+                                </svg>
+                            </span>
+                            <strong class="fs-feature-title">Mesa de Ayuda</strong>
+                            <span class="fs-feature-desc">¿Tienes dudas? Contáctanos aquí.</span>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -141,7 +303,15 @@
         <!-- ============================================================== -->
         <!-- MÓDULO 0: EMPADRONAMIENTO DIGITAL DE COMERCIANTES (FSAH-15)    -->
         <!-- ============================================================== -->
-        <section id="seccion-registro" class="registro-container hidden">
+        <section id="seccion-registro" class="registro-container fs-registro-stage hidden">
+            <div class="fs-muni-topbar fs-registro-topbar">
+                <div class="fs-muni-topbar-inner">
+                    <img src="/assets/logomuni.webp" alt="Escudo de la Municipalidad Provincial de Huamanga" class="fs-muni-shield">
+                    <span class="fs-muni-divider" aria-hidden="true"></span>
+                    <span class="fs-muni-title">MUNICIPALIDAD PROVINCIAL <br class="fs-mobile-br">DE HUAMANGA</span>
+                </div>
+            </div>
+            <div class="fs-registro-scroll-area">
             <div class="registro-card">
                 <div class="registro-top">
                     <h2>Empadronamiento Digital de Comerciantes</h2>
@@ -263,6 +433,7 @@
                     <p>Subgerencia de Comercio y Mercados &bull; Subgerencia de Fiscalización</p>
                     <small>Municipalidad Provincial de Huamanga &copy; 2026. Todos los derechos reservados.</small>
                 </div>
+            </div>
             </div>
         </section>
 
@@ -2231,6 +2402,6 @@
     <!-- Toast de Notificaciones -->
     <div id="toast-notificacion" class="toast-box hidden"></div>
 
-    <script src="app.js?v=15"></script>
+    <script src="app.js?v=16"></script>
 </body>
 </html>

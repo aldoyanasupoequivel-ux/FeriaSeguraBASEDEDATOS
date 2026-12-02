@@ -10903,3 +10903,665 @@ code,
     color: #D2CEC2;
     letter-spacing: 0.01em;
 }
+
+/* ============================================================================
+   7. PANTALLA INICIAL OFICIAL FERIASEGURA (DESKTOP SPLIT & MOBILE CARD)
+   ============================================================================ */
+
+/* En modo pantalla inicial (no autenticado), ocultar barra interna y ocupar 100% del viewport */
+body.auth-landing-mode .header-gob {
+    display: none !important;
+}
+
+body.auth-landing-mode #main-app-container {
+    max-width: 100% !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+/* Escudo oficial transparente en la cabecera interna autenticada */
+.header-gob .escudo-img {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    height: 42px !important;
+    width: auto !important;
+    object-fit: contain;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.28));
+}
+
+/* Contenedor maestro de la pantalla de Login (CSS Grid Desktop) */
+.fs-login-shell {
+    min-height: 100vh;
+    width: 100%;
+    display: grid;
+    grid-template-columns: clamp(335px, 26.8vw, 395px) 1fr;
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+        "sidebar topbar"
+        "sidebar hero";
+    background-color: #0B315E;
+}
+
+.fs-login-shell.hidden,
+.fs-registro-stage.hidden {
+    display: none !important;
+}
+
+/* Franja Institucional Azul Marino: Municipalidad Provincial de Huamanga */
+.fs-muni-topbar {
+    grid-area: topbar;
+    background: linear-gradient(90deg, #092B53 0%, #0D3566 50%, #092B53 100%);
+    min-height: 70px;
+    padding: 10px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 10px rgba(5, 18, 36, 0.22);
+    z-index: 3;
+}
+
+.fs-muni-topbar-inner {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+}
+
+.fs-muni-shield {
+    height: 48px;
+    width: auto;
+    object-fit: contain;
+    flex-shrink: 0;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25));
+}
+
+.fs-muni-divider {
+    width: 2.5px;
+    height: 36px;
+    background-color: #F59E0B;
+    border-radius: 2px;
+    flex-shrink: 0;
+}
+
+.fs-muni-title {
+    font-family: var(--inst-font-display);
+    color: #FFFFFF;
+    font-size: clamp(1rem, 1.32vw, 1.24rem);
+    font-weight: 800;
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
+    line-height: 1.2;
+}
+
+.fs-mobile-br {
+    display: none;
+}
+
+/* Columna Blanca Lateral Izquierda (Desktop) */
+.fs-login-sidebar-wrap {
+    grid-area: sidebar;
+    background: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    z-index: 4;
+    box-shadow: 6px 0 28px rgba(7, 20, 38, 0.16);
+}
+
+.fs-login-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: #FFFFFF;
+    width: 100%;
+}
+
+.fs-login-panel-body {
+    padding: 32px 30px 14px 30px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: auto 0;
+}
+
+/* Bloque de Marca FeriaSegura */
+.fs-brand-block {
+    text-align: center;
+    width: 100%;
+}
+
+.fs-brand-logo {
+    width: 206px;
+    max-width: 82%;
+    height: auto;
+    display: block;
+    margin: 0 auto 8px auto;
+    object-fit: contain;
+}
+
+.fs-brand-tagline {
+    margin: 0;
+    font-family: var(--inst-font-body);
+    font-size: 0.92rem;
+    font-weight: 500;
+    color: #3B4A5A;
+    line-height: 1.35;
+}
+
+.fs-panel-divider {
+    width: 100%;
+    border: 0;
+    border-top: 1px solid #E5E9F0;
+    margin: 18px 0;
+}
+
+.fs-divider-bottom {
+    margin: 20px 0 16px 0;
+}
+
+/* Títulos del Formulario */
+.fs-auth-heading {
+    text-align: center;
+    margin-bottom: 18px;
+}
+
+.fs-auth-heading h2 {
+    margin: 0 0 6px 0;
+    font-family: var(--inst-font-display) !important;
+    font-size: 1.48rem;
+    font-weight: 800;
+    color: #082344;
+    letter-spacing: -0.02em !important;
+}
+
+.fs-auth-heading p {
+    margin: 0;
+    font-size: 0.85rem;
+    color: #465668;
+    line-height: 1.38;
+}
+
+/* Controles de Entrada Redondeados con Icono */
+.fs-auth-form {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.fs-input-pill {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 46px;
+    background: #FFFFFF;
+    border: 1.5px solid #C4CEDB;
+    border-radius: 12px;
+    padding: 0 13px;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.fs-input-pill:focus-within {
+    border-color: #F26707;
+    box-shadow: 0 0 0 3px rgba(242, 103, 7, 0.14);
+}
+
+.fs-input-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    color: #5A6B7C;
+    margin-right: 10px;
+    flex-shrink: 0;
+}
+
+.fs-input-icon svg {
+    width: 19px;
+    height: 19px;
+}
+
+.fs-input-pill input {
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    border: none !important;
+    outline: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    font-family: var(--inst-font-body) !important;
+    font-size: 0.9rem !important;
+    font-weight: 500;
+    color: #142638 !important;
+}
+
+.fs-input-pill input::placeholder {
+    color: #6B7A8C;
+    font-weight: 400;
+}
+
+.fs-eye-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    padding: 4px;
+    margin-left: 6px;
+    color: #5A6B7C;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.fs-eye-btn:hover {
+    color: #082344;
+    background: #F1F5F9;
+}
+
+.fs-eye-btn svg {
+    width: 20px;
+    height: 20px;
+}
+
+.fs-login-error {
+    margin: 2px 0 !important;
+    font-size: 0.8rem !important;
+    border-radius: 10px !important;
+    text-align: left;
+}
+
+/* Botón Principal Naranja FeriaSegura */
+.fs-btn-ingresar {
+    margin-top: 6px;
+    width: 100%;
+    height: 48px;
+    border: none !important;
+    border-radius: 999px !important;
+    background: linear-gradient(180deg, #F5730A 0%, #EA5E00 100%) !important;
+    color: #FFFFFF !important;
+    font-family: var(--inst-font-display) !important;
+    font-size: 0.96rem !important;
+    font-weight: 700 !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(234, 94, 0, 0.28) !important;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease !important;
+}
+
+.fs-btn-ingresar:hover:not(:disabled) {
+    filter: brightness(1.04);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px rgba(234, 94, 0, 0.36) !important;
+}
+
+.fs-btn-ingresar:disabled {
+    opacity: 0.72;
+    cursor: wait;
+}
+
+.fs-btn-ingresar-icon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+}
+
+/* Bloque de Empadronamiento Digital */
+.fs-empadronamiento-box {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.fs-empadronamiento-question {
+    font-size: 0.82rem;
+    color: #3D4E61;
+    line-height: 1.35;
+}
+
+.fs-empadronamiento-link {
+    background: transparent;
+    border: none;
+    border-bottom: 2.5px solid #F26707;
+    padding: 0 2px 3px 2px;
+    font-family: var(--inst-font-display);
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: #0B3568;
+    cursor: pointer;
+    transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.fs-empadronamiento-link:hover {
+    color: #EA5E00;
+    border-bottom-color: #0B3568;
+}
+
+/* Ondas Cálidas Inferiores del Panel de Login */
+.fs-login-waves {
+    width: 100%;
+    height: 88px;
+    line-height: 0;
+    flex-shrink: 0;
+    margin-top: 8px;
+}
+
+.fs-login-waves svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+/* Escenario Fotográfico Derecho (Desktop) */
+.fs-hero-stage {
+    grid-area: hero;
+    position: relative;
+    background-image:
+        linear-gradient(115deg, rgba(8, 22, 42, 0.56) 0%, rgba(8, 22, 42, 0.30) 48%, rgba(8, 22, 42, 0.18) 100%),
+        url('/assets/fondo.webp');
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 36px 48px 44px 48px;
+}
+
+.fs-hero-inner {
+    width: 100%;
+    max-width: 920px;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+}
+
+.fs-hero-welcome {
+    max-width: 690px;
+}
+
+.fs-hero-title {
+    margin: 0 0 10px 0;
+    font-family: var(--inst-font-display) !important;
+    font-size: clamp(2.1rem, 3.35vw, 3.15rem) !important;
+    font-weight: 800 !important;
+    color: #FFFFFF !important;
+    line-height: 1.12 !important;
+    letter-spacing: -0.025em !important;
+    text-shadow: 0 3px 16px rgba(6, 16, 30, 0.42);
+}
+
+.fs-hero-highlight {
+    position: relative;
+    display: inline-block;
+    color: #F7941D;
+}
+
+.fs-hero-sparkle {
+    position: absolute;
+    top: -15px;
+    right: -33px;
+    width: 32px;
+    height: 30px;
+    pointer-events: none;
+    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.28));
+}
+
+.fs-hero-subtitle {
+    margin: 0;
+    font-family: var(--inst-font-body);
+    font-size: clamp(1rem, 1.32vw, 1.22rem);
+    font-weight: 500;
+    color: #FFFFFF;
+    line-height: 1.38;
+    text-shadow: 0 2px 10px rgba(6, 16, 30, 0.48);
+}
+
+.fs-hero-accent-bar {
+    display: block;
+    width: 48px;
+    height: 5px;
+    border-radius: 999px;
+    background: #F5841A;
+    margin-top: 14px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+/* Grilla 3x2 de Tarjetas Informativas Crema */
+.fs-feature-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    width: 100%;
+}
+
+.fs-feature-card {
+    appearance: none;
+    border: 1px solid rgba(255, 255, 255, 0.65);
+    background: rgba(252, 246, 238, 0.96);
+    border-radius: 18px;
+    padding: 22px 18px 20px 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: 0 10px 26px rgba(8, 20, 38, 0.22);
+    transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.fs-feature-card:hover {
+    transform: translateY(-3px);
+    background: #FFFDF9;
+    box-shadow: 0 14px 32px rgba(8, 20, 38, 0.30);
+}
+
+.fs-feature-icon-pill {
+    width: 68px;
+    height: 46px;
+    border-radius: 999px;
+    background: #FDE2C4;
+    color: #BE2E0C;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 12px;
+}
+
+.fs-feature-icon-pill svg {
+    width: 28px;
+    height: 28px;
+}
+
+.fs-feature-title {
+    font-family: var(--inst-font-display);
+    font-size: 1.08rem;
+    font-weight: 800;
+    color: #111827;
+    margin-bottom: 5px;
+    line-height: 1.22;
+}
+
+.fs-feature-desc {
+    font-family: var(--inst-font-body);
+    font-size: 0.84rem;
+    font-weight: 400;
+    color: #374151;
+    line-height: 1.35;
+    max-width: 215px;
+}
+
+/* Vista de Empadronamiento Digital coherente con la nueva identidad */
+.fs-registro-stage {
+    min-height: 100vh;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: flex;
+    flex-direction: column;
+    background-image:
+        linear-gradient(180deg, rgba(8, 22, 42, 0.42) 0%, rgba(8, 22, 42, 0.56) 100%),
+        url('/assets/fondo.webp');
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+}
+
+.fs-registro-scroll-area {
+    flex: 1;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 32px 16px 48px 16px;
+}
+
+.fs-registro-stage .registro-card {
+    width: 100%;
+    max-width: 680px;
+    border-radius: 20px !important;
+    background: #FFFFFF !important;
+    box-shadow: 0 20px 50px rgba(7, 19, 36, 0.36) !important;
+}
+
+/* ============================================================================
+   ADAPTACIÓN EXACTA PARA CELULARES Y TABLETS (<= 960px)
+   Cabecera azul superior + Tarjeta blanca flotante redondeada sobre fondo.webp
+   ============================================================================ */
+@media (max-width: 1120px) and (min-width: 961px) {
+    .fs-hero-stage {
+        padding: 28px 28px 36px 28px;
+    }
+
+    .fs-feature-grid {
+        gap: 14px;
+    }
+
+    .fs-feature-card {
+        padding: 18px 14px;
+    }
+}
+
+@media (max-width: 960px) {
+    .fs-login-shell {
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+        min-height: 100dvh;
+        background-image:
+            linear-gradient(180deg, rgba(9, 23, 44, 0.16) 0%, rgba(9, 23, 44, 0.28) 100%),
+            url('/assets/fondo.webp');
+        background-size: cover;
+        background-position: center top;
+        background-repeat: no-repeat;
+    }
+
+    /* En móvil se oculta el bloque derecho de tarjetas y queda el fondo limpio detrás de la tarjeta */
+    .fs-hero-stage {
+        display: none !important;
+    }
+
+    /* Barra superior azul con escudo y texto en 2 líneas como en la maqueta móvil */
+    .fs-muni-topbar {
+        width: 100%;
+        min-height: 68px;
+        padding: 12px 18px;
+        justify-content: center;
+    }
+
+    .fs-muni-topbar-inner {
+        gap: 13px;
+    }
+
+    .fs-muni-shield {
+        height: 44px;
+    }
+
+    .fs-muni-divider {
+        height: 36px;
+    }
+
+    .fs-muni-title {
+        font-size: 0.96rem;
+        line-height: 1.22;
+        letter-spacing: 0.03em;
+        text-align: left;
+    }
+
+    .fs-mobile-br {
+        display: inline;
+    }
+
+    /* Contenedor centrado de la tarjeta blanca flotante */
+    .fs-login-sidebar-wrap {
+        flex: 1;
+        min-height: 0;
+        background: transparent;
+        box-shadow: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 22px 18px 30px 18px;
+    }
+
+    .fs-login-panel {
+        flex: 0 1 auto;
+        width: 100%;
+        max-width: 396px;
+        border-radius: 28px;
+        overflow: hidden;
+        background: #FFFFFF;
+        box-shadow: 0 22px 52px rgba(6, 18, 36, 0.38);
+    }
+
+    .fs-login-panel-body {
+        padding: 28px 24px 10px 24px;
+        margin: 0;
+    }
+
+    .fs-brand-logo {
+        width: 194px;
+    }
+
+    .fs-login-waves {
+        height: 82px;
+        margin-top: 6px;
+    }
+}
+
+@media (max-width: 380px) {
+    .fs-muni-topbar {
+        padding: 10px 12px;
+    }
+
+    .fs-muni-shield {
+        height: 38px;
+    }
+
+    .fs-muni-title {
+        font-size: 0.84rem;
+    }
+
+    .fs-login-sidebar-wrap {
+        padding: 16px 12px 24px 12px;
+    }
+
+    .fs-login-panel-body {
+        padding: 22px 18px 8px 18px;
+    }
+
+    .fs-brand-logo {
+        width: 172px;
+    }
+}
