@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistema Integrado FeriaSegura - Municipalidad Provincial de Huamanga</title>
-    <link rel="stylesheet" href="styles.css?v=8">
+    <link rel="stylesheet" href="styles.css?v=9">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -336,6 +336,12 @@
                             <button type="button" class="lte-nav-link btn-sa-modulo-op" data-op-modulo="FISCALIZACION">
                                 <span class="lte-icon"><svg class="ui-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></span>
                                 <span class="lte-link-text">Fiscalización y Actas</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="lte-nav-link btn-sa-modulo-op" data-op-modulo="REPORTES">
+                                <span class="lte-icon"><svg class="ui-icon" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
+                                <span class="lte-link-text">Reporte Consolidado</span>
                             </button>
                         </li>
                     </ul>
@@ -715,11 +721,17 @@
                         <div class="admin-tablero-header">
                             <div>
                                 <h3 class="admin-tablero-title">Gestión Territorial de Ferias Municipales</h3>
-                                <p class="admin-tablero-desc">Administre ferias activas, delimite calles sobre el mapa cartográfico y configure puestos de 2.00 m × 2.00 m.</p>
+                                <p class="admin-tablero-desc">Administre ferias activas, delimite calles sobre el mapa cartográfico y consulte el reporte analítico consolidado.</p>
                             </div>
-                            <button type="button" id="btn-crear-feria-grande" class="btn-crear-feria-hero">
-                                <span class="icono-plus-hero"><svg class="ui-icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span> CREAR NUEVA FERIA
-                            </button>
+                            <div class="admin-header-actions-group">
+                                <button type="button" id="btn-ir-reporte-consolidado" class="btn-clean-secondary btn-ir-reporte-hero">
+                                    <svg class="ui-icon" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                                    <span>Reporte Consolidado</span>
+                                </button>
+                                <button type="button" id="btn-crear-feria-grande" class="btn-crear-feria-hero">
+                                    <span class="icono-plus-hero"><svg class="ui-icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span> CREAR NUEVA FERIA
+                                </button>
+                            </div>
                         </div>
 
                         <!-- Grilla de Tarjetas de Ferias para el Administrador -->
@@ -759,6 +771,131 @@
                                         <tr><td colspan="6" style="text-align:center; padding:24px; color:var(--muni-gray);">No hay comprobantes TUPA pendientes de conciliación en este momento.</td></tr>
                                     </tbody>
                                 </table>
+                            </div>
+                        </div>
+
+                        <!-- REPORTE ANALÍTICO CONSOLIDADO DE OCUPACIÓN, ENERGÍA ELÉCTRICA Y RECAUDACIÓN (FSAH-13 / HU-10) -->
+                        <div id="admin-seccion-reporte-consolidado" class="admin-reporte-consolidado-card">
+                            <div class="admin-reporte-header">
+                                <div>
+                                    <span class="badge-fiscalizacion-oficial" style="margin-bottom:4px;">
+                                        <svg class="ui-icon" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                                        Gerencia de Desarrollo Económico &bull; Analítica Consolidada
+                                    </span>
+                                    <h3 class="admin-tupa-title">Reporte Analítico de Ocupación, Energía Eléctrica y Recaudación</h3>
+                                    <p class="admin-tupa-desc">Consulte indicadores consolidados por feria, avenida o sector: ocupación de puestos, demanda eléctrica frente al límite de 15.00 kW, recaudación TUPA y actas de infracción.</p>
+                                </div>
+                                <div class="admin-reporte-actions">
+                                    <button type="button" id="btn-limpiar-filtros-reporte" class="btn-clean-secondary btn-reporte-action">
+                                        Restablecer Filtros
+                                    </button>
+                                    <button type="button" id="btn-actualizar-reporte-admin" class="btn-clean-secondary btn-reporte-action">
+                                        <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                                        <span>Actualizar</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Barra de Filtros Interactivos (Feria, Avenida/Vía, Sector) -->
+                            <div class="reporte-filtros-grid">
+                                <div class="reporte-filtro-item">
+                                    <label for="rep-filtro-feria">Feria Municipal</label>
+                                    <select id="rep-filtro-feria" class="select-formal">
+                                        <option value="TODAS">Todas las ferias registradas</option>
+                                    </select>
+                                </div>
+                                <div class="reporte-filtro-item">
+                                    <label for="rep-filtro-via">Avenida / Vía Pública</label>
+                                    <select id="rep-filtro-via" class="select-formal">
+                                        <option value="TODAS">Todas las avenidas y vías</option>
+                                    </select>
+                                </div>
+                                <div class="reporte-filtro-item">
+                                    <label for="rep-filtro-sector">Sector Ferial</label>
+                                    <select id="rep-filtro-sector" class="select-formal">
+                                        <option value="TODOS">Todos los sectores comerciales</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- 4 Indicadores Ejecutivos Consolidados -->
+                            <div class="reporte-kpis-grid">
+                                <!-- KPI 1: Ocupación de Puestos -->
+                                <div class="reporte-kpi-box">
+                                    <div class="reporte-kpi-top">
+                                        <span class="reporte-kpi-label">Ocupación de Puestos</span>
+                                        <span class="reporte-kpi-icon"><svg class="ui-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></span>
+                                    </div>
+                                    <div class="reporte-kpi-value" id="rep-kpi-ocupacion-pct">0.0%</div>
+                                    <div class="reporte-progress-track">
+                                        <div id="rep-bar-ocupacion" class="reporte-progress-fill fill-teal" style="width: 0%;"></div>
+                                    </div>
+                                    <div class="reporte-kpi-sub" id="rep-kpi-ocupacion-det">0 ocupados de 0 puestos (0 disp. &bull; 0 bloq.)</div>
+                                </div>
+
+                                <!-- KPI 2: Demanda Eléctrica vs Tope 15 kW -->
+                                <div class="reporte-kpi-box reporte-kpi-gold">
+                                    <div class="reporte-kpi-top">
+                                        <span class="reporte-kpi-label">Demanda Eléctrica (CENEPRED)</span>
+                                        <span class="reporte-kpi-icon"><svg class="ui-icon" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+                                    </div>
+                                    <div class="reporte-kpi-value" id="rep-kpi-energia-kw">0.00 / 15.00 kW</div>
+                                    <div class="reporte-progress-track">
+                                        <div id="rep-bar-energia" class="reporte-progress-fill fill-gold" style="width: 0%;"></div>
+                                    </div>
+                                    <div class="reporte-kpi-sub" id="rep-kpi-energia-det">0.0% del límite &bull; Disponible: 15.00 kW</div>
+                                </div>
+
+                                <!-- KPI 3: Recaudación TUPA Acumulada -->
+                                <div class="reporte-kpi-box">
+                                    <div class="reporte-kpi-top">
+                                        <span class="reporte-kpi-label">Recaudación Acumulada TUPA</span>
+                                        <span class="reporte-kpi-icon"><svg class="ui-icon" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg></span>
+                                    </div>
+                                    <div class="reporte-kpi-value reporte-val-success" id="rep-kpi-recaudacion">S/ 0.00</div>
+                                    <div class="reporte-kpi-sub" id="rep-kpi-recaudacion-det">0 pagos conciliados &bull; En revisión: S/ 0.00</div>
+                                </div>
+
+                                <!-- KPI 4: Actas de Infracción Emitidas -->
+                                <div class="reporte-kpi-box">
+                                    <div class="reporte-kpi-top">
+                                        <span class="reporte-kpi-label">Actas de Infracción Emitidas</span>
+                                        <span class="reporte-kpi-icon"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg></span>
+                                    </div>
+                                    <div class="reporte-kpi-value" id="rep-kpi-actas">0</div>
+                                    <div class="reporte-kpi-sub" id="rep-kpi-actas-det">Muy graves: 0 &bull; Graves: 0 &bull; Leves: 0</div>
+                                </div>
+                            </div>
+
+                            <!-- Desglose Consolidado por Sector Comercial y Vía -->
+                            <div class="reporte-tabla-section">
+                                <div class="reporte-tabla-head">
+                                    <h4>Desglose Analítico por Sector Ferial y Vía Pública</h4>
+                                    <span id="rep-lbl-total-sectores" class="badge-catastro-oficial">0 sectores evaluados</span>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="lte-table admin-reporte-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Sector / Feria</th>
+                                                <th>Avenida / Vía</th>
+                                                <th>Ocupación</th>
+                                                <th>% Ocupación</th>
+                                                <th>Energía (kW / Tope)</th>
+                                                <th>Recaudación TUPA</th>
+                                                <th>Actas</th>
+                                                <th>Estado</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="rep-sectores-tbody">
+                                            <tr>
+                                                <td colspan="8" style="text-align:center; padding:24px; color:var(--muni-gray);">
+                                                    Sin sectores registrados para los criterios seleccionados. Métricas inicializadas en 0.
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -2244,6 +2381,6 @@
     <!-- Toast de Notificaciones -->
     <div id="toast-notificacion" class="toast-box hidden"></div>
 
-    <script src="app.js?v=8"></script>
+    <script src="app.js?v=9"></script>
 </body>
 </html>

@@ -9723,3 +9723,295 @@ html, body {
         font-size: 0.74rem;
     }
 }
+
+/* ==========================================================================
+   REPORTE ANALÍTICO CONSOLIDADO (FSAH-13 / HU-10) — PALETA 60-30-10
+   ========================================================================== */
+
+.admin-header-actions-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.btn-ir-reporte-hero {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 10px 16px !important;
+    font-size: 0.84rem !important;
+    font-weight: 700 !important;
+    border-radius: 10px !important;
+    color: #183B46 !important;
+    background: #FFFFFF !important;
+    border: 1.5px solid #C5A15D !important;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.btn-ir-reporte-hero:hover {
+    background: rgba(197, 161, 93, 0.14) !important;
+    transform: translateY(-1px);
+}
+
+.btn-ir-reporte-hero .ui-icon {
+    width: 16px;
+    height: 16px;
+    stroke: #183B46;
+}
+
+.admin-reporte-consolidado-card {
+    background: #FFFFFF;
+    border: 1px solid #E2DDD3;
+    border-top: 3px solid #183B46;
+    border-radius: 16px;
+    padding: 24px;
+    margin-top: 26px;
+    box-shadow: 0 4px 18px rgba(24, 59, 70, 0.05);
+}
+
+.admin-reporte-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding-bottom: 18px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid #EFECE3;
+}
+
+.admin-reporte-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.btn-reporte-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 13px !important;
+    font-size: 0.8rem !important;
+    font-weight: 600 !important;
+    cursor: pointer;
+}
+
+.btn-reporte-action .ui-icon {
+    width: 14px;
+    height: 14px;
+}
+
+.reporte-filtros-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    background: #FAF9F5;
+    border: 1px solid #E6E1D6;
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 20px;
+}
+
+.reporte-filtro-item label {
+    display: block;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: #183B46;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 6px;
+}
+
+.reporte-kpis-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 22px;
+}
+
+.reporte-kpi-box {
+    background: #FAF9F5;
+    border: 1px solid #E2DDD3;
+    border-top: 3px solid #183B46;
+    border-radius: 12px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.reporte-kpi-box.reporte-kpi-gold {
+    border-top-color: #C5A15D;
+}
+
+.reporte-kpi-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.reporte-kpi-label {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: #5B6B73;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.reporte-kpi-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: #FFFFFF;
+    border: 1px solid #E2DDD3;
+    color: #183B46;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.reporte-kpi-icon .ui-icon {
+    width: 16px;
+    height: 16px;
+    stroke: currentColor;
+}
+
+.reporte-kpi-value {
+    font-size: 1.55rem;
+    font-weight: 800;
+    color: #183B46;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+}
+
+.reporte-val-success {
+    color: #15803D;
+}
+
+.reporte-progress-track {
+    width: 100%;
+    height: 7px;
+    background: #E6E1D6;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.reporte-progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.28s ease;
+}
+
+.reporte-progress-fill.fill-teal {
+    background: #183B46;
+}
+
+.reporte-progress-fill.fill-gold {
+    background: #C5A15D;
+}
+
+.reporte-progress-fill.fill-danger {
+    background: #9E3B3B;
+}
+
+.reporte-kpi-sub {
+    font-size: 0.76rem;
+    color: #5B6B73;
+    line-height: 1.35;
+}
+
+.reporte-tabla-section {
+    margin-top: 6px;
+}
+
+.reporte-tabla-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.reporte-tabla-head h4 {
+    margin: 0;
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: #183B46;
+}
+
+.admin-reporte-table {
+    min-width: 720px;
+}
+
+.rep-pill-estado {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.rep-pill-activo {
+    background: #ECFDF5;
+    color: #15803D;
+    border: 1px solid #A7F3D0;
+}
+
+.rep-pill-sin-actividad {
+    background: #F4F2EC;
+    color: #5B6B73;
+    border: 1px solid #D9D4C7;
+}
+
+.rep-pill-alerta {
+    background: #FEF2F2;
+    color: #9E3B3B;
+    border: 1px solid #FECACA;
+}
+
+@media (max-width: 1024px) {
+    .reporte-kpis-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .admin-header-actions-group {
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .btn-ir-reporte-hero {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .admin-reporte-consolidado-card {
+        padding: 16px 14px;
+        margin-top: 18px;
+    }
+
+    .reporte-filtros-grid,
+    .reporte-kpis-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-reporte-actions {
+        width: 100%;
+    }
+
+    .admin-reporte-actions button {
+        flex: 1 1 auto;
+        justify-content: center;
+    }
+}

@@ -273,8 +273,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (barraSa) barraSa.classList.remove('hidden');
 
         // Actualizar pestaña activa en barra superior Superadmin
+        const moduloTabObjetivo = (modulo === 'REPORTES') ? 'CATASTRO' : modulo;
         document.querySelectorAll('.sa-op-tab').forEach(tab => {
-            tab.classList.toggle('active', tab.dataset.opModulo === modulo);
+            tab.classList.toggle('active', tab.dataset.opModulo === moduloTabObjetivo);
         });
 
         // Aislar contenedores antes de activar el módulo elegido
@@ -285,8 +286,16 @@ document.addEventListener('DOMContentLoaded', () => {
         ocultarResultadosFiscalizacion();
         detenerEscanerFiscalizacion();
 
-        if (modulo === 'CATASTRO') {
-            inicializarModuloCatastro();
+        if (modulo === 'CATASTRO' || modulo === 'REPORTES') {
+            inicializarModuloCatastro().then(() => {
+                if (modulo === 'REPORTES') {
+                    const secRep = document.getElementById('admin-seccion-reporte-consolidado');
+                    if (secRep) secRep.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                } else {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+            });
+            return;
         } else if (modulo === 'RESERVAS') {
             inicializarModuloReservas();
         } else if (modulo === 'FISCALIZACION') {
@@ -1501,6 +1510,7 @@ async function cargarTableroFeriasAdmin() {
 
                     mostrarNotificacion(`${json.mensaje}`);
                     await cargarTableroFeriasAdmin();
+                    await sincronizarFiltrosYReporteAdmin();
                 } catch (err) {
                     mostrarNotificacion(err.message, true);
                 }
@@ -2536,6 +2546,7 @@ function configurarBotonesEditorPlano() {
             adminViewEditor.classList.add('hidden');
             adminViewTablero.classList.remove('hidden');
             cargarTableroFeriasAdmin();
+            sincronizarFiltrosYReporteAdmin();
         };
     }
 
@@ -3617,8 +3628,10 @@ async function inicializarModuloCatastro() {
     adminViewTablero.classList.remove('hidden');
 
     configurarBandejaPagosAdmin();
+    configurarReporteConsolidadoAdmin();
     await cargarTableroFeriasAdmin();
     await cargarBandejaPagosAdmin();
+    await sincronizarFiltrosYReporteAdmin();
 }
 
 async function inicializarModuloReservas() {
@@ -4355,9 +4368,310 @@ async function procesarConciliacionAdmin(idPago, accion, motivoObservacion = nul
         mostrarNotificacion(data.mensaje || 'Dictamen registrado exitosamente.');
         await cargarBandejaPagosAdmin();
         await cargarTableroFeriasAdmin();
+        await sincronizarFiltrosYReporteAdmin();
     } catch (err) {
         mostrarNotificacion('Error al conciliar pago: ' + err.message, true);
     }
+}
+
+// ============================================================================
+// HISTORIA FSAH-13 / HU-10: REPORTE ANALÍTICO CONSOLIDADO (Aldo Yanasupo)
+// Ocupación de puestos, demanda eléctrica vs 15 kW, recaudación TUPA y actas
+// ============================================================================
+let reporteEventosInicializados = false;
+let cacheFiltrosReporte = { ferias: [], vias: [], sectores: [] };
+
+function configurarReporteConsolidadoAdmin() {
+    if (reporteEventosInicializados) return;
+    reporteEventosInicializados = true;
+
+    const btnIrReporte = document.getElementById('btn-ir-reporte-consolidado');
+    const selFeria = document.getElementById('rep-filtro-feria');
+    const selVia = document.getElementById('rep-filtro-via');
+    const selSector = document.getElementById('rep-filtro-sector');
+    const btnLimpiar = document.getElementById('btn-limpiar-filtros-reporte');
+    const btnActualizar = document.getElementById('btn-actualizar-reporte-admin');
+
+    if (btnIrReporte) {
+        btnIrReporte.addEventListener('click', () => {
+            sincronizarFiltrosYReporteAdmin();
+            const sec = document.getElementById('admin-seccion-reporte-consolidado');
+            if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+    }
+
+    if (selFeria) {
+        selFeria.addEventListener('change', () => {
+            repoblarSelectoresDependientesReporte();
+            cargarReporteConsolidadoAdmin();
+        });
+    }
+
+    if (selVia) {
+        selVia.addEventListener('change', () => {
+            repoblarSelectoresDependientesReporte();
+            cargarReporteConsolidadoAdmin();
+        });
+    }
+
+    if (selSector) {
+        selSector.addEventListener('change', () => {
+            cargarReporteConsolidadoAdmin();
+        });
+    }
+
+    if (btnLimpiar) {
+        btnLimpiar.addEventListener('click', () => {
+            if (selFeria) selFeria.value = 'TODAS';
+            if (selVia) selVia.value = 'TODAS';
+            repoblarSelectoresDependientesReporte();
+            if (selSector) selSector.value = 'TODOS';
+            cargarReporteConsolidadoAdmin();
+        });
+    }
+
+    if (btnActualizar) {
+        btnActualizar.addEventListener('click', async () => {
+            await sincronizarFiltrosYReporteAdmin();
+            mostrarNotificacion('Reporte analítico consolidado actualizado.');
+        });
+    }
+}
+
+function repoblarSelectoresDependientesReporte() {
+    const selFeria = document.getElementById('rep-filtro-feria');
+    const selVia = document.getElementById('rep-filtro-via');
+    const selSector = document.getElementById('rep-filtro-sector');
+    if (!selSector) return;
+
+    const feriaVal = selFeria ? selFeria.value : 'TODAS';
+    const viaVal = selVia ? selVia.value : 'TODAS';
+    const sectorPrevio = selSector.value;
+
+    let sectoresDisp = cacheFiltrosReporte.sectores || [];
+    if (feriaVal && feriaVal !== 'TODAS') {
+        sectoresDisp = sectoresDisp.filter(s => String(s.id_feria) === String(feriaVal));
+    }
+    if (viaVal && viaVal !== 'TODAS') {
+        sectoresDisp = sectoresDisp.filter(s => String(s.id_via) === String(viaVal));
+    }
+
+    selSector.innerHTML = '<option value="TODOS">Todos los sectores comerciales</option>';
+    sectoresDisp.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = String(s.id_sector);
+        opt.innerText = `${s.nombre_sector} (${s.giro_comercial || 'General'})`;
+        selSector.appendChild(opt);
+    });
+
+    if ([...selSector.options].some(o => o.value === sectorPrevio)) {
+        selSector.value = sectorPrevio;
+    } else {
+        selSector.value = 'TODOS';
+    }
+}
+
+async function sincronizarFiltrosYReporteAdmin() {
+    if (!sesionActiva || !sesionActiva.token) return;
+    const cardReporte = document.getElementById('admin-seccion-reporte-consolidado');
+
+    try {
+        const resFiltros = await fetch('/api/reportes/filtros', {
+            headers: { 'Authorization': `Bearer ${sesionActiva.token}` }
+        });
+
+        if (resFiltros.status === 403) {
+            if (cardReporte) cardReporte.classList.add('hidden');
+            return;
+        }
+        if (cardReporte) cardReporte.classList.remove('hidden');
+
+        const jsonFiltros = await resFiltros.json();
+        if (resFiltros.ok && jsonFiltros.ok && jsonFiltros.data) {
+            cacheFiltrosReporte = jsonFiltros.data;
+
+            const selFeria = document.getElementById('rep-filtro-feria');
+            const selVia = document.getElementById('rep-filtro-via');
+
+            if (selFeria) {
+                const prevFeria = selFeria.value;
+                selFeria.innerHTML = '<option value="TODAS">Todas las ferias registradas</option>';
+                (cacheFiltrosReporte.ferias || []).forEach(f => {
+                    const opt = document.createElement('option');
+                    opt.value = String(f.id_feria);
+                    opt.innerText = `${f.nombre} (${f.ordenanza_municipal})`;
+                    selFeria.appendChild(opt);
+                });
+                if ([...selFeria.options].some(o => o.value === prevFeria)) {
+                    selFeria.value = prevFeria;
+                }
+            }
+
+            if (selVia) {
+                const prevVia = selVia.value;
+                selVia.innerHTML = '<option value="TODAS">Todas las avenidas y vías</option>';
+                (cacheFiltrosReporte.vias || []).forEach(v => {
+                    const opt = document.createElement('option');
+                    opt.value = String(v.id_via);
+                    opt.innerText = `${v.nombre_via} (${v.tipo_via})`;
+                    selVia.appendChild(opt);
+                });
+                if ([...selVia.options].some(o => o.value === prevVia)) {
+                    selVia.value = prevVia;
+                }
+            }
+
+            repoblarSelectoresDependientesReporte();
+        }
+
+        await cargarReporteConsolidadoAdmin();
+    } catch (err) {
+        console.error('Error sincronizando filtros de reporte consolidado:', err);
+    }
+}
+
+async function cargarReporteConsolidadoAdmin() {
+    if (!sesionActiva || !sesionActiva.token) return;
+
+    const selFeria = document.getElementById('rep-filtro-feria');
+    const selVia = document.getElementById('rep-filtro-via');
+    const selSector = document.getElementById('rep-filtro-sector');
+
+    const url = new URL('/api/reportes/consolidado', window.location.origin);
+    if (selFeria && selFeria.value && selFeria.value !== 'TODAS') {
+        url.searchParams.set('id_feria', selFeria.value);
+    }
+    if (selVia && selVia.value && selVia.value !== 'TODAS') {
+        url.searchParams.set('id_via', selVia.value);
+    }
+    if (selSector && selSector.value && selSector.value !== 'TODOS') {
+        url.searchParams.set('id_sector', selSector.value);
+    }
+
+    try {
+        const res = await fetch(url.toString(), {
+            headers: { 'Authorization': `Bearer ${sesionActiva.token}` }
+        });
+        const json = await res.json();
+        if (!res.ok || !json.ok || !json.data) return;
+
+        renderizarReporteConsolidadoUI(json.data);
+    } catch (err) {
+        console.error('Error cargando reporte analítico consolidado:', err);
+    }
+}
+
+function renderizarReporteConsolidadoUI(reporte) {
+    const r = reporte.resumen || {};
+    const sectores = reporte.sectores || [];
+
+    const elOcupPct = document.getElementById('rep-kpi-ocupacion-pct');
+    const elBarOcup = document.getElementById('rep-bar-ocupacion');
+    const elOcupDet = document.getElementById('rep-kpi-ocupacion-det');
+
+    const pctOcup = Number(r.porcentaje_ocupacion || 0);
+    if (elOcupPct) elOcupPct.innerText = `${pctOcup.toFixed(1)}%`;
+    if (elBarOcup) elBarOcup.style.width = `${Math.min(100, Math.max(0, pctOcup))}%`;
+    if (elOcupDet) {
+        elOcupDet.innerText = `${r.puestos_ocupados || 0} ocupados de ${r.total_puestos || 0} puestos (${r.puestos_disponibles || 0} disp. • ${r.puestos_bloqueados || 0} bloq.)`;
+    }
+
+    const elEnergiaKw = document.getElementById('rep-kpi-energia-kw');
+    const elBarEnergia = document.getElementById('rep-bar-energia');
+    const elEnergiaDet = document.getElementById('rep-kpi-energia-det');
+
+    const consKw = Number(r.potencia_consumida_kw || 0);
+    const limKw = Number(r.limite_potencia_kw || 15);
+    const dispKw = Number(r.potencia_disponible_kw ?? Math.max(0, limKw - consKw));
+    const pctEnergia = Number(r.porcentaje_energia || 0);
+
+    if (elEnergiaKw) elEnergiaKw.innerText = `${consKw.toFixed(2)} / ${limKw.toFixed(2)} kW`;
+    if (elBarEnergia) {
+        elBarEnergia.style.width = `${Math.min(100, Math.max(0, pctEnergia))}%`;
+        elBarEnergia.className = `reporte-progress-fill ${pctEnergia >= 90 ? 'fill-danger' : 'fill-gold'}`;
+    }
+    if (elEnergiaDet) {
+        elEnergiaDet.innerText = `${pctEnergia.toFixed(1)}% del límite • Disponible: ${dispKw.toFixed(2)} kW`;
+    }
+
+    const elRecaudacion = document.getElementById('rep-kpi-recaudacion');
+    const elRecaudacionDet = document.getElementById('rep-kpi-recaudacion-det');
+    const montoRec = Number(r.recaudacion_tupa_soles || 0);
+    const montoRev = Number(r.recaudacion_en_revision_soles || 0);
+
+    if (elRecaudacion) elRecaudacion.innerText = `S/ ${montoRec.toFixed(2)}`;
+    if (elRecaudacionDet) {
+        elRecaudacionDet.innerText = `${r.pagos_conciliados || 0} pagos conciliados • En revisión: S/ ${montoRev.toFixed(2)}`;
+    }
+
+    const elActas = document.getElementById('rep-kpi-actas');
+    const elActasDet = document.getElementById('rep-kpi-actas-det');
+    const grav = r.actas_por_gravedad || { MUY_GRAVE: 0, GRAVE: 0, LEVE: 0 };
+
+    if (elActas) elActas.innerText = String(r.total_actas_infraccion || 0);
+    if (elActasDet) {
+        elActasDet.innerText = `Muy graves: ${grav.MUY_GRAVE || 0} • Graves: ${grav.GRAVE || 0} • Leves: ${grav.LEVE || 0}`;
+    }
+
+    const lblTotalSectores = document.getElementById('rep-lbl-total-sectores');
+    if (lblTotalSectores) {
+        lblTotalSectores.innerText = `${sectores.length} ${sectores.length === 1 ? 'sector evaluado' : 'sectores evaluados'}`;
+    }
+
+    const tbody = document.getElementById('rep-sectores-tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+
+    if (sectores.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="8" style="text-align:center; padding:24px; color:var(--muni-gray);">
+                    Sin sectores con puestos delimitados para el filtro seleccionado. Todas las métricas se mantienen en 0.
+                </td>
+            </tr>
+        `;
+        return;
+    }
+
+    sectores.forEach(sec => {
+        const tr = document.createElement('tr');
+        const sinActividad = sec.puestos_ocupados === 0 && sec.recaudacion_tupa_soles === 0 && sec.total_actas_infraccion === 0;
+        const alertaSobrecargaOCritico = sec.porcentaje_energia >= 90 || sec.total_actas_infraccion > 0;
+
+        let pillHtml = '<span class="rep-pill-estado rep-pill-activo">Operativo</span>';
+        if (sinActividad) {
+            pillHtml = '<span class="rep-pill-estado rep-pill-sin-actividad">Sin actividad (0%)</span>';
+        } else if (alertaSobrecargaOCritico) {
+            pillHtml = '<span class="rep-pill-estado rep-pill-alerta">Supervisión requerida</span>';
+        }
+
+        tr.innerHTML = `
+            <td>
+                <div style="font-weight:700; color:#183B46;">${sec.nombre_sector}</div>
+                <small style="color:#5B6B73;">${sec.nombre_feria} &bull; ${sec.ordenanza_municipal}</small>
+            </td>
+            <td>
+                <div style="font-weight:600;">${sec.nombre_via}</div>
+                <small style="color:#5B6B73;">${sec.ubicacion_calle || sec.tipo_via}</small>
+            </td>
+            <td>
+                <strong>${sec.puestos_ocupados}</strong> / ${sec.total_puestos}
+                <small style="display:block; color:#5B6B73;">${sec.puestos_disponibles} disp. &bull; ${sec.puestos_bloqueados} bloq.</small>
+            </td>
+            <td><strong style="color:#183B46;">${Number(sec.porcentaje_ocupacion || 0).toFixed(1)}%</strong></td>
+            <td>
+                <strong>${Number(sec.potencia_consumida_kw || 0).toFixed(2)}</strong> / ${Number(sec.limite_potencia_kw || 15).toFixed(2)} kW
+                <small style="display:block; color:#5B6B73;">${Number(sec.porcentaje_energia || 0).toFixed(1)}% usado</small>
+            </td>
+            <td>
+                <strong style="color:#15803D;">S/ ${Number(sec.recaudacion_tupa_soles || 0).toFixed(2)}</strong>
+                ${sec.recaudacion_en_revision_soles > 0 ? `<small style="display:block; color:#A68342;">Rev: S/ ${Number(sec.recaudacion_en_revision_soles).toFixed(2)}</small>` : ''}
+            </td>
+            <td><strong>${sec.total_actas_infraccion || 0}</strong></td>
+            <td>${pillHtml}</td>
+        `;
+        tbody.appendChild(tr);
+    });
 }
 
 // ============================================================================

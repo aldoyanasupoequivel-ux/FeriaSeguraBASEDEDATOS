@@ -17,6 +17,7 @@ const credencialService = require('./src/services/credencialService');
 const fiscalizacionService = require('./src/services/fiscalizacionService');
 const pagoService = require('./src/services/pagoService');
 const infraccionService = require('./src/services/infraccionService');
+const reporteService = require('./src/services/reporteService');
 const comerciantesRouter = require('./src/routes/comerciantes');
 const { db, inicializarMatrizACL } = require('./src/db');
 
@@ -1174,6 +1175,45 @@ app.get('/api/infracciones/todas', requerirAccesoFiscalizacion, (req, res) => {
         return res.json({ ok: true, data: actas });
     } catch (error) {
         return res.status(500).json({ ok: false, error: error.message });
+    }
+});
+
+// ============================================================================
+// ENDPOINTS: REPORTE ANALÍTICO CONSOLIDADO (FSAH-13 / HU-10 - Aldo Yanasupo)
+// Ocupación de puestos, demanda eléctrica vs 15 kW, recaudación TUPA y actas
+// Protegido por Matriz Dinámica ACL (Permiso 15: DASHBOARD_CONSOLIDADO)
+// ============================================================================
+
+app.get('/api/reportes/filtros', requerirPermiso('DASHBOARD_CONSOLIDADO'), (req, res) => {
+    try {
+        const filtros = reporteService.obtenerFiltrosReporte();
+        return res.json({ ok: true, data: filtros });
+    } catch (error) {
+        return res.status(500).json({ ok: false, error: error.message });
+    }
+});
+
+app.get('/api/reportes/consolidado', requerirPermiso('DASHBOARD_CONSOLIDADO'), (req, res) => {
+    try {
+        pagoService.verificarExpiracionReservas({ ipOrigen: req.ip || '127.0.0.1' });
+
+        const { id_feria, id_via, id_sector } = req.query;
+        const reporte = reporteService.generarReporteConsolidado({
+            id_feria,
+            id_via,
+            id_sector
+        });
+
+        return res.json({
+            ok: true,
+            data: reporte
+        });
+    } catch (error) {
+        const status = error.status || 400;
+        return res.status(status).json({
+            ok: false,
+            error: error.message
+        });
     }
 });
 
