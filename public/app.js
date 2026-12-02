@@ -2960,9 +2960,6 @@ async function verificarReservaActivaComerciante() {
         const boxRelojCat = document.getElementById('box-temporizador-cat');
         const bannerPlano = document.getElementById('banner-exito-reserva');
         const btnCancelar = document.getElementById('btn-cancelar-mi-reserva');
-        const btnSimularPlano = document.getElementById('btn-simular-pago-tupa');
-        const btnSimularCat = document.getElementById('btn-simular-pago-tupa-cat');
-        const btnSimularBanner = document.getElementById('btn-simular-pago-tupa-banner');
         const alertaObsCat = document.getElementById('alerta-observacion-voucher-cat');
         const alertaObsPlano = document.getElementById('alerta-observacion-voucher-plano');
         const tituloObsCat = document.getElementById('obs-comerciante-titulo-cat');
@@ -2976,13 +2973,14 @@ async function verificarReservaActivaComerciante() {
 
         if (data.ok && data.data && ['PENDIENTE_PAGO', 'PAGO_EN_REVISION', 'AUTORIZADO', 'AUTORIZADA'].includes(data.data.estado_reserva)) {
             const idReservaPuesto = data.data.id_puesto;
-            let codigoPuesto = data.data.codigo_puesto || `Puesto #${idReservaPuesto}`;
+            let codigoPuesto = data.data.codigo_puesto || `#${idReservaPuesto}`;
             if (!data.data.codigo_puesto && feriaSeleccionadaComerciante && feriaSeleccionadaComerciante.puestos) {
                 const p = feriaSeleccionadaComerciante.puestos.find(x => x.id_puesto === idReservaPuesto);
                 if (p) codigoPuesto = p.codigo_puesto;
             }
+            const etiquetaPuesto = /^puesto\b/i.test(String(codigoPuesto)) ? codigoPuesto : `Puesto ${codigoPuesto}`;
             data.data.codigo_puesto = codigoPuesto;
-            if (txtPuesto) txtPuesto.innerText = `Tiene reservado el Puesto ${codigoPuesto}`;
+            if (txtPuesto) txtPuesto.innerText = `Tiene reservado el ${etiquetaPuesto}`;
 
             // Actualizar badge de energía asignada (HU-05)
             const badgeLuz = document.getElementById('texto-reserva-activa-luz');
@@ -3003,35 +3001,32 @@ async function verificarReservaActivaComerciante() {
 
             if (esAutorizado) {
                 // Estado AUTORIZADO (Criterio 1: Habilitado para descarga de ficha oficial)
-                if (txtPuesto) txtPuesto.innerHTML = `<span style="color:#15803D; display:inline-flex; align-items:center; gap:4px;"><svg class="ui-icon" style="width:14px;height:14px;stroke:#15803D;" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> AUTORIZADO:</span> Puesto ${codigoPuesto}`;
+                if (txtPuesto) txtPuesto.innerHTML = `<span style="color:#15803D; display:inline-flex; align-items:center; gap:4px;"><svg class="ui-icon" style="width:14px;height:14px;stroke:#15803D;" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> AUTORIZADO:</span> ${etiquetaPuesto}`;
                 if (txtSub) txtSub.innerText = 'Tasa municipal TUPA validada. Su Ficha Oficial con Código QR firmado está lista para descargar.';
                 if (bannerActiva) {
                     bannerActiva.classList.remove('hidden');
                     bannerActiva.style.borderLeft = '4px solid #15803D';
                 }
 
-                if (tituloCat) tituloCat.innerHTML = `¡Puesto ${codigoPuesto} Adjudicado Oficialmente!`;
+                if (tituloCat) tituloCat.innerHTML = `¡${etiquetaPuesto} Adjudicado Oficialmente!`;
                 if (txtCat) txtCat.innerText = 'Pago TUPA acreditado. Ya puede descargar su Ficha Municipal de Autorización con Código QR.';
                 if (boxRelojCat) boxRelojCat.classList.add('hidden');
                 if (bannerCat) bannerCat.classList.remove('hidden');
 
                 if (btnCancelar) btnCancelar.classList.add('hidden');
-                if (btnSimularPlano) btnSimularPlano.classList.add('hidden');
-                if (btnSimularCat) btnSimularCat.classList.add('hidden');
-                if (btnSimularBanner) btnSimularBanner.classList.add('hidden');
 
                 const triggers = document.querySelectorAll('.btn-adjuntar-tupa-trigger');
                 triggers.forEach(t => t.classList.add('hidden'));
             } else if (esRevision) {
                 // Estado PAGO_EN_REVISION: Voucher adjuntado (HU-06 Criterio 1)
-                if (txtPuesto) txtPuesto.innerHTML = `<span class="badge-pago-revision"><svg class="ui-icon" style="width:13px;height:13px;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 14 14"/></svg> PAGO EN REVISIÓN</span> Puesto ${codigoPuesto}`;
+                if (txtPuesto) txtPuesto.innerHTML = `<span class="badge-pago-revision"><svg class="ui-icon" style="width:13px;height:13px;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 14 14"/></svg> PAGO EN REVISIÓN</span> ${etiquetaPuesto}`;
                 if (txtSub) txtSub.innerText = 'Su comprobante de tasa TUPA fue adjuntado correctamente y está siendo conciliado por la Subgerencia de Comercio.';
                 if (bannerActiva) {
                     bannerActiva.classList.remove('hidden');
                     bannerActiva.style.borderLeft = '4px solid #C5A15D';
                 }
 
-                if (tituloCat) tituloCat.innerHTML = `¡Pago en Revisión - Puesto ${codigoPuesto}!`;
+                if (tituloCat) tituloCat.innerHTML = `¡Pago en Revisión - ${etiquetaPuesto}!`;
                 if (txtCat) txtCat.innerText = 'Comprobante TUPA en validación municipal. Su autorización formal se emitirá al verificar el pago.';
                 if (boxRelojCat) boxRelojCat.classList.remove('hidden');
                 if (bannerCat) bannerCat.classList.remove('hidden');
@@ -3329,34 +3324,6 @@ async function descargarAutorizacionOficial() {
     }
 }
 
-async function simularValidacionPagoTupa() {
-    if (!sesionActiva || !sesionActiva.token) return;
-    try {
-        mostrarNotificacion('Validando pago TUPA en caja municipal...');
-        const res = await fetch('/api/reservas/mi-reserva/aprobar-pago', {
-            method: 'POST',
-            headers: { 'Authorization': `Bearer ${sesionActiva.token}` }
-        });
-        const data = await res.json();
-        if (data.ok) {
-            mostrarNotificacion('¡Pago TUPA validado con éxito! Postulación autorizada.');
-            await verificarReservaActivaComerciante();
-            if (feriaSeleccionadaComerciante) {
-                // Actualizar estado del puesto en el plano
-                if (data.reserva && feriaSeleccionadaComerciante.puestos) {
-                    const puesto = feriaSeleccionadaComerciante.puestos.find(p => p.id_puesto === data.reserva.id_puesto);
-                    if (puesto) puesto.estado = 'AUTORIZADO';
-                }
-                cargarPlanoFeriaComerciante(feriaSeleccionadaComerciante);
-            }
-        } else {
-            mostrarNotificacion(data.error || 'No se pudo validar el pago.', true);
-        }
-    } catch (err) {
-        mostrarNotificacion(err.message, true);
-    }
-}
-
 async function abrirModalReservaComerciante(puesto) {
     puestoSeleccionadoParaReserva = puesto;
     reservaModalCodigo.innerText = `PUESTO ${puesto.codigo_puesto}`;
@@ -3650,12 +3617,6 @@ async function inicializarModuloReservas() {
         if (btn) btn.onclick = descargarAutorizacionOficial;
     });
 
-    // Configurar botones de simulación de pago TUPA (FSAH-9)
-    ['btn-simular-pago-tupa', 'btn-simular-pago-tupa-cat', 'btn-simular-pago-tupa-banner'].forEach(id => {
-        const btn = document.getElementById(id);
-        if (btn) btn.onclick = simularValidacionPagoTupa;
-    });
-
     inicializarModuloPagoTupa();
 
     // Mostrar catálogo de ferias por defecto
@@ -3786,13 +3747,6 @@ function inicializarModuloPagoTupa() {
         };
     }
 
-    if (btnTupaVoucherDemo) {
-        btnTupaVoucherDemo.onclick = (e) => {
-            e.stopPropagation();
-            cargarVoucherDemoTupa();
-        };
-    }
-
     const selectMedioPago = document.getElementById('tupa-medio-pago');
     if (selectMedioPago) {
         selectMedioPago.onchange = actualizarGuiaMedioPagoTupa;
@@ -3851,38 +3805,6 @@ function limpiarFotoVoucher() {
     if (tupaVoucherPreviewImg) tupaVoucherPreviewImg.src = '';
     if (tupaVoucherPlaceholder) tupaVoucherPlaceholder.classList.remove('hidden');
     if (tupaVoucherPreviewBox) tupaVoucherPreviewBox.classList.add('hidden');
-}
-
-function cargarVoucherDemoTupa() {
-    const numRandom = Math.floor(1000 + Math.random() * 9000);
-    const codigoGenerado = `REC-2026-${numRandom}`;
-    if (inputTupaNumRecibo) inputTupaNumRecibo.value = codigoGenerado;
-
-    const codPuesto = (reservaActivaComercianteCache && reservaActivaComercianteCache.codigo_puesto)
-        ? reservaActivaComercianteCache.codigo_puesto
-        : 'REGISTRADO 2.00 x 2.00 m';
-    const montoTupa = Number((reservaActivaComercianteCache && reservaActivaComercianteCache.precio_tupa) || 45).toFixed(2);
-
-    // Generar comprobante oficial de caja municipal en SVG con datos institucionales
-    const svgDemo = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240" width="400" height="240">
-        <rect width="400" height="240" fill="#FFFFFF" stroke="#183B46" stroke-width="3" rx="8"/>
-        <rect width="400" height="42" fill="#183B46" rx="8"/>
-        <text x="200" y="26" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#F4F2EC" text-anchor="middle">MUNICIPALIDAD PROVINCIAL DE HUAMANGA</text>
-        <text x="200" y="60" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#183B46" text-anchor="middle">CAJA MUNICIPAL - COMPROBANTE DE PAGO TUPA</text>
-        <line x1="20" y1="72" x2="380" y2="72" stroke="#E2DDD3" stroke-width="1.5"/>
-        <text x="30" y="95" font-family="monospace" font-size="12" fill="#14262E">N° COMPROBANTE : ${codigoGenerado}</text>
-        <text x="30" y="118" font-family="monospace" font-size="12" fill="#14262E">CONCEPTO       : TASA USO TEMPORAL DE VÍA</text>
-        <text x="30" y="141" font-family="monospace" font-size="12" fill="#14262E">FECHA EMISIÓN  : ${new Date().toLocaleDateString('es-PE')} ${new Date().toLocaleTimeString('es-PE')}</text>
-        <text x="30" y="164" font-family="monospace" font-size="12" fill="#14262E">PUESTO FERIAL  : ${codPuesto}</text>
-        <line x1="20" y1="180" x2="380" y2="180" stroke="#E2DDD3" stroke-width="1.5"/>
-        <text x="30" y="210" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#15803D">TOTAL ABONADO : S/ ${montoTupa}</text>
-        <rect x="270" y="190" width="100" height="28" fill="#FEF3C7" stroke="#FCD34D" rx="4"/>
-        <text x="320" y="209" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#92400E" text-anchor="middle">PAGADO CAJA</text>
-    </svg>`;
-
-    const dataUrl = 'data:image/svg+xml;utf8,' + encodeURIComponent(svgDemo);
-    establecerFotoVoucher(dataUrl);
-    mostrarNotificacion('Comprobante demo de Caja Municipal cargado exitosamente.');
 }
 
 function mostrarErrorModalTupa(mensaje) {
@@ -4732,51 +4654,10 @@ const btnAlertaReintentar = document.getElementById('btn-alerta-reintentar');
 
 const fiscalizacionManualInput = document.getElementById('fiscalizacion-manual-input');
 const btnVerificarManual = document.getElementById('btn-verificar-manual');
-const btnDemoConforme = document.getElementById('btn-demo-conforme');
-const btnDemoAdulterado = document.getElementById('btn-demo-adulterado');
-const btnDemoNoPago = document.getElementById('btn-demo-no-pago');
+const btnSubirImagenQr = document.getElementById('btn-subir-imagen-qr');
+const inputFiscQrArchivo = document.getElementById('input-fisc-qr-archivo');
 const btnActualizarHistorialFisc = document.getElementById('btn-actualizar-historial-fisc');
 const fiscalizacionHistorialTbody = document.getElementById('fiscalizacion-historial-tbody');
-
-// Payloads de Demostración para Simulación de Campo
-const DEMO_QR_CONFORME = JSON.stringify({
-    id_reserva: 101,
-    dni: '45871234',
-    titular: 'Rosa Gutiérrez Prado',
-    codigo_puesto: 'MC-ART-01',
-    giro_comercial: 'ARTESANIAS',
-    feria: 'Feria Navideña Huamanga 2026',
-    ordenanza: 'OM-045-2026-MPH',
-    estado: 'AUTORIZADO',
-    firma_digital: 'ae8201b5a8d4c150732402def89ed9f8fb4b86c286607c53bbcebd8dcb25c19b',
-    firmado_en: '2026-11-20T10:00:00Z'
-}, null, 2);
-
-const DEMO_QR_ADULTERADO = JSON.stringify({
-    id_reserva: 101,
-    dni: '99999999',
-    titular: 'Intento de Suplantación Ilícita',
-    codigo_puesto: 'MC-ART-01',
-    giro_comercial: 'ARTESANIAS',
-    feria: 'Feria Navideña Huamanga 2026',
-    ordenanza: 'OM-045-2026-MPH',
-    estado: 'AUTORIZADO',
-    firma_digital: 'ffeeddccbbaa00112233445566778899aabbccddeeff00112233445566778899',
-    firmado_en: '2026-11-23T12:00:00Z'
-}, null, 2);
-
-const DEMO_QR_NO_PAGO = JSON.stringify({
-    id_reserva: 999,
-    dni: '70891234',
-    titular: 'Comerciante en Trámite',
-    codigo_puesto: 'MC-ART-02',
-    giro_comercial: 'TEXTILES',
-    feria: 'Feria Navideña Huamanga 2026',
-    ordenanza: 'OM-045-2026-MPH',
-    estado: 'PENDIENTE_PAGO',
-    firma_digital: '1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef',
-    firmado_en: '2026-11-23T12:00:00Z'
-}, null, 2);
 
 function inicializarModuloFiscalizacion(usuario) {
     if (fiscalizacionInspectorCodigo && usuario) {
@@ -4810,30 +4691,31 @@ function vincularEventosFiscalizacion() {
         btnVerificarManual.addEventListener('click', () => {
             const raw = fiscalizacionManualInput ? fiscalizacionManualInput.value.trim() : '';
             if (!raw) {
-                mostrarNotificacion('Ingrese o seleccione un payload QR para verificar.', true);
+                mostrarNotificacion('Pegue el contenido firmado del código QR para validarlo.', true);
                 return;
             }
             procesarVerificacionQR(raw);
         });
     }
 
-    // Presets del simulador
-    if (btnDemoConforme) {
-        btnDemoConforme.addEventListener('click', () => {
-            if (fiscalizacionManualInput) fiscalizacionManualInput.value = DEMO_QR_CONFORME;
-            procesarVerificacionQR(DEMO_QR_CONFORME);
-        });
-    }
-    if (btnDemoAdulterado) {
-        btnDemoAdulterado.addEventListener('click', () => {
-            if (fiscalizacionManualInput) fiscalizacionManualInput.value = DEMO_QR_ADULTERADO;
-            procesarVerificacionQR(DEMO_QR_ADULTERADO);
-        });
-    }
-    if (btnDemoNoPago) {
-        btnDemoNoPago.addEventListener('click', () => {
-            if (fiscalizacionManualInput) fiscalizacionManualInput.value = DEMO_QR_NO_PAGO;
-            procesarVerificacionQR(DEMO_QR_NO_PAGO);
+    if (btnSubirImagenQr && inputFiscQrArchivo) {
+        btnSubirImagenQr.addEventListener('click', () => inputFiscQrArchivo.click());
+        inputFiscQrArchivo.addEventListener('change', async (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            try {
+                if (typeof Html5Qrcode === 'undefined') {
+                    mostrarNotificacion('El lector óptico QR no se encuentra cargado.', true);
+                    return;
+                }
+                const lectorArchivo = new Html5Qrcode('qr-file-reader-temp');
+                const decodedText = await lectorArchivo.scanFile(file, false);
+                await procesarVerificacionQR(decodedText);
+            } catch (_) {
+                mostrarNotificacion('No se detectó un código QR legible en la imagen seleccionada.', true);
+            } finally {
+                inputFiscQrArchivo.value = '';
+            }
         });
     }
 
@@ -4917,9 +4799,9 @@ async function iniciarCamaraFiscalizacion() {
         } catch (errSecundario) {
             detenerEscanerFiscalizacion();
             if (scannerStatusText) {
-                scannerStatusText.innerText = 'No se pudo acceder a la cámara o permiso denegado. Utilice el simulador inferior.';
+                scannerStatusText.innerText = 'No se pudo acceder a la cámara. Puede verificar subiendo una imagen o captura del código QR.';
             }
-            mostrarNotificacion('Cámara no disponible. Puede usar los botones del simulador inferior.', true);
+            mostrarNotificacion('Cámara no disponible. Utilice la opción de lectura desde imagen QR.', true);
         }
     }
 }
@@ -5336,50 +5218,10 @@ function configurarEventosActasFiscalizacion() {
         });
     }
 
-    const btnFotoSobrecarga = document.getElementById('btn-foto-ejemplo-sobrecarga');
-    if (btnFotoSobrecarga) {
-        btnFotoSobrecarga.addEventListener('click', () => {
-            fotoEvidenciaActual = generarEvidenciaDemoSVG('SOBRECARGA ELÉCTRICA DETECTADA', 'Cocina 2500W con cable mellizo sin protección termomagnética', '#9E3B3B');
-            if (imgPreview) imgPreview.src = fotoEvidenciaActual;
-            if (photoPrompt) photoPrompt.classList.add('hidden');
-            if (previewContainer) previewContainer.classList.remove('hidden');
-            mostrarNotificacion('Evidencia de sobrecarga eléctrica cargada.');
-        });
-    }
-
-    const btnFotoPirotecnia = document.getElementById('btn-foto-ejemplo-pirotecnia');
-    if (btnFotoPirotecnia) {
-        btnFotoPirotecnia.addEventListener('click', () => {
-            fotoEvidenciaActual = generarEvidenciaDemoSVG('PIROTECNIA PROHIBIDA INCAUTADA', 'Artefactos inflamables no autorizados decomisados en operativo', '#B45309');
-            if (imgPreview) imgPreview.src = fotoEvidenciaActual;
-            if (photoPrompt) photoPrompt.classList.add('hidden');
-            if (previewContainer) previewContainer.classList.remove('hidden');
-            mostrarNotificacion('Evidencia de pirotecnia prohibida cargada.');
-        });
-    }
-
     const btnGuardarActa = document.getElementById('btn-guardar-acta-infraccion');
     if (btnGuardarActa) {
         btnGuardarActa.addEventListener('click', ejecutarLevantamientoActa);
     }
-}
-
-function generarEvidenciaDemoSVG(titulo, detalle, colorBanner) {
-    const svgString = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="350" viewBox="0 0 600 350">
-        <rect width="600" height="350" fill="#183B46"/>
-        <rect x="20" y="20" width="560" height="310" rx="8" fill="#F4F2EC" stroke="${colorBanner}" stroke-width="4"/>
-        <rect x="20" y="20" width="560" height="55" rx="8" fill="${colorBanner}"/>
-        <text x="40" y="55" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#FFFFFF">EVIDENCIA FOTOGRÁFICA MUNICIPAL MPH</text>
-        <text x="40" y="115" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#183B46">${titulo}</text>
-        <text x="40" y="150" font-family="Arial, sans-serif" font-size="14" fill="#334155">${detalle}</text>
-        <line x1="40" y1="180" x2="560" y2="180" stroke="#D9D4C7" stroke-width="2"/>
-        <text x="40" y="215" font-family="Arial, sans-serif" font-size="13" fill="#5B6B73">OPERATIVO: Subgerencia de Serenazgo y Fiscalización</text>
-        <text x="40" y="240" font-family="Arial, sans-serif" font-size="13" fill="#5B6B73">FECHA/HORA: ${new Date().toLocaleString('es-PE')}</text>
-        <text x="40" y="265" font-family="Arial, sans-serif" font-size="13" fill="#5B6B73">JURISDICCIÓN: Municipalidad Provincial de Huamanga</text>
-        <rect x="40" y="285" width="160" height="28" rx="4" fill="#183B46"/>
-        <text x="52" y="304" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#C5A15D">REGISTRO OFICIAL</text>
-    </svg>`;
-    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgString);
 }
 
 function ejecutarLevantamientoActa() {

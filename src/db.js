@@ -205,11 +205,8 @@ const db = {
         { id_artefacto: 10, nombre_equipo: 'Máquina de Café / Hervidor Eléctrico', potencia_nominal_w: 1000 }
     ],
 
-    // Artefactos eléctricos declarados por reserva (3FN)
-    reserva_artefactos: [
-        { id: 1, id_reserva: 101, id_artefacto: 1, cantidad: 2, potencia_nominal_w: 20, potencia_subtotal_w: 40 },
-        { id: 2, id_reserva: 101, id_artefacto: 2, cantidad: 1, potencia_nominal_w: 15, potencia_subtotal_w: 15 }
-    ],
+    // Artefactos eléctricos declarados por reserva (3FN) — inicia vacío en producción
+    reserva_artefactos: [],
 
     // MÓDULO 5: FORMALIZACIÓN Y VALIDACIÓN DE PAGOS TUPA (FSAH-9 / HU-06 - Edson Huaman)
     pagos_tupa: [],
@@ -546,22 +543,9 @@ function inicializarMatrizACL() {
     });
 }
 
+// En arranque de producción solo se inicializa la Matriz ACL de roles y permisos.
+// Las ferias, sectores, puestos, reservas, pagos y actas inician completamente limpios (en 0).
 inicializarMatrizACL();
-reiniciarCatastro();
-
-// Semilla de reserva autorizada para demostración en entorno de desarrollo local (FSAH-10 / FSAH-11)
-// Limitada estrictamente a desarrollo y ejecución manual (excluye entorno de pruebas 'test')
-if (process.env.NODE_ENV !== 'test') {
-    db.reservas.push({
-        id_reserva: 101,
-        id_comerciante: 1,
-        id_puesto: 1,
-        fecha_reserva: new Date('2026-11-20T10:00:00Z'),
-        fecha_vencimiento_24h: new Date('2026-12-31T23:59:59Z'),
-        estado_reserva: 'AUTORIZADO',
-        total_potencia_w: 55
-    });
-}
 
 module.exports = {
     db,

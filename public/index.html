@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistema Integrado FeriaSegura - Municipalidad Provincial de Huamanga</title>
-    <link rel="stylesheet" href="styles.css?v=9">
+    <link rel="stylesheet" href="styles.css?v=10">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1045,7 +1045,6 @@
                                         <button type="button" id="btn-abrir-pago-tupa-cat" class="btn-clean-secondary btn-adjuntar-tupa-trigger" style="background:#C5A15D; color:#14262E; font-weight:600; padding:8px 14px; border-radius:6px; font-size:12px; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
                                             <svg class="ui-icon" viewBox="0 0 24 24" style="stroke:currentColor; width:15px; height:15px;"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg> Adjuntar Comprobante TUPA
                                         </button>
-                                        <button type="button" id="btn-simular-pago-tupa-cat" class="hidden"></button>
                                     </div>
                                 </div>
                             </div>
@@ -1120,7 +1119,6 @@
                                 <button type="button" id="btn-abrir-pago-tupa-activa" class="btn-clean-secondary btn-adjuntar-tupa-trigger" style="background:#C5A15D; color:#14262E; font-weight:600; padding:8px 14px; border-radius:6px; font-size:12px; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
                                     <svg class="ui-icon" viewBox="0 0 24 24" style="stroke:currentColor; width:15px; height:15px;"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg> Adjuntar Comprobante TUPA
                                 </button>
-                                <button type="button" id="btn-simular-pago-tupa" class="hidden"></button>
                                 <button type="button" id="btn-cancelar-mi-reserva" class="btn-cancel-reserva-activa">
                                     <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg> Cancelar Reserva / Elegir otro puesto
                                 </button>
@@ -1155,7 +1153,6 @@
                                         <button type="button" id="btn-abrir-pago-tupa-banner" class="btn-clean-secondary btn-adjuntar-tupa-trigger" style="background:#C5A15D; color:#14262E; font-weight:600; padding:8px 14px; border-radius:6px; font-size:12px; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
                                             <svg class="ui-icon" viewBox="0 0 24 24" style="stroke:currentColor; width:15px; height:15px;"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg> Adjuntar Comprobante TUPA
                                         </button>
-                                        <button type="button" id="btn-simular-pago-tupa-banner" class="hidden"></button>
                                     </div>
                                 </div>
                             </div>
@@ -1252,55 +1249,39 @@
                             </div>
                         </div>
 
-                        <!-- Módulo de Simulación / Ingreso Alternativo para Pruebas en Escritorio -->
+                        <!-- Verificación Alternativa por Imagen de Credencial o Código Criptográfico -->
                         <div class="fiscalizacion-simulador-card">
                             <div class="simulador-header">
                                 <div class="simulador-titulo-box">
-                                    <svg class="ui-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-                                    <h4>Simulador y Verificación Manual</h4>
+                                    <svg class="ui-icon" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+                                    <h4>Verificación por Imagen o Código QR</h4>
                                 </div>
-                                <span class="badge-modo-pruebas">Entorno de Pruebas</span>
+                                <span class="badge-modo-pruebas">Lectura Alternativa</span>
                             </div>
-                            <p class="simulador-desc">Permite ingresar o simular credenciales QR para validar fiscalización en dispositivos sin cámara activa.</p>
-                            
-                            <div class="simulador-presets">
-                                <button type="button" class="btn-preset btn-preset-conforme" id="btn-demo-conforme">
-                                    <div class="preset-indicador"></div>
-                                    <div class="preset-info">
-                                        <strong>Credencial Válida Autorizada</strong>
-                                        <small>Titular conforme con pago validado y firma auténtica</small>
-                                    </div>
-                                </button>
-                                <button type="button" class="btn-preset btn-preset-adulterado" id="btn-demo-adulterado">
-                                    <div class="preset-indicador"></div>
-                                    <div class="preset-info">
-                                        <strong>Credencial con Firma Adulterada</strong>
-                                        <small>Firma digital HMAC-SHA256 corrupta o manipulada</small>
-                                    </div>
-                                </button>
-                                <button type="button" class="btn-preset btn-preset-no-pago" id="btn-demo-no-pago">
-                                    <div class="preset-indicador"></div>
-                                    <div class="preset-info">
-                                        <strong>Credencial Sin Pago Validado</strong>
-                                        <small>Postulación pendiente de abono de tasa TUPA</small>
-                                    </div>
+                            <p class="simulador-desc">Si el dispositivo no dispone de cámara activa, suba una fotografía o captura del código QR de la Ficha Municipal para validar su firma digital.</p>
+
+                            <div class="fisc-qr-file-upload-box">
+                                <input type="file" id="input-fisc-qr-archivo" accept="image/*" class="hidden">
+                                <div id="qr-file-reader-temp" class="hidden"></div>
+                                <button type="button" id="btn-subir-imagen-qr" class="btn-fiscalizacion btn-iniciar" style="width:100%; justify-content:center; margin-bottom:12px;">
+                                    <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                    <span>Subir Imagen o Captura del QR</span>
                                 </button>
                             </div>
 
                             <details class="simulador-manual-accordion">
                                 <summary class="simulador-accordion-trigger">
-                                    <span>Ingresar o editar payload JSON manualmente</span>
+                                    <span>Verificar mediante cadena criptográfica del QR</span>
                                     <svg class="ui-icon icon-chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
                                 </summary>
                                 <div class="simulador-manual-content">
-                                    <textarea id="fiscalizacion-manual-input" class="textarea-simulador" rows="3" placeholder='Pegue texto JSON del código QR o use las opciones de arriba...'></textarea>
+                                    <textarea id="fiscalizacion-manual-input" class="textarea-simulador" rows="3" placeholder="Pegue el contenido firmado del código QR para validación directa..."></textarea>
+                                    <button type="button" id="btn-verificar-manual" class="btn-fiscalizacion btn-secundario" style="margin-top:10px; width:100%; justify-content:center;">
+                                        <svg class="ui-icon" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                                        <span>Validar Firma Criptográfica</span>
+                                    </button>
                                 </div>
                             </details>
-
-                            <button type="button" id="btn-verificar-manual" class="btn-fiscalizacion btn-secundario">
-                                <svg class="ui-icon" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-                                <span>Verificar Código Ingresado</span>
-                            </button>
                         </div>
                     </div>
 
@@ -1583,14 +1564,6 @@
                                                 </button>
                                             </div>
                                         </div>
-                                    </div>
-                                    <div class="fisc-test-photo-bar">
-                                        <button type="button" id="btn-foto-ejemplo-sobrecarga" class="btn-link-action">
-                                            <svg class="ui-icon" style="width:13px;height:13px;" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Simular evidencia de sobrecarga
-                                        </button>
-                                        <button type="button" id="btn-foto-ejemplo-pirotecnia" class="btn-link-action">
-                                            <svg class="ui-icon" style="width:13px;height:13px;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> Simular evidencia de pirotecnia
-                                        </button>
                                     </div>
                                 </div>
 
@@ -2259,12 +2232,6 @@
                                 <button type="button" id="btn-tupa-quitar-foto" class="btn-quitar-voucher">&times; Quitar foto</button>
                             </div>
                         </div>
-
-                        <div style="margin-top: 8px; display: flex; justify-content: flex-end;">
-                            <button type="button" id="btn-tupa-voucher-demo" class="btn-clean-secondary" style="font-size:11px; padding:4px 10px; border-radius:4px; display:inline-flex; align-items:center; gap:4px; cursor:pointer;">
-                                <svg class="ui-icon" viewBox="0 0 24 24" style="width:13px; height:13px;"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> Cargar Comprobante Oficial Demo
-                            </button>
-                        </div>
                     </div>
 
                     <div id="tupa-alerta-mensaje" class="banner-alerta banner-alerta-rojo hidden" style="margin-top: 10px;">
@@ -2381,6 +2348,6 @@
     <!-- Toast de Notificaciones -->
     <div id="toast-notificacion" class="toast-box hidden"></div>
 
-    <script src="app.js?v=9"></script>
+    <script src="app.js?v=10"></script>
 </body>
 </html>

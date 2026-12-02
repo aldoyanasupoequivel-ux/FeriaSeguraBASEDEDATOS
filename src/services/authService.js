@@ -177,22 +177,43 @@ class AuthService {
             }
 
             if (!perfilComerciante && db.comerciantes) {
-                perfilComerciante = db.comerciantes.find(c => c.id_usuario === usuario.id_usuario || c.dni === usuario.identificador);
+                perfilComerciante = db.comerciantes.find(c => c.dni === usuario.identificador || c.id_usuario === usuario.id_usuario);
             }
 
-            // Sincronizar en db.comerciantes y db.usuarios para que el módulo de reservas en memoria reconozca al nuevo comerciante
-            if (perfilComerciante && db.comerciantes) {
-                const existeEnMemoria = db.comerciantes.some(c => c.id_comerciante === perfilComerciante.id_comerciante);
-                if (!existeEnMemoria) {
-                    db.comerciantes.push({
+            // Sincronizar por DNI único evitando colisión de id_comerciante entre PostgreSQL y memoria
+            let fichaSincronizada = null;
+            if (db.comerciantes) {
+                const dniObjetivo = perfilComerciante ? perfilComerciante.dni : usuario.identificador;
+                fichaSincronizada = db.comerciantes.find(c => c.dni === dniObjetivo);
+
+                if (!fichaSincronizada && perfilComerciante) {
+                    const idEnConflicto = db.comerciantes.some(
+                        c => c.id_comerciante === perfilComerciante.id_comerciante && c.dni !== dniObjetivo
+                    );
+                    const idUnico = idEnConflicto
+                        ? Math.max(1000, ...db.comerciantes.map(c => c.id_comerciante || 0)) + 1
+                        : perfilComerciante.id_comerciante;
+
+                    fichaSincronizada = {
                         ...perfilComerciante,
+                        id_comerciante: idUnico,
                         id_usuario: usuario.id_usuario,
                         nombres: usuario.nombres,
                         apellidos: usuario.apellidos
-                    });
+                    };
+                    db.comerciantes.push(fichaSincronizada);
+                } else if (fichaSincronizada) {
+                    fichaSincronizada.nombres = usuario.nombres;
+                    fichaSincronizada.apellidos = usuario.apellidos;
+                    if (perfilComerciante && perfilComerciante.giro_comercial) {
+                        fichaSincronizada.giro_comercial = perfilComerciante.giro_comercial;
+                    }
+                }
+                if (fichaSincronizada) {
+                    perfilComerciante = fichaSincronizada;
                 }
             }
-            if (db.usuarios && !db.usuarios.some(u => u.id_usuario === usuario.id_usuario)) {
+            if (db.usuarios && !db.usuarios.some(u => u.identificador === usuario.identificador)) {
                 db.usuarios.push({ ...usuario });
             }
         }
@@ -227,8 +248,8 @@ class AuthService {
         // 8. Auditoría de inicio de sesión exitoso
         this._registrarAuditoria(usuario.identificador, 'LOGIN_EXITOSO', `Inicio de sesión exitoso como ${nombreRol} (${usuario.tipo_identificador}).`);
 
-        // 9. Token de sesión (con id_comerciante embebido para el módulo de reservas)
-        const idComerciante = perfilComerciante ? perfilComerciante.id_comerciante : (usuario.id_rol === 4 ? usuario.id_usuario : undefined);
+        // 9. Token de sesión con id_comerciante único y aislado por ciudadano
+        const idComerciante = perfilComerciante ? perfilComerciante.id_comerciante : undefined;
         const token = Buffer.from(JSON.stringify({
             id_usuario: usuario.id_usuario,
             identificador: usuario.identificador,

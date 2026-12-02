@@ -241,26 +241,49 @@ app.get('/api/salud', (req, res) => {
     });
 });
 
-// Helper: Resolver (o provisionar para SUPERADMIN) el perfil de comerciante asociado al usuario autenticado
+// Helper: Resolver de forma estricta y aislada el id_comerciante único de cada ciudadano autenticado (soporta miles de usuarios sin colisión)
 function resolverIdComercianteAutenticado(usuario) {
-    if (!usuario) return 1;
-    if (usuario.id_comerciante) return usuario.id_comerciante;
+    if (!usuario) return null;
+    if (!db.comerciantes) db.comerciantes = [];
 
-    const existente = (db.comerciantes || []).find(c => c.id_usuario === usuario.id_usuario);
-    if (existente) return existente.id_comerciante;
+    const ident = usuario.identificador ? String(usuario.identificador).trim() : '';
 
-    // Si SUPERADMIN opera el flujo de reservas/pagos/QR, provisionar ficha institucional sin colisionar con comerciantes reales
-    if (usuario.id_rol === 1) {
-        const nuevoId = 900 + (usuario.id_usuario || 1);
-        const uDb = (db.usuarios || []).find(u => u.id_usuario === usuario.id_usuario);
+    // 1. Búsqueda prioritaria por DNI exacto (clave natural única de ciudadano)
+    if (/^\d{8}$/.test(ident)) {
+        const porDni = db.comerciantes.find(c => c.dni === ident);
+        if (porDni) return porDni.id_comerciante;
+    }
+
+    // 2. Búsqueda por id_comerciante embebido en token validando que no pertenezca a otro DNI
+    if (usuario.id_comerciante) {
+        const porId = db.comerciantes.find(c => c.id_comerciante === usuario.id_comerciante);
+        if (porId && (!/^\d{8}$/.test(ident) || porId.dni === ident)) {
+            return porId.id_comerciante;
+        }
+    }
+
+    // 3. Búsqueda por id_usuario cuando coincide sin conflicto de DNI
+    if (usuario.id_usuario) {
+        const porUsuario = db.comerciantes.find(
+            c => c.id_usuario === usuario.id_usuario && (!/^\d{8}$/.test(ident) || c.dni === ident)
+        );
+        if (porUsuario) return porUsuario.id_comerciante;
+    }
+
+    // 4. Si es un ciudadano autenticado (p.ej. tras reinicio del servidor) o SUPERADMIN operando reservas, crear ficha aislada propia
+    if (usuario.id_rol === 4 || usuario.id_rol === 1 || /^\d{8}$/.test(ident)) {
+        const nuevoId = Math.max(1000, ...db.comerciantes.map(c => c.id_comerciante || 0)) + 1;
+        const uDb = (db.usuarios || []).find(u => u.identificador === ident || u.id_usuario === usuario.id_usuario);
+        const dniSeguro = /^\d{8}$/.test(ident) ? ident : String(90000000 + (usuario.id_usuario || 1)).slice(0, 8);
+
         db.comerciantes.push({
             id_comerciante: nuevoId,
             id_usuario: usuario.id_usuario,
-            dni: '00000001',
-            nombres: uDb ? uDb.nombres : (usuario.nombres || 'Superadmin'),
-            apellidos: uDb ? uDb.apellidos : (usuario.apellidos || 'Municipal'),
-            telefono: '966000001',
-            direccion: 'Portal Municipal N° 44, Plaza Mayor de Huamanga',
+            dni: dniSeguro,
+            nombres: uDb ? uDb.nombres : (usuario.nombres || 'Ciudadano'),
+            apellidos: uDb ? uDb.apellidos : (usuario.apellidos || 'Empadronado'),
+            telefono: '-',
+            direccion: 'Huamanga',
             giro_comercial: 'ARTESANIAS',
             condicion_sisfoh: 'NO_EVALUADO',
             estado_registro: 'ACTIVO'
@@ -268,7 +291,7 @@ function resolverIdComercianteAutenticado(usuario) {
         return nuevoId;
     }
 
-    return 1;
+    return null;
 }
 
 // 8. HISTORIA FSAH-7: RESERVAS CONCURRENTES Y ANTI-ACAPARAMIENTO (Erik Ayala)
@@ -541,12 +564,15 @@ app.get('/api/reservas/mi-credencial/pdf', async (req, res) => {
             token = req.headers.authorization.split(' ')[1];
         }
 
-        let id_comerciante = 1;
+        let id_comerciante = null;
         if (token) {
             const dec = authService.verificarToken(token);
             if (dec && dec.id_usuario) {
                 id_comerciante = resolverIdComercianteAutenticado(dec);
             }
+        }
+        if (!id_comerciante) {
+            return res.status(401).json({ ok: false, error: 'Debe iniciar sesión con una cuenta válida para descargar su credencial.' });
         }
 
         const reserva = (db.reservas || []).find(r =>
@@ -579,45 +605,6 @@ app.get('/api/reservas/mi-credencial/pdf', async (req, res) => {
         if (err.message === credencialService.MENSAJE_PAGO_REQUERIDO) {
             return res.status(403).json({ ok: false, error: err.message });
         }
-        return res.status(500).json({ ok: false, error: err.message });
-    }
-});
-
-// Endpoint para validar/aprobar pago TUPA (Simulación FSAH-9 para completar el flujo a AUTORIZADO)
-app.post('/api/reservas/mi-reserva/aprobar-pago', requerirPermiso('PUESTO_POSTULAR'), async (req, res) => {
-    try {
-        const id_comerciante = resolverIdComercianteAutenticado(req.usuario);
-
-        const reserva = (db.reservas || []).find(r =>
-            r.id_comerciante === id_comerciante &&
-            ['PENDIENTE_PAGO', 'PAGO_EN_REVISION', 'AUTORIZADO', 'AUTORIZADA'].includes(r.estado_reserva)
-        );
-
-        if (!reserva) {
-            return res.status(404).json({ ok: false, error: 'No cuenta con una reserva activa para validar.' });
-        }
-
-        reserva.estado_reserva = 'AUTORIZADO';
-        reserva.nro_operacion_tupa = `OP-TUPA-${Date.now().toString().slice(-6)}`;
-
-        const puesto = (db.puestos || []).find(p => p.id_puesto === reserva.id_puesto);
-        if (puesto) {
-            puesto.estado = 'AUTORIZADO';
-        }
-
-        auditoriaService.registrarEvento({
-            usuario_responsable: req.usuario ? req.usuario.identificador : 'CAJA_MUNICIPAL',
-            modulo: 'TUPA',
-            accion: 'PAGO_TUPA_VALIDADO',
-            detalle: `Pago de tasa TUPA confirmado. Postulación para Puesto ${puesto ? puesto.codigo_puesto : reserva.id_puesto} pasa a estado AUTORIZADO.`
-        });
-
-        return res.json({
-            ok: true,
-            mensaje: 'Pago TUPA validado con éxito. Estado actualizado a AUTORIZADO.',
-            reserva
-        });
-    } catch (err) {
         return res.status(500).json({ ok: false, error: err.message });
     }
 });
