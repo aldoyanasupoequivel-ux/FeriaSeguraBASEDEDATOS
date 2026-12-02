@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistema Integrado FeriaSegura - Municipalidad Provincial de Huamanga</title>
-    <link rel="stylesheet" href="styles.css?v=14">
+    <link rel="stylesheet" href="styles.css?v=15">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -778,6 +778,9 @@
                                         <p class="admin-tupa-desc">Inspeccione con zoom los vouchers remitidos por los comerciantes para aprobar la adjudicación definitiva (estado AUTORIZADO) u observar inconsistencias.</p>
                                     </div>
                                     <div class="admin-tupa-header-actions">
+                                        <select id="admin-pagos-filtro-feria" class="select-formal admin-pagos-select-feria" aria-label="Filtrar comprobantes por feria">
+                                            <option value="TODAS">Todas las ferias municipales</option>
+                                        </select>
                                         <span id="admin-pagos-pendientes-badge" class="badge-pago-revision">0 pendientes</span>
                                         <button type="button" id="btn-actualizar-pagos-admin" class="btn-clean-secondary btn-reporte-action">
                                             <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
@@ -789,7 +792,7 @@
                                     <table class="lte-table admin-tupa-table">
                                         <thead>
                                             <tr>
-                                                <th>Puesto</th>
+                                                <th>Puesto / Feria</th>
                                                 <th>Comerciante / DNI</th>
                                                 <th>Canal y N° Operación</th>
                                                 <th>Tasa TUPA</th>
@@ -2135,6 +2138,7 @@
                 <div>
                     <span class="badge-catastro-oficial">Inspección Documental con Zoom</span>
                     <h3 id="visor-voucher-titulo" style="margin-top:4px;">Comprobante de Pago</h3>
+                    <small id="visor-voucher-subferia" class="visor-voucher-subferia hidden"></small>
                 </div>
                 <div class="visor-zoom-toolbar">
                     <button type="button" id="btn-visor-zoom-out" class="btn-zoom-ctrl" title="Alejar (-)">
@@ -2184,7 +2188,7 @@
             <div class="modal-body modal-tupa-body">
                 <div class="tupa-resumen-card" style="margin-bottom:14px;">
                     <div class="tupa-resumen-item">
-                        <span class="tupa-resumen-label">Puesto:</span>
+                        <span class="tupa-resumen-label">Puesto / Feria:</span>
                         <strong id="obs-voucher-puesto" class="tupa-resumen-valor">-</strong>
                     </div>
                     <div class="tupa-resumen-item">
@@ -2227,6 +2231,6 @@
     <!-- Toast de Notificaciones -->
     <div id="toast-notificacion" class="toast-box hidden"></div>
 
-    <script src="app.js?v=14"></script>
+    <script src="app.js?v=15"></script>
 </body>
 </html>

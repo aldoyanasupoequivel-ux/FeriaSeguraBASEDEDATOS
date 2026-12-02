@@ -1003,11 +1003,20 @@ app.post('/api/pagos/verificar-expiracion', async (req, res) => {
 // 4. Listar pagos pendientes de revisión municipal (Para funcionario ADMIN_MUNICIPAL)
 app.get('/api/pagos/pendientes', requerirPermiso('PAGOS_VALIDAR'), async (req, res) => {
     try {
-        const pendientes = pagoService.listarPagos({ estado: 'PENDIENTE' });
+        const pendientes = pagoService.listarPagos({
+            estado: 'PENDIENTE',
+            id_feria: req.query.id_feria || null
+        });
+        const ferias = (db.ferias || []).map(f => ({
+            id_feria: f.id_feria,
+            nombre: f.nombre,
+            ordenanza_municipal: f.ordenanza_municipal
+        }));
         return res.json({
             ok: true,
             total: pendientes.length,
-            pagos: pendientes
+            pagos: pendientes,
+            ferias
         });
     } catch (err) {
         return res.status(500).json({ ok: false, error: err.message });

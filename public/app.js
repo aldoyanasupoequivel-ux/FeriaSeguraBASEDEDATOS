@@ -4123,6 +4123,11 @@ function configurarBandejaPagosAdmin() {
         btnActualizar.addEventListener('click', () => cargarBandejaPagosAdmin());
     }
 
+    const selFiltroFeriaPagos = document.getElementById('admin-pagos-filtro-feria');
+    if (selFiltroFeriaPagos) {
+        selFiltroFeriaPagos.addEventListener('change', () => renderizarFilasBandejaPagosAdmin());
+    }
+
     // Modal Institucional de Observación de Voucher
     const modalObs = document.getElementById('modal-observar-voucher-admin');
     const btnCerrarObs = document.getElementById('btn-cerrar-modal-observar');
@@ -4175,7 +4180,10 @@ function abrirModalObservarVoucher(pago) {
     if (!modalObs) return;
 
     pagoEnObservacionAdmin = pago;
-    if (elPuesto) elPuesto.innerText = pago.codigo_puesto || `Reserva #${pago.id_reserva}`;
+    if (elPuesto) {
+        const codigoStr = pago.codigo_puesto || `Reserva #${pago.id_reserva}`;
+        elPuesto.innerText = pago.nombre_feria ? `${codigoStr} — ${pago.nombre_feria}` : codigoStr;
+    }
     if (elCom) elCom.innerText = pago.comerciante_nombre || (pago.comerciante_dni ? `DNI ${pago.comerciante_dni}` : 'Comerciante Registrado');
     if (elOp) elOp.innerText = pago.numero_recibo || '-';
     if (inputMotivoObs) inputMotivoObs.value = '';
@@ -4196,7 +4204,6 @@ function formatearEtiquetaMedioPago(medio) {
 
 async function cargarBandejaPagosAdmin() {
     const tbody = document.getElementById('admin-pagos-pendientes-tbody');
-    const badgeCount = document.getElementById('admin-pagos-pendientes-badge');
     if (!tbody || !sesionActiva || !sesionActiva.token) return;
 
     try {
@@ -4207,79 +4214,157 @@ async function cargarBandejaPagosAdmin() {
         if (!res.ok || !data.ok) return;
 
         const pagos = Array.isArray(data.pagos) ? data.pagos : [];
+        const feriasApi = Array.isArray(data.ferias) ? data.ferias : [];
         cachePagosPendientesAdmin = pagos;
 
-        if (badgeCount) {
-            badgeCount.innerText = `${pagos.length} ${pagos.length === 1 ? 'pendiente' : 'pendientes'}`;
-        }
+        // Actualizar contador global en la pestaña superior
         const badgeTabPagos = document.getElementById('admin-tab-badge-pagos');
         if (badgeTabPagos) {
             badgeTabPagos.innerText = String(pagos.length);
             badgeTabPagos.classList.toggle('has-pending', pagos.length > 0);
         }
 
-        if (pagos.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:24px; color:var(--muni-gray);">No hay comprobantes TUPA pendientes de conciliación en este momento.</td></tr>';
-            return;
+        // Poblar selector rápido de filtro por feria preservando selección activa
+        const selFiltroFeria = document.getElementById('admin-pagos-filtro-feria');
+        if (selFiltroFeria) {
+            const valorPrevio = selFiltroFeria.value || 'TODAS';
+            const conteoPorFeria = {};
+            pagos.forEach(p => {
+                if (p.id_feria != null) {
+                    const key = String(p.id_feria);
+                    conteoPorFeria[key] = (conteoPorFeria[key] || 0) + 1;
+                }
+            });
+
+            // Unir ferias registradas con cualquier feria referenciada en pagos
+            const mapaFerias = new Map();
+            feriasApi.forEach(f => {
+                mapaFerias.set(String(f.id_feria), {
+                    id_feria: f.id_feria,
+                    nombre: f.nombre,
+                    ordenanza_municipal: f.ordenanza_municipal
+                });
+            });
+            pagos.forEach(p => {
+                if (p.id_feria != null && !mapaFerias.has(String(p.id_feria))) {
+                    mapaFerias.set(String(p.id_feria), {
+                        id_feria: p.id_feria,
+                        nombre: p.nombre_feria || `Feria #${p.id_feria}`,
+                        ordenanza_municipal: p.ordenanza_municipal || null
+                    });
+                }
+            });
+
+            selFiltroFeria.innerHTML = `<option value="TODAS">Todas las ferias (${pagos.length})</option>`;
+            mapaFerias.forEach(f => {
+                const cant = conteoPorFeria[String(f.id_feria)] || 0;
+                const opt = document.createElement('option');
+                opt.value = String(f.id_feria);
+                opt.innerText = `${f.nombre} (${cant})`;
+                selFiltroFeria.appendChild(opt);
+            });
+
+            if ([...selFiltroFeria.options].some(o => o.value === valorPrevio)) {
+                selFiltroFeria.value = valorPrevio;
+            } else {
+                selFiltroFeria.value = 'TODAS';
+            }
         }
 
-        tbody.innerHTML = '';
-        pagos.forEach(p => {
-            const tr = document.createElement('tr');
-            const puestoStr = p.codigo_puesto || `Puesto #${p.id_reserva}`;
-            const titularStr = (p.comerciante_nombre && !p.comerciante_nombre.includes('undefined'))
-                ? p.comerciante_nombre
-                : 'Comerciante Empadronado';
-            const dniStr = p.comerciante_dni ? `DNI: ${p.comerciante_dni}` : '';
-            const canalTag = formatearEtiquetaMedioPago(p.medio_pago);
-
-            tr.innerHTML = `
-                <td><strong>${puestoStr}</strong></td>
-                <td>
-                    <div style="font-weight:600;">${titularStr}</div>
-                    <small style="color:var(--muni-gray);">${dniStr}</small>
-                </td>
-                <td><span class="canal-pago-pill">${canalTag}</span><code>${p.numero_recibo}</code></td>
-                <td><strong style="color:#15803D;">S/ ${Number(p.monto || 45).toFixed(2)}</strong></td>
-                <td>
-                    <button type="button" class="btn-ver-voucher-mini" data-id-pago="${p.id_pago}">
-                        <svg class="ui-icon" style="width:14px;height:14px;" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
-                        Ver / Zoom
-                    </button>
-                </td>
-                <td style="text-align:right;">
-                    <div style="display:inline-flex; gap:8px; justify-content:flex-end;">
-                        <button type="button" class="btn-tupa-aprobar" data-id-pago="${p.id_pago}">
-                            <svg class="ui-icon" style="width:14px;height:14px;stroke:currentColor;" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-                            Aprobar
-                        </button>
-                        <button type="button" class="btn-tupa-observar" data-id-pago="${p.id_pago}">
-                            Observar
-                        </button>
-                    </div>
-                </td>
-            `;
-
-            const btnVer = tr.querySelector('.btn-ver-voucher-mini');
-            if (btnVer) {
-                btnVer.onclick = () => abrirVisorVoucherAdmin(p, true);
-            }
-
-            const btnAprobar = tr.querySelector('.btn-tupa-aprobar');
-            if (btnAprobar) {
-                btnAprobar.onclick = () => procesarConciliacionAdmin(p.id_pago, 'APROBAR');
-            }
-
-            const btnObservar = tr.querySelector('.btn-tupa-observar');
-            if (btnObservar) {
-                btnObservar.onclick = () => abrirModalObservarVoucher(p);
-            }
-
-            tbody.appendChild(tr);
-        });
+        renderizarFilasBandejaPagosAdmin();
     } catch (err) {
         console.error('Error al cargar bandeja de pagos TUPA:', err);
     }
+}
+
+function renderizarFilasBandejaPagosAdmin() {
+    const tbody = document.getElementById('admin-pagos-pendientes-tbody');
+    const badgeCount = document.getElementById('admin-pagos-pendientes-badge');
+    const selFiltroFeria = document.getElementById('admin-pagos-filtro-feria');
+    if (!tbody) return;
+
+    const todosLosPagos = Array.isArray(cachePagosPendientesAdmin) ? cachePagosPendientesAdmin : [];
+    const filtroFeriaVal = selFiltroFeria ? selFiltroFeria.value : 'TODAS';
+
+    const pagosFiltrados = (filtroFeriaVal && filtroFeriaVal !== 'TODAS')
+        ? todosLosPagos.filter(p => String(p.id_feria) === String(filtroFeriaVal))
+        : todosLosPagos;
+
+    if (badgeCount) {
+        if (filtroFeriaVal && filtroFeriaVal !== 'TODAS') {
+            badgeCount.innerText = `${pagosFiltrados.length} de ${todosLosPagos.length} pendientes`;
+        } else {
+            badgeCount.innerText = `${todosLosPagos.length} ${todosLosPagos.length === 1 ? 'pendiente' : 'pendientes'}`;
+        }
+    }
+
+    if (pagosFiltrados.length === 0) {
+        const msgVacio = (filtroFeriaVal && filtroFeriaVal !== 'TODAS' && todosLosPagos.length > 0)
+            ? 'No existen comprobantes TUPA pendientes para la feria seleccionada.'
+            : 'No existen comprobantes TUPA pendientes de conciliación en este momento.';
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:26px; color:var(--muni-gray);">${msgVacio}</td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = '';
+    pagosFiltrados.forEach(p => {
+        const tr = document.createElement('tr');
+        const puestoStr = p.codigo_puesto || `Puesto #${p.id_reserva}`;
+        const feriaStr = p.nombre_feria || 'Feria Municipal';
+        const ordenanzaTag = p.ordenanza_municipal ? ` &bull; ${p.ordenanza_municipal}` : '';
+        const titularStr = (p.comerciante_nombre && !p.comerciante_nombre.includes('undefined'))
+            ? p.comerciante_nombre
+            : 'Comerciante Empadronado';
+        const dniStr = p.comerciante_dni ? `DNI: ${p.comerciante_dni}` : '';
+        const canalTag = formatearEtiquetaMedioPago(p.medio_pago);
+
+        tr.innerHTML = `
+            <td>
+                <div class="tupa-col-puesto-code">${puestoStr}</div>
+                <small class="tupa-col-feria-sub">${feriaStr}${ordenanzaTag}</small>
+            </td>
+            <td>
+                <div style="font-weight:600;">${titularStr}</div>
+                <small style="color:var(--muni-gray);">${dniStr}</small>
+            </td>
+            <td><span class="canal-pago-pill">${canalTag}</span><code>${p.numero_recibo}</code></td>
+            <td><strong style="color:#15803D;">S/ ${Number(p.monto || 45).toFixed(2)}</strong></td>
+            <td>
+                <button type="button" class="btn-ver-voucher-mini" data-id-pago="${p.id_pago}">
+                    <svg class="ui-icon" style="width:14px;height:14px;" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                    Ver / Zoom
+                </button>
+            </td>
+            <td style="text-align:right;">
+                <div style="display:inline-flex; gap:8px; justify-content:flex-end;">
+                    <button type="button" class="btn-tupa-aprobar" data-id-pago="${p.id_pago}">
+                        <svg class="ui-icon" style="width:14px;height:14px;stroke:currentColor;" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                        Aprobar
+                    </button>
+                    <button type="button" class="btn-tupa-observar" data-id-pago="${p.id_pago}">
+                        Observar
+                    </button>
+                </div>
+            </td>
+        `;
+
+        const btnVer = tr.querySelector('.btn-ver-voucher-mini');
+        if (btnVer) {
+            btnVer.onclick = () => abrirVisorVoucherAdmin(p, true);
+        }
+
+        const btnAprobar = tr.querySelector('.btn-tupa-aprobar');
+        if (btnAprobar) {
+            btnAprobar.onclick = () => procesarConciliacionAdmin(p.id_pago, 'APROBAR');
+        }
+
+        const btnObservar = tr.querySelector('.btn-tupa-observar');
+        if (btnObservar) {
+            btnObservar.onclick = () => abrirModalObservarVoucher(p);
+        }
+
+        tbody.appendChild(tr);
+    });
 }
 
 function abrirVisorVoucherAdmin(pago, esPagoTupa = true) {
@@ -4287,6 +4372,7 @@ function abrirVisorVoucherAdmin(pago, esPagoTupa = true) {
     const modalVisor = document.getElementById('modal-visor-voucher-admin');
     const imgVisor = document.getElementById('visor-voucher-img');
     const tituloVisor = document.getElementById('visor-voucher-titulo');
+    const subFeriaVisor = document.getElementById('visor-voucher-subferia');
     const footerAdmin = document.getElementById('visor-voucher-admin-footer');
     const metaInfo = document.getElementById('visor-voucher-meta-info');
     if (!modalVisor || !imgVisor) return;
@@ -4300,11 +4386,24 @@ function abrirVisorVoucherAdmin(pago, esPagoTupa = true) {
             : (pago.titulo_personalizado || 'Evidencia Fotográfica');
     }
 
+    if (subFeriaVisor) {
+        if (esPagoTupa && pago.nombre_feria) {
+            const ordTxt = pago.ordenanza_municipal ? ` (${pago.ordenanza_municipal})` : '';
+            const titTxt = pago.comerciante_nombre ? ` • Titular: ${pago.comerciante_nombre}` : '';
+            subFeriaVisor.innerText = `${pago.nombre_feria}${ordTxt}${titTxt}`;
+            subFeriaVisor.classList.remove('hidden');
+        } else {
+            subFeriaVisor.innerText = '';
+            subFeriaVisor.classList.add('hidden');
+        }
+    }
+
     if (footerAdmin) {
         if (esPagoTupa) {
             footerAdmin.classList.remove('hidden');
             if (metaInfo) {
-                metaInfo.innerHTML = `<strong>Operación:</strong> <code>${pago.numero_recibo}</code> &bull; <strong>Tasa TUPA:</strong> <span style="color:#15803D;font-weight:700;">S/ ${Number(pago.monto || 45).toFixed(2)}</span>`;
+                const feriaFooter = pago.nombre_feria ? `<strong>Feria:</strong> ${pago.nombre_feria} &bull; ` : '';
+                metaInfo.innerHTML = `${feriaFooter}<strong>Operación:</strong> <code>${pago.numero_recibo}</code> &bull; <strong>Tasa TUPA:</strong> <span style="color:#15803D;font-weight:700;">S/ ${Number(pago.monto || 45).toFixed(2)}</span>`;
             }
         } else {
             footerAdmin.classList.add('hidden');

@@ -426,10 +426,10 @@ function conciliarPago(idPago, {
 /**
  * Lista todos los pagos registrados con filtros opcionales
  *
- * @param {object} filtros - { estado, limite }
+ * @param {object} filtros - { estado, id_feria, limite }
  * @returns {Array<object>}
  */
-function listarPagos({ estado = null, limite = 100 } = {}) {
+function listarPagos({ estado = null, id_feria = null, limite = 100 } = {}) {
     let lista = (db.pagos_tupa || []).map(pago => {
         const reserva = (db.reservas || []).find(r => r.id_reserva === pago.id_reserva);
         const comerciante = reserva ? (db.comerciantes || []).find(c => c.id_comerciante === reserva.id_comerciante) : null;
@@ -437,6 +437,10 @@ function listarPagos({ estado = null, limite = 100 } = {}) {
             ? (db.usuarios || []).find(u => u.id_usuario === comerciante.id_usuario || u.identificador === comerciante.dni)
             : (reserva ? (db.usuarios || []).find(u => u.id_usuario === reserva.id_comerciante) : null);
         const puesto = reserva ? (db.puestos || []).find(p => p.id_puesto === reserva.id_puesto) : null;
+        const sector = puesto ? (db.sectores || []).find(s => s.id_sector === puesto.id_sector) : null;
+        const feria = sector
+            ? (db.ferias || []).find(f => f.id_feria === sector.id_feria)
+            : (puesto && puesto.id_feria ? (db.ferias || []).find(f => f.id_feria === puesto.id_feria) : null);
 
         let nombreTitular = null;
         if (comerciante && comerciante.nombres) {
@@ -449,6 +453,10 @@ function listarPagos({ estado = null, limite = 100 } = {}) {
             ...pago,
             reserva_estado: reserva ? reserva.estado_reserva : null,
             codigo_puesto: puesto ? puesto.codigo_puesto : null,
+            id_feria: feria ? feria.id_feria : (sector ? sector.id_feria : null),
+            nombre_feria: feria ? feria.nombre : (sector ? sector.nombre_sector : null),
+            ordenanza_municipal: feria ? feria.ordenanza_municipal : null,
+            ubicacion_calle: feria ? feria.ubicacion_calle : null,
             comerciante_nombre: nombreTitular,
             comerciante_dni: comerciante ? comerciante.dni : (usuarioCom ? usuarioCom.identificador : null)
         };
@@ -457,6 +465,10 @@ function listarPagos({ estado = null, limite = 100 } = {}) {
     if (estado) {
         const estadoUpper = String(estado).toUpperCase();
         lista = lista.filter(p => p.estado_pago === estadoUpper);
+    }
+
+    if (id_feria && String(id_feria).toUpperCase() !== 'TODAS') {
+        lista = lista.filter(p => String(p.id_feria) === String(id_feria));
     }
 
     return lista.slice(0, limite);
