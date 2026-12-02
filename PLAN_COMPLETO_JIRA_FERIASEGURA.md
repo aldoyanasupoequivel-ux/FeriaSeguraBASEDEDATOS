@@ -15,25 +15,24 @@
 | Código | Nombre de la Épica | Descripción Técnica |
 | :---: | :--- | :--- |
 | **`EP-01`** | **Catastro y Zonificación de Vías** | Delimitación de ferias, avenidas, sectores y catastro de puestos reglamentarios de 2.00 m x 2.00 m con corredores de evacuación de 3.00 m según CENEPRED. |
-| **`EP-02`** | **Empadronamiento, Reservas y Control Eléctrico** | Registro único de comerciantes por DNI, asignación concurrente y atómica (1 puesto por DNI) y balance de carga con tope de 15 kW por sector de Defensa Civil. |
+| **`EP-02`** | **Empadronamiento Ciudadano y Reservas Concurrentes** | Registro único de comerciantes por DNI y asignación concurrente y atómica con regla estricta anti-acaparamiento (1 puesto por DNI). |
 | **`EP-03`** | **Formalización, Fiscalización QR y Seguridad ACL** | Matriz dinámica de control de acceso (ACL), validación de tasas TUPA, emisión de credenciales oficiales en PDF con QR firmado y app móvil de fiscalización en campo. |
 
 ---
 
-## 📋 TABLA MAESTRA DE HISTORIAS DE USUARIO (HU-01 al HU-10)
+## 📋 TABLA MAESTRA DE HISTORIAS DE USUARIO (9 HISTORIAS OFICIALES)
 
 | Código | Título de la Historia de Usuario | Puntos | Épica | Responsable | Fase / Sprint |
 | :---: | :--- | :---: | :---: | :---: | :---: |
-| **`HU-01`** | **Autenticación unificada (DNI/Código) y Matriz Dinámica ACL** | **5** | `EP-03` | Aldo Yanasupo | **Sprint 1 (Activo)** |
-| **`HU-02`** | **Catastro de vías y puestos reglamentarios (2x2 m)** | **5** | `EP-01` | Edson Huaman | **Sprint 1 (Activo)** |
-| **`HU-03`** | **Empadronamiento digital de comerciantes con DNI único** | **3** | `EP-02` | Jhover Vasquez | **Sprint 1 (Activo)** |
-| **`HU-04`** | **Reserva concurrente de puestos y anti-acaparamiento (1 x DNI)** | **5** | `EP-02` | Erik Ayala | **Sprint 1 (Activo)** |
-| **`HU-05`** | **Control de sobrecarga eléctrica (Tope 15 kW por sector)** | **3** | `EP-02` | Erik Ayala | **Sprint 2 (Backlog)** |
-| **`HU-06`** | **Carga y validación de pagos de tasa TUPA** | **3** | `EP-03` | Edson Huaman | **Sprint 2 (Backlog)** |
-| **`HU-07`** | **Emisión de Ficha Municipal oficial con Código QR en PDF** | **3** | `EP-03` | Aldo Yanasupo | **Sprint 2 (Backlog)** |
-| **`HU-08`** | **Módulo móvil de fiscalización en campo con lector QR** | **5** | `EP-03` | Jhover Vasquez | **Sprint 2 (Backlog)** |
-| **`HU-09`** | **Registro móvil de actas de infracción con fotos** | **3** | `EP-03` | Erik Ayala | **Sprint 2 (Backlog)** |
-| **`HU-10`** | **Reporte analítico consolidado de feria (Ocupación, Luz, Pagos)** | **3** | `EP-01` | Aldo Yanasupo | **Sprint 2 (Backlog)** |
+| **`HU-01`** | **Autenticación unificada (DNI/Código) y Matriz Dinámica ACL** | **5** | `EP-03` | Aldo Yanasupo | **Sprint 1 (Completado)** |
+| **`HU-02`** | **Catastro de vías y puestos reglamentarios (2x2 m)** | **5** | `EP-01` | Edson Huaman | **Sprint 1 (Completado)** |
+| **`HU-03`** | **Empadronamiento digital de comerciantes con DNI único** | **3** | `EP-02` | Jhover Vasquez | **Sprint 1 (Completado)** |
+| **`HU-04`** | **Reserva concurrente de puestos y anti-acaparamiento (1 x DNI)** | **5** | `EP-02` | Erik Ayala | **Sprint 1 (Completado)** |
+| **`HU-06`** | **Carga y validación de pagos de tasa TUPA** | **3** | `EP-03` | Edson Huaman | **Sprint 2 (Completado)** |
+| **`HU-07`** | **Emisión de Ficha Municipal oficial con Código QR en PDF** | **3** | `EP-03` | Aldo Yanasupo | **Sprint 2 (Completado)** |
+| **`HU-08`** | **Módulo móvil de fiscalización en campo con lector QR** | **5** | `EP-03` | Jhover Vasquez | **Sprint 2 (Completado)** |
+| **`HU-09`** | **Registro móvil de actas de infracción con fotos** | **3** | `EP-03` | Erik Ayala | **Sprint 2 (Completado)** |
+| **`HU-10`** | **Reporte analítico consolidado de ocupación, recaudación y fiscalización** | **3** | `EP-01` | Aldo Yanasupo | **Sprint 3 (Completado)** |
 
 ---
 
@@ -117,7 +116,7 @@
 ---
 
 ### `HU-03`: Empadronamiento digital de comerciantes ambulantes con validación de DNI único
-* **Épica:** `EP-02: Empadronamiento, Reservas y Control Eléctrico`
+* **Épica:** `EP-02: Empadronamiento Ciudadano y Reservas Concurrentes`
 * **Puntos:** 3
 * **Responsable:** Jhover Erickson Vasquez (Dev 2 / SM)
 * **Descripción:**
@@ -145,7 +144,7 @@
 ---
 
 ### `HU-04`: Motor transaccional de reserva de puestos con control de concurrencia y límite de 1 por DNI
-* **Épica:** `EP-02: Empadronamiento, Reservas y Control Eléctrico`
+* **Épica:** `EP-02: Empadronamiento Ciudadano y Reservas Concurrentes`
 * **Puntos:** 5
 * **Responsable:** Erik Hernando Ayala (Dev 4)
 * **Descripción:**
@@ -178,20 +177,8 @@
 
 ---
 
-# 📦 SPRINT 2: FISCALIZACIÓN, CONTROL ELÉCTRICO Y PAGOS (HU-05 al HU-10)
-> *(Historias priorizadas que esperan en el Product Backlog general para la siguiente fase)*
-
----
-
-### `HU-05`: Control de sobrecarga eléctrica (Tope 15 kW por sector)
-* **Épica:** `EP-02` | **Puntos:** 3 | **Responsable:** Erik Hernando Ayala
-* **Descripción:**
-  Como Inspector de Defensa Civil,  
-  Quiero que el sistema bloquee automáticamente solicitudes con energía cuando el sector supere los 15 kW,  
-  Para prevenir sobrecargas eléctricas e incendios en la vía pública.
-* **Criterios de Aceptación:**
-  * **Criterio 1 (Carga Permitida):** Dado un sector con carga eléctrica acumulada de 12 kW sobre un límite de 15 kW, cuando un comerciante postula solicitando luz con artefactos que suman 1.5 kW, entonces el sistema acepta la solicitud y actualiza la carga acumulada del sector a 13.5 kW.
-  * **Criterio 2 (Tope Superado):** Dado un sector con carga acumulada de 14.5 kW, cuando un comerciante intenta postular con artefactos que suman 1.0 kW (totalizaría 15.5 kW), entonces el sistema rechaza la opción eléctrica con el mensaje: "Capacidad eléctrica máxima del sector alcanzada por normas de Defensa Civil. Solo puede postular en modalidad sin fluido eléctrico".
+# 📦 SPRINT 2 Y 3: FORMALIZACIÓN TUPA, FISCALIZACIÓN QR Y ANALÍTICA (HU-06 al HU-10)
+> *(Historias operativas de recaudación, emisión de credenciales QR, control en campo y reporte consolidado)*
 
 ---
 
@@ -224,9 +211,9 @@
 * **Descripción:**
   Como Fiscalizador Municipal / Serenazgo,  
   Quiero escanear el código QR del puesto con la cámara de mi teléfono celular,  
-  Para verificar en tiempo real si el titular, el puesto y los artefactos eléctricos están formalmente autorizados.
+  Para verificar en tiempo real si el titular, el puesto asignado y su giro comercial están formalmente autorizados.
 * **Criterios de Aceptación:**
-  * **Criterio 1 (Comerciante Autorizado):** Dado un fiscalizador que escanea con la cámara de su smartphone el código QR de un puesto debidamente formalizado, cuando la aplicación decodifica el token, entonces la pantalla muestra un marco verde con estado "AUTORIZADO", fotografía, nombre del titular, DNI, giro comercial y lista de artefactos eléctricos declarados.
+  * **Criterio 1 (Comerciante Autorizado):** Dado un fiscalizador que escanea con la cámara de su smartphone el código QR de un puesto debidamente formalizado, cuando la aplicación decodifica el token, entonces la pantalla muestra un marco verde con estado "AUTORIZADO", nombre del titular, DNI, código de puesto, feria municipal y giro comercial autorizado.
   * **Criterio 2 (Alerta de QR Inválido o Clonado):** Dado que se escanea un código QR adulterado, vencido o no registrado en el sistema, cuando el sistema consulta la firma criptográfica en el backend, entonces la pantalla emite una alerta roja indicando: "AUTORIZACIÓN NO VÁLIDA O INEXISTENTE".
 
 ---
@@ -238,17 +225,17 @@
   Quiero registrar un acta de infracción tipificada con observaciones y fotografía desde mi celular,  
   Para sancionar y dejar constancia formal de irregularidades detectadas en el puesto durante los operativos.
 * **Criterios de Aceptación:**
-  * **Criterio 1 (Registro de Acta con Foto):** Dado que el fiscalizador detecta una infracción en el puesto (ej. venta no autorizada de pirotécnicos o sobrecarga de artefactos no declarados), cuando selecciona la falta del catálogo municipal, ingresa una observación y adjunta una foto como evidencia, entonces el acta se guarda de inmediato vinculada al expediente del comerciante.
+  * **Criterio 1 (Registro de Acta con Foto):** Dado que el fiscalizador detecta una infracción en el puesto (ej. venta no autorizada de pirotécnicos o invasión del corredor peatonal de evacuación), cuando selecciona la falta del catálogo municipal, ingresa una observación y adjunta una foto como evidencia, entonces el acta se guarda de inmediato vinculada al expediente del comerciante.
   * **Criterio 2 (Validación de Tipificación):** Dado que el fiscalizador intenta registrar un acta sin seleccionar un tipo de infracción tipificada, cuando presiona "Guardar Acta", entonces el sistema impide el envío exigiendo tipificar la falta conforme a la ordenanza municipal.
 
 ---
 
-### `HU-10`: Reporte analítico consolidado de ocupación, energía y recaudación
+### `HU-10`: Reporte analítico consolidado de ocupación, recaudación y fiscalización
 * **Épica:** `EP-01` | **Puntos:** 3 | **Responsable:** Aldo Marcos Yanasupo
 * **Descripción:**
   Como Administrador Municipal y Gerente de Desarrollo Económico,  
-  Quiero consultar un reporte consolidado con indicadores de puestos ocupados, demanda eléctrica acumulada y recaudación total por sector,  
-  Para evaluar el estado integral y la seguridad de la feria municipal.
+  Quiero consultar un reporte consolidado con indicadores de puestos ocupados, recaudación total TUPA y actas de infracción por feria y sector comercial,  
+  Para evaluar el estado integral, la seguridad vial y el avance comercial de la feria municipal.
 * **Criterios de Aceptación:**
-  * **Criterio 1 (Generación de Reporte):** Dado que el administrador accede al módulo de reportes, cuando consulta una avenida o sector, entonces visualiza las métricas consolidadas: porcentaje de ocupación, kW consumidos vs límite de 15 kW, monto recaudado por tasas TUPA y número de actas de infracción emitidas.
-  * **Criterio 2 (Sector sin Datos):** Dado un sector recién creado sin puestos reservados ni pagos registrados, cuando se genera el reporte, entonces el sistema muestra los indicadores en cero sin arrojar excepciones ni divisiones por cero.
+  * **Criterio 1 (Camino Feliz - Consulta Consolidada):** Dado que el administrador ingresa al módulo de reportes, cuando selecciona una feria o sector comercial, entonces el sistema renderiza el resumen con: porcentaje de ocupación de puestos, recaudación acumulada por tasas TUPA y total de actas de infracción emitidas.
+  * **Criterio 2 (Caso Borde - Sector sin Actividad):** Dado un sector recién creado sin reservas ni pagos registrados, cuando se genera el reporte, entonces el sistema muestra las métricas en cero sin arrojar excepciones de cálculo ni divisiones por cero.

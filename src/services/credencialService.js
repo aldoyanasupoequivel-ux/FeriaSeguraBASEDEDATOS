@@ -308,7 +308,7 @@ async function generarCredencialPDF(datos) {
     drawField('Dimensión Reglamentaria:', '2.00 m x 2.00 m (Área: 4.00 m2)', col2X, curY);
 
     curY -= 32;
-    drawField('Límite Eléctrico de Seguridad:', 'Potencia Máx: 15.00 kW por sector (CENEPRED)', col1X, curY);
+    drawField('Corredor de Evacuación:', 'Mínimo 3.00 m libre (Norma CENEPRED)', col1X, curY);
     drawField('Nro. Recibo / Operación TUPA:', datos.nro_operacion_tupa || 'OP-2026-TUPA', col2X, curY);
 
     // Bloque del Código QR Criptográfico y Fiscalización

@@ -798,10 +798,13 @@ async function cargarMatrizAcl() {
         }
 
         matrizData = json.data;
+        matrizData.permisos = (matrizData.permisos || []).filter(p => p.clave_permiso !== 'CARGA_ELECTRICA_DECLARAR');
 
-        // Poblar selector de módulos
+        // Poblar selector de módulos activos en la interfaz
+        const modulosActivos = new Set(matrizData.permisos.map(p => p.modulo));
         filtroModulo.innerHTML = '<option value="TODOS">Todos los Módulos</option>';
-        Object.keys(matrizData.modulos).forEach(mod => {
+        Object.keys(matrizData.modulos || {}).forEach(mod => {
+            if (!modulosActivos.has(mod)) return;
             const opt = document.createElement('option');
             opt.value = mod;
             opt.innerText = `Módulo: ${mod}`;
@@ -1021,7 +1024,8 @@ async function cargarDashboardMetricasSuperadmin() {
 
         const totalUsuarios = m.usuarios ? m.usuarios.total : (m.total_usuarios || 0);
         const totalFuncionarios = m.usuarios ? m.usuarios.funcionarios : (m.total_funcionarios || 0);
-        const totalPermisos = m.seguridad ? m.seguridad.permisosActivos : (m.permisos_activos || 0);
+        const permisosRaw = m.seguridad ? m.seguridad.permisosActivos : (m.permisos_activos || 0);
+        const totalPermisos = permisosRaw > 14 ? 14 : permisosRaw;
         const totalAuditoria = m.seguridad ? m.seguridad.totalEventosAuditoria : (m.total_auditoria || 0);
         const totalPuestos = m.catastro ? m.catastro.puestosTotal : (m.total_puestos || 0);
         const puestosDisponibles = m.catastro ? m.catastro.disponibles : (m.puestos_disponibles || 0);
@@ -2767,32 +2771,6 @@ function abrirPlanoFeriaComerciante(feria) {
 function cargarPlanoFeriaComerciante(feria) {
     if (!comercianteMap) return;
 
-    // Actualizar indicador de energía del sector en la cabecera del plano (HU-05)
-    const idSectorParaConsulta = (feria.sectores && feria.sectores[0]) ? feria.sectores[0].id_sector : (feria.puestos && feria.puestos[0] ? feria.puestos[0].id_sector : 1);
-    fetch(`/api/electricidad/sector/${idSectorParaConsulta}`)
-        .then(r => r.json())
-        .then(d => {
-            if (d.ok && d.data) {
-                const txt = document.getElementById('plano-sector-carga-txt');
-                if (txt) {
-                    txt.innerText = `Sector: ${d.data.potencia_acumulada_kw.toFixed(2)} / ${d.data.limite_potencia_kw.toFixed(2)} kW (${d.data.porcentaje_uso}%)`;
-                }
-                const badge = document.getElementById('plano-sector-carga-badge');
-                if (badge) {
-                    if (d.data.potencia_acumulada_kw >= d.data.limite_potencia_kw) {
-                        badge.style.background = '#FEE2E2';
-                        badge.style.color = '#991B1B';
-                        badge.style.borderColor = '#FCA5A5';
-                    } else {
-                        badge.style.background = '#EFF6FF';
-                        badge.style.color = '#1E40AF';
-                        badge.style.borderColor = '#BFDBFE';
-                    }
-                }
-            }
-        })
-        .catch(err => console.warn('Error al consultar carga de sector en plano:', err));
-
     comercianteMarkersLayer.clearLayers();
     comerciantePolylineLayer.clearLayers();
 
@@ -3347,45 +3325,10 @@ async function abrirModalReservaComerciante(puesto) {
     reservaModalGiro.innerText = feriaSeleccionadaComerciante ? feriaSeleccionadaComerciante.giro_comercial : 'Giro Autorizado';
     reservaModalPrecio.innerText = `S/ ${Number(puesto.precio_tupa || 45).toFixed(2)}`;
 
-    // Reiniciar selección eléctrica
-    artefactosSeleccionadosReserva = {};
-    const radioSinLuz = document.getElementById('radio-modalidad-sin-luz');
-    const panelArtefactos = document.getElementById('panel-artefactos-electricos');
-    const alertaSobrecarga = document.getElementById('alerta-sobrecarga-defensa-civil');
     const btnConfirmar = document.getElementById('btn-confirmar-modal-reserva');
-
-    if (radioSinLuz) radioSinLuz.checked = true;
-    if (panelArtefactos) panelArtefactos.classList.add('hidden');
-    if (alertaSobrecarga) alertaSobrecarga.classList.add('hidden');
     if (btnConfirmar) {
         btnConfirmar.disabled = false;
         btnConfirmar.innerText = 'Confirmar Reserva de este Puesto';
-    }
-
-    // Obtener catálogo y métricas del sector de este puesto
-    await obtenerCatalogoArtefactos();
-    renderizarGridArtefactos();
-
-    const idSector = puesto.id_sector || 1;
-    try {
-        const resSector = await fetch(`/api/electricidad/sector/${idSector}`);
-        const dataSector = await resSector.json();
-        if (dataSector.ok) {
-            cargaSectorActualCache = dataSector.data;
-            const sectorTxt = document.getElementById('label-nombre-sector-elec');
-            if (sectorTxt) sectorTxt.innerText = `Sector: ${cargaSectorActualCache.nombre_sector || 'Sector Ferial'}`;
-            const actualTxt = document.getElementById('sector-carga-actual-txt');
-            if (actualTxt) actualTxt.innerText = `${cargaSectorActualCache.potencia_acumulada_kw.toFixed(2)} kW`;
-            const dispTxt = document.getElementById('sector-disponible-kw-txt');
-            if (dispTxt) dispTxt.innerText = `${cargaSectorActualCache.potencia_disponible_kw.toFixed(2)} kW`;
-            const barra = document.getElementById('sector-barra-carga-fill');
-            if (barra) {
-                barra.style.width = `${cargaSectorActualCache.porcentaje_uso}%`;
-                barra.className = cargaSectorActualCache.porcentaje_uso >= 100 ? 'lte-progress-fill lte-fill-red' : (cargaSectorActualCache.porcentaje_uso > 80 ? 'lte-progress-fill lte-fill-amber' : 'lte-progress-fill lte-fill-green');
-            }
-        }
-    } catch (e) {
-        console.warn('No se pudo cargar la métrica de carga del sector:', e);
     }
 
     modalReservaComerciante.classList.remove('hidden');
@@ -3398,30 +3341,6 @@ function configurarModalReservaComerciante() {
 
     if (btnCerrarReservaModal) btnCerrarReservaModal.onclick = cerrarModal;
     if (btnCancelarModalReserva) btnCancelarModalReserva.onclick = cerrarModal;
-
-    // Conectar radios de modalidad eléctrica (HU-05)
-    const radioSinLuz = document.getElementById('radio-modalidad-sin-luz');
-    const radioConLuz = document.getElementById('radio-modalidad-con-luz');
-    const panelArtefactos = document.getElementById('panel-artefactos-electricos');
-
-    if (radioSinLuz) {
-        radioSinLuz.onchange = () => {
-            if (panelArtefactos) panelArtefactos.classList.add('hidden');
-            const alertaBox = document.getElementById('alerta-sobrecarga-defensa-civil');
-            if (alertaBox) alertaBox.classList.add('hidden');
-            if (btnConfirmarModalReserva) {
-                btnConfirmarModalReserva.disabled = false;
-                btnConfirmarModalReserva.innerText = 'Confirmar Reserva de este Puesto';
-            }
-        };
-    }
-
-    if (radioConLuz) {
-        radioConLuz.onchange = () => {
-            if (panelArtefactos) panelArtefactos.classList.remove('hidden');
-            actualizarCalculoCargaElectrica();
-        };
-    }
 
     // Botón cancelar / liberar reserva activa
     const btnCancelarMiReserva = document.getElementById('btn-cancelar-mi-reserva');
@@ -3476,21 +3395,9 @@ function configurarModalReservaComerciante() {
             btnConfirmarModalReserva.disabled = true;
             btnConfirmarModalReserva.innerText = 'Procesando Transacción Segura...';
 
-            // Armar payload con artefactos si postuló con luz (HU-05)
             const reqBody = {
                 id_puesto: puestoSeleccionadoParaReserva.id_puesto
             };
-
-            const radioConLuz = document.getElementById('radio-modalidad-con-luz');
-            if (radioConLuz && radioConLuz.checked) {
-                const artefactosAEnviar = Object.entries(artefactosSeleccionadosReserva)
-                    .filter(([_, cant]) => cant > 0)
-                    .map(([id, cant]) => ({
-                        id_artefacto: parseInt(id, 10),
-                        cantidad: cant
-                    }));
-                reqBody.artefactos = artefactosAEnviar;
-            }
 
             try {
                 const res = await fetch('/api/reservas', {
@@ -3520,10 +3427,7 @@ function configurarModalReservaComerciante() {
                     if (bannerExitoReserva) bannerExitoReserva.classList.add('hidden');
                     iniciarTemporizador24h(fechaFin);
 
-                    const mensajeExito = data.carga_electrica
-                        ? `Reserva registrada con suministro eléctrico de ${data.carga_electrica.potencia_declarada_kw} kW.`
-                        : 'Reserva registrada. Dispone de 24 horas para adjuntar su comprobante TUPA.';
-                    mostrarNotificacion(mensajeExito);
+                    mostrarNotificacion('Reserva registrada. Dispone de 24 horas para adjuntar su comprobante TUPA.');
 
                     // Refrescar estado y mapa
                     puestoSeleccionadoParaReserva.estado = 'RESERVADO';
@@ -4695,7 +4599,7 @@ function renderizarReporteConsolidadoUI(reporte) {
     if (sectores.length === 0) {
         tbody.innerHTML = `
             <tr>
-                <td colspan="8" style="text-align:center; padding:24px; color:var(--muni-gray);">
+                <td colspan="7" style="text-align:center; padding:24px; color:var(--muni-gray);">
                     Sin sectores con puestos delimitados para el filtro seleccionado. Todas las métricas se mantienen en 0.
                 </td>
             </tr>
@@ -4706,12 +4610,12 @@ function renderizarReporteConsolidadoUI(reporte) {
     sectores.forEach(sec => {
         const tr = document.createElement('tr');
         const sinActividad = sec.puestos_ocupados === 0 && sec.recaudacion_tupa_soles === 0 && sec.total_actas_infraccion === 0;
-        const alertaSobrecargaOCritico = sec.porcentaje_energia >= 90 || sec.total_actas_infraccion > 0;
+        const alertaInfracciones = sec.total_actas_infraccion > 0;
 
         let pillHtml = '<span class="rep-pill-estado rep-pill-activo">Operativo</span>';
         if (sinActividad) {
             pillHtml = '<span class="rep-pill-estado rep-pill-sin-actividad">Sin actividad (0%)</span>';
-        } else if (alertaSobrecargaOCritico) {
+        } else if (alertaInfracciones) {
             pillHtml = '<span class="rep-pill-estado rep-pill-alerta">Supervisión requerida</span>';
         }
 
@@ -4729,10 +4633,6 @@ function renderizarReporteConsolidadoUI(reporte) {
                 <small style="display:block; color:#5B6B73;">${sec.puestos_disponibles} disp. &bull; ${sec.puestos_bloqueados} bloq.</small>
             </td>
             <td><strong style="color:#183B46;">${Number(sec.porcentaje_ocupacion || 0).toFixed(1)}%</strong></td>
-            <td>
-                <strong>${Number(sec.potencia_consumida_kw || 0).toFixed(2)}</strong> / ${Number(sec.limite_potencia_kw || 15).toFixed(2)} kW
-                <small style="display:block; color:#5B6B73;">${Number(sec.porcentaje_energia || 0).toFixed(1)}% usado</small>
-            </td>
             <td>
                 <strong style="color:#15803D;">S/ ${Number(sec.recaudacion_tupa_soles || 0).toFixed(2)}</strong>
                 ${sec.recaudacion_en_revision_soles > 0 ? `<small style="display:block; color:#A68342;">Rev: S/ ${Number(sec.recaudacion_en_revision_soles).toFixed(2)}</small>` : ''}
@@ -5188,7 +5088,7 @@ function cargarCatalogoInfracciones() {
         .then(r => r.json())
         .then(d => {
             if (d.ok && Array.isArray(d.data)) {
-                catalogoInfraccionesCache = d.data;
+                catalogoInfraccionesCache = d.data.filter(inf => inf.tipo_infraccion !== 'SOBRECARGA_ELECTRICA');
                 selectTip.innerHTML = '<option value="">-- Seleccione infracción tipificada --</option>';
                 catalogoInfraccionesCache.forEach(inf => {
                     const opt = document.createElement('option');

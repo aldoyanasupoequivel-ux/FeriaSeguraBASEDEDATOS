@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistema Integrado FeriaSegura - Municipalidad Provincial de Huamanga</title>
-    <link rel="stylesheet" href="styles.css?v=13">
+    <link rel="stylesheet" href="styles.css?v=14">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -299,7 +299,7 @@
                             <button type="button" class="lte-nav-link" data-tab="tab-matriz-acl">
                                 <span class="lte-icon"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
                                 <span class="lte-link-text">Matriz de Acceso (ACL)</span>
-                                <span id="badge-total-permisos" class="lte-badge lte-badge-success">15</span>
+                                <span id="badge-total-permisos" class="lte-badge lte-badge-success">14</span>
                             </button>
                         </li>
                         <li>
@@ -405,7 +405,7 @@
                             <!-- Box 2: Verde (Permisos ACL Activos) -->
                             <div class="lte-small-box lte-box-green">
                                 <div class="lte-box-inner">
-                                    <h3 id="kpi-permisos-activos">15</h3>
+                                    <h3 id="kpi-permisos-activos">14</h3>
                                     <p>Permisos ACL Activos</p>
                                     <small>Gobernanza dinámica en tiempo real</small>
                                 </div>
@@ -481,7 +481,7 @@
                                         </div>
                                     </div>
                                     <div class="lte-compliance-notice">
-                                        <span><svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Cumplimiento CENEPRED:</span> Vías con corredor libre de 3.00 m y potencia limitada a 15 kW por sector ferial.
+                                        <span><svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Cumplimiento CENEPRED:</span> Vías con corredor libre mínimo de 3.00 m y puestos reglamentarios de 2.00 &times; 2.00 m.
                                     </div>
                                 </div>
                             </div>
@@ -812,7 +812,7 @@
                             <div id="admin-seccion-reporte-consolidado" class="admin-reporte-consolidado-card">
                                 <div class="admin-reporte-header">
                                     <div>
-                                        <h3 class="admin-tupa-title">Reporte Consolidado de Ocupación, Energía Eléctrica y Recaudación</h3>
+                                        <h3 class="admin-tupa-title">Reporte Consolidado de Ocupación, Recaudación y Fiscalización</h3>
                                         <p class="admin-tupa-desc">Indicadores ejecutivos en tiempo real por feria y sector comercial.</p>
                                     </div>
                                     <div class="admin-reporte-actions">
@@ -842,7 +842,7 @@
                                     </div>
                                 </div>
 
-                                <!-- 4 Indicadores Ejecutivos Consolidados -->
+                                <!-- 3 Indicadores Ejecutivos Consolidados -->
                                 <div class="reporte-kpis-grid">
                                     <!-- KPI 1: Ocupación de Puestos -->
                                     <div class="reporte-kpi-box">
@@ -857,20 +857,7 @@
                                         <div class="reporte-kpi-sub" id="rep-kpi-ocupacion-det">0 ocupados de 0 puestos (0 disp. &bull; 0 bloq.)</div>
                                     </div>
 
-                                    <!-- KPI 2: Demanda Eléctrica vs Tope 15 kW -->
-                                    <div class="reporte-kpi-box reporte-kpi-gold">
-                                        <div class="reporte-kpi-top">
-                                            <span class="reporte-kpi-label">Demanda Eléctrica (CENEPRED)</span>
-                                            <span class="reporte-kpi-icon"><svg class="ui-icon" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
-                                        </div>
-                                        <div class="reporte-kpi-value" id="rep-kpi-energia-kw">0.00 / 15.00 kW</div>
-                                        <div class="reporte-progress-track">
-                                            <div id="rep-bar-energia" class="reporte-progress-fill fill-gold" style="width: 0%;"></div>
-                                        </div>
-                                        <div class="reporte-kpi-sub" id="rep-kpi-energia-det">0.0% del límite &bull; Disponible: 15.00 kW</div>
-                                    </div>
-
-                                    <!-- KPI 3: Recaudación TUPA Acumulada -->
+                                    <!-- KPI 2: Recaudación TUPA Acumulada -->
                                     <div class="reporte-kpi-box">
                                         <div class="reporte-kpi-top">
                                             <span class="reporte-kpi-label">Recaudación Acumulada TUPA</span>
@@ -880,7 +867,7 @@
                                         <div class="reporte-kpi-sub" id="rep-kpi-recaudacion-det">0 pagos conciliados &bull; En revisión: S/ 0.00</div>
                                     </div>
 
-                                    <!-- KPI 4: Actas de Infracción Emitidas -->
+                                    <!-- KPI 3: Actas de Infracción Emitidas -->
                                     <div class="reporte-kpi-box">
                                         <div class="reporte-kpi-top">
                                             <span class="reporte-kpi-label">Actas de Infracción Emitidas</span>
@@ -905,7 +892,6 @@
                                                     <th>Ubicación</th>
                                                     <th>Ocupación</th>
                                                     <th>% Ocupación</th>
-                                                    <th>Energía (kW / Tope)</th>
                                                     <th>Recaudación TUPA</th>
                                                     <th>Actas</th>
                                                     <th>Estado</th>
@@ -913,7 +899,7 @@
                                             </thead>
                                             <tbody id="rep-sectores-tbody">
                                                 <tr>
-                                                    <td colspan="8" style="text-align:center; padding:28px; color:var(--muni-gray);">
+                                                    <td colspan="7" style="text-align:center; padding:28px; color:var(--muni-gray);">
                                                         Sin sectores registrados para los criterios seleccionados. Métricas inicializadas en 0.
                                                     </td>
                                                 </tr>
@@ -1094,10 +1080,6 @@
                                 <span class="badge-ordenanza" id="comerciante-plano-ordenanza">OM-045-2026-MPH</span>
                                 <h3 id="comerciante-plano-nombre">Feria Huamanga Segura</h3>
                                 <span id="comerciante-plano-giro" class="badge-giro-pill">Artesanías</span>
-                                <span id="plano-sector-carga-badge" class="badge-ordenanza" style="background:#EFF6FF; color:#1E40AF; border-color:#BFDBFE; margin-left:8px;">
-                                    <svg class="ui-icon" style="width:13px;height:13px;vertical-align:text-top;" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-                                    <span id="plano-sector-carga-txt">Sector: 0.00 / 15.00 kW</span>
-                                </span>
                             </div>
                             <p id="comerciante-plano-hint" class="comerciante-hint-text">
                                 Seleccione un casillero <strong style="color:#15803D;">VERDE</strong> disponible en el mapa para reservar su puesto.
@@ -1134,10 +1116,6 @@
                                 <div class="reserva-status-meta">
                                     <div class="reserva-status-title-row">
                                         <h4 id="texto-reserva-activa-puesto">Puesto Reservado</h4>
-                                        <span id="badge-reserva-activa-luz" class="pill-meta-clean">
-                                            <svg class="ui-icon" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-                                            <span id="texto-reserva-activa-luz">Sin fluido eléctrico (0.00 kW)</span>
-                                        </span>
                                         <span class="temporizador-pill-inline" id="box-temporizador-plano">
                                             <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                                             <span>Vence en: <strong id="contador-24h-reloj">23:59:59</strong></span>
@@ -1374,39 +1352,6 @@
                                     </div>
                                 </div>
                             </div>
-
-                            <!-- Lista de Artefactos Eléctricos Declarados -->
-                            <div class="artefactos-ficha-card">
-                                <div class="artefactos-card-header">
-                                    <h4>Carga Eléctrica Declarada (Seguridad CENEPRED)</h4>
-                                    <span id="conforme-carga-total-badge" class="badge-carga-total">Total: 0 W</span>
-                                </div>
-                                <div class="table-responsive">
-                                    <table class="table-artefactos">
-                                        <thead>
-                                            <tr>
-                                                <th>Artefacto / Equipo</th>
-                                                <th class="text-center">Cant.</th>
-                                                <th class="text-right">Potencia Un.</th>
-                                                <th class="text-right">Subtotal</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody id="conforme-artefactos-tbody">
-                                            <!-- Inserción dinámica de filas -->
-                                        </tbody>
-                                        <tfoot>
-                                            <tr>
-                                                <th colspan="3">POTENCIA TOTAL ACUMULADA:</th>
-                                                <th id="conforme-total-potencia-cell" class="text-right">0 W</th>
-                                            </tr>
-                                        </tfoot>
-                                    </table>
-                                </div>
-                                <div class="cenepred-alerta-info" id="conforme-cenepred-alerta">
-                                    <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-                                    <span>Tope máximo permitido: 15.00 kW por sector (Norma Técnica CENEPRED). Carga dentro del rango seguro.</span>
-                                </div>
-                            </div>
                         </div>
 
                         <div class="resultado-footer-actions">
@@ -1562,7 +1507,7 @@
                                     <label for="input-fisc-observacion" class="label-fisc">
                                         <strong>Observación Constatada en Campo</strong> <span class="req">*</span>
                                     </label>
-                                    <textarea id="input-fisc-observacion" class="textarea-fisc-clean" rows="3" placeholder="Ej.: Se constató conexión clandestina de cocina eléctrica de 2500W no declarada en su autorización municipal..."></textarea>
+                                    <textarea id="input-fisc-observacion" class="textarea-fisc-clean" rows="3" placeholder="Ej.: Se constató invasión del corredor peatonal de evacuación con mercadería fuera del casillero autorizado de 2.00 x 2.00 m..."></textarea>
                                     <small class="helper-text-fisc">Detalle los hechos constatados para el expediente sancionador (mínimo 5 caracteres).</small>
                                 </div>
 
@@ -1976,101 +1921,12 @@
                     </div>
                 </div>
 
-                <!-- ============================================================== -->
-                <!-- SECCIÓN CONTROL ELÉCTRICO Y DEFENSA CIVIL (HU-05 / FSAH-8)     -->
-                <!-- ============================================================== -->
-                <div class="reserva-electricidad-seccion">
-                    <div class="elec-header-bar">
-                        <div class="elec-header-title">
-                            <svg class="ui-icon" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-                            <span>Suministro Eléctrico (Defensa Civil)</span>
-                        </div>
-                        <span class="badge-cenepred-sm">Tope 15.00 kW por Sector</span>
-                    </div>
-
-                    <!-- Selector de Modalidad: Sin Luz / Con Luz -->
-                    <div class="elec-modalidad-selector">
-                        <label class="modalidad-opt">
-                            <input type="radio" name="modalidad-luz" value="SIN_LUZ" id="radio-modalidad-sin-luz" checked>
-                            <span class="modalidad-card">
-                                <span class="modalidad-label">Sin Fluido Eléctrico</span>
-                                <small>Actividades manuales / 0.00 kW</small>
-                            </span>
-                        </label>
-                        <label class="modalidad-opt">
-                            <input type="radio" name="modalidad-luz" value="CON_LUZ" id="radio-modalidad-con-luz">
-                            <span class="modalidad-card">
-                                <span class="modalidad-label">Con Fluido Eléctrico</span>
-                                <small>Declarar artefactos autorizados</small>
-                            </span>
-                        </label>
-                    </div>
-
-                    <!-- Panel de Artefactos Eléctricos -->
-                    <div id="panel-artefactos-electricos" class="panel-artefactos-box hidden">
-                        <!-- Medidor del Sector -->
-                        <div class="medidor-sector-box">
-                            <div class="medidor-sector-header">
-                                <span id="label-nombre-sector-elec">Sector Comercial: Artesanías</span>
-                                <div>
-                                    <span class="txt-muted">Carga del Sector: </span>
-                                    <strong id="sector-carga-actual-txt" style="font-variant-numeric: tabular-nums;">0.00 kW</strong>
-                                    <span class="txt-muted"> / 15.00 kW</span>
-                                </div>
-                            </div>
-                            <div class="lte-progress-track">
-                                <div id="sector-barra-carga-fill" class="lte-progress-fill lte-fill-green" style="width: 0%;"></div>
-                            </div>
-                            <div class="medidor-capacidad-sub">
-                                <small>Capacidad disponible restante: <strong id="sector-disponible-kw-txt" style="font-variant-numeric: tabular-nums;">15.00 kW</strong></small>
-                                <span id="sector-alerta-porcentaje-txt" class="tag-status-pill tag-pill-disponible">DISPONIBLE</span>
-                            </div>
-                        </div>
-
-                        <!-- Catálogo de Artefactos Oficiales -->
-                        <div class="catalogo-artefactos-container">
-                            <div class="catalogo-art-heading">
-                                <span>Catálogo Oficial de Artefactos Permitidos</span>
-                                <small class="txt-muted">Indique unidades que conectará</small>
-                            </div>
-                            <div id="lista-artefactos-catalogo" class="lista-artefactos-grid">
-                                <!-- Poblado dinámicamente -->
-                            </div>
-                        </div>
-
-                        <!-- Resumen de Carga Declarada -->
-                        <div class="resumen-carga-declarada-card">
-                            <div class="resumen-carga-row">
-                                <span>Potencia Declarada para el Puesto:</span>
-                                <strong id="resumen-potencia-declarada-txt" style="font-size: 1.05rem; font-variant-numeric: tabular-nums; color: var(--teal-primary);">0.00 kW (0 W)</strong>
-                            </div>
-                            <div class="resumen-carga-row">
-                                <span>Carga Proyectada en el Sector:</span>
-                                <strong id="resumen-carga-proyectada-txt" style="font-size: 1.05rem; font-variant-numeric: tabular-nums;">0.00 kW / 15.00 kW</strong>
-                            </div>
-                        </div>
-
-                        <!-- Alerta Oficial de Tope Superado (Criterio 2 HU-05) -->
-                        <div id="alerta-sobrecarga-defensa-civil" class="banner-alerta banner-alerta-rojo hidden" style="margin-top: 10px;">
-                            <span class="icono-alerta">
-                                <svg class="ui-icon" viewBox="0 0 24 24"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                            </span>
-                            <div>
-                                <strong>Tope Eléctrico Superado (Defensa Civil / CENEPRED):</strong>
-                                <p id="texto-alerta-sobrecarga" style="margin: 4px 0 0; font-size: 0.82rem; line-height: 1.4;">
-                                    Capacidad eléctrica máxima del sector alcanzada por normas de Defensa Civil. Solo puede postular en modalidad sin fluido eléctrico.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
                 <div class="reserva-condiciones-box">
-                    <strong> Condiciones Reglamentarias Municipales:</strong>
+                    <strong>Condiciones Reglamentarias Municipales:</strong>
                     <ul>
                         <li>Dispone de un plazo perentorio de <strong>24 horas</strong> tras confirmar para abonar en caja municipal.</li>
                         <li>Por regla municipal anti-acaparamiento, cada ciudadano (DNI) solo puede postular a <strong>un (1) solo puesto</strong>.</li>
-                        <li>Se mantiene expedito el corredor de evacuación de 3.50 m en el centro de la vía.</li>
+                        <li>Se mantiene expedito el corredor de evacuación de 3.00 m en el centro de la vía.</li>
                     </ul>
                 </div>
             </div>
@@ -2152,7 +2008,6 @@
                         <li><strong>Dimensiones exactas:</strong> El comerciante ocupará estrictamente el área reglamentaria autorizada de 2.00 m × 2.00 m (4.00 m²), sin invadir aceras peatonales o calzada.</li>
                         <li><strong>Corredores de evacuación:</strong> Queda prohibido colocar mercadería, sombrillas o estructuras en el corredor central de emergencia (mínimo 3.00 m de ancho libre).</li>
                         <li><strong>Zonas de seguridad e hidrantes:</strong> No se autorizará ni permitirá la ocupación de espacios frente a tomas de agua de bomberos, cruces peatonales o rampas de accesibilidad.</li>
-                        <li><strong>Carga eléctrica:</strong> El consumo de artefactos declarados no podrá exceder la capacidad asignada del sector comercial (tope máximo municipal de 15.00 kW).</li>
                     </ul>
 
                     <h4>Artículo 5. Protección de Datos Personales (Ley N° 29733)</h4>
@@ -2372,6 +2227,6 @@
     <!-- Toast de Notificaciones -->
     <div id="toast-notificacion" class="toast-box hidden"></div>
 
-    <script src="app.js?v=13"></script>
+    <script src="app.js?v=14"></script>
 </body>
 </html>
