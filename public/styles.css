@@ -10226,3 +10226,636 @@ html, body {
         justify-content: center;
     }
 }
+
+/* ============================================================================
+   SISTEMA DE DISEÑO INSTITUCIONAL DE ALTA SERIEDAD Y PRECISIÓN GUBERNAMENTAL
+   Inspiración: Arquitectura documental gubernamental moderna (GOV / FinTech)
+   Tipografía: Plus Jakarta Sans (Títulos) + Inter (Cuerpo) + IBM Plex Mono (Códigos/Cifras)
+   Paleta: Piedra Cálida (#F2F1EC), Pizarra Institucional (#122B34), Bronce Sobrio (#B5924C)
+   ============================================================================ */
+
+:root {
+    --inst-bg-canvas: #F2F1EC;
+    --inst-surface: #FFFFFF;
+    --inst-surface-subtle: #F8F7F4;
+    --inst-primary: #122B34;
+    --inst-primary-hover: #0C1E25;
+    --inst-accent: #B5924C;
+    --inst-accent-soft: rgba(181, 146, 76, 0.14);
+    --inst-border: #D6D2C6;
+    --inst-border-strong: #BFB9AA;
+    --inst-border-light: #E8E5DC;
+    --inst-ink: #11222A;
+    --inst-ink-secondary: #4A5B63;
+    --inst-ink-muted: #6C7B82;
+    --inst-font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --inst-font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --inst-font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --inst-shadow-card: 0 1px 2px rgba(17, 34, 42, 0.04), 0 4px 12px rgba(17, 34, 42, 0.03);
+    --inst-shadow-hover: 0 4px 16px rgba(17, 34, 42, 0.08);
+}
+
+html, body {
+    background-color: var(--inst-bg-canvas) !important;
+    color: var(--inst-ink) !important;
+    font-family: var(--inst-font-body) !important;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    letter-spacing: -0.006em;
+}
+
+h1, h2, h3, h4,
+.sistema-title,
+.hero-title,
+.login-top h2,
+.registro-top h2,
+.admin-inst-heading,
+.admin-pane-title,
+.admin-tupa-title,
+.feria-card-title,
+.lte-card-title {
+    font-family: var(--inst-font-display) !important;
+    letter-spacing: -0.022em !important;
+}
+
+/* Numeración y códigos oficiales en fuente monoespaciada tabular de precisión */
+code,
+.tag-id,
+.feria-card-badge-top,
+.badge-ordenanza,
+#ficha-admin-codigo,
+#reserva-modal-codigo,
+#visor-zoom-level-lbl,
+#contador-24h-reloj,
+#contador-24h-reloj-cat,
+#contador-24h-reloj-obs,
+#tupa-reloj-modal,
+.acta-numero-tag,
+.reporte-kpi-value,
+.lte-small-box .lte-box-inner h3 {
+    font-family: var(--inst-font-mono) !important;
+    font-variant-numeric: tabular-nums !important;
+}
+
+/* 1. Cabecera Superior Gubernamental: Más sobria, estructurada y con filete fino */
+.header-gob {
+    background: var(--inst-primary) !important;
+    border-bottom: 2px solid var(--inst-accent) !important;
+    padding: 11px 0 !important;
+    box-shadow: 0 1px 4px rgba(12, 30, 37, 0.14) !important;
+}
+
+.escudo-img {
+    border-radius: 6px !important;
+    border: 1px solid rgba(255, 255, 255, 0.18) !important;
+    background: #FFFFFF !important;
+    padding: 3px !important;
+}
+
+.entidad-title {
+    font-size: 0.65rem !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.09em !important;
+    color: #C8C3B5 !important;
+    text-transform: uppercase;
+}
+
+.sistema-title {
+    font-size: 1.18rem !important;
+    font-weight: 700 !important;
+    color: #F8F7F4 !important;
+}
+
+.sistema-title span {
+    color: #D2B473 !important;
+    font-weight: 600 !important;
+}
+
+.btn-logout {
+    border-radius: 6px !important;
+    border: 1px solid rgba(248, 247, 244, 0.22) !important;
+    padding: 6px 13px !important;
+    font-size: 0.76rem !important;
+    letter-spacing: 0.01em;
+}
+
+/* 2. Login y Empadronamiento: Marco arquitectónico serio (sin curvas excesivas ni sombras blandas) */
+.login-split-card,
+.registro-card {
+    border-radius: 10px !important;
+    border: 1px solid var(--inst-border) !important;
+    box-shadow: 0 8px 28px rgba(17, 34, 42, 0.08) !important;
+}
+
+.login-hero-panel {
+    background: var(--inst-primary) !important;
+    border-right: 1px solid rgba(181, 146, 76, 0.28) !important;
+}
+
+.hero-title {
+    font-size: 1.55rem !important;
+    font-weight: 700 !important;
+}
+
+.hero-subtitle {
+    color: #CBD3D6 !important;
+    line-height: 1.55 !important;
+}
+
+.hero-highlight-dot {
+    width: 6px !important;
+    height: 6px !important;
+    border-radius: 1px !important;
+    background: var(--inst-accent) !important;
+}
+
+/* Controles de Formulario Uniformes y Ejecutivos */
+.form-standard input[type="text"],
+.form-standard input[type="password"],
+.form-standard input[type="tel"],
+.form-standard input[type="number"],
+.form-standard input[type="date"],
+.form-standard select,
+.select-formal,
+.lte-select-clean,
+.lte-input-search {
+    border-radius: 6px !important;
+    border: 1px solid #C8C3B5 !important;
+    background-color: #FFFFFF !important;
+    color: var(--inst-ink) !important;
+    font-size: 0.86rem !important;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+.form-standard input:focus,
+.form-standard select:focus,
+.select-formal:focus,
+.ficha-puesto-textarea:focus {
+    outline: none !important;
+    border-color: var(--inst-primary) !important;
+    box-shadow: 0 0 0 3px rgba(18, 43, 52, 0.11) !important;
+}
+
+/* Botones Primarios y Secundarios Sobrios (Cero gradientes llamativos) */
+.login-form-panel .btn-submit,
+.btn-submit,
+.btn-primary-action,
+.btn-crear-feria-hero,
+.btn-card-primary,
+.btn-wiz-submit,
+.lte-btn-primary {
+    background: var(--inst-primary) !important;
+    background-image: none !important;
+    color: #FFFFFF !important;
+    border: 1px solid var(--inst-primary) !important;
+    border-radius: 6px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.01em !important;
+    box-shadow: 0 1px 2px rgba(12, 30, 37, 0.12) !important;
+    transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+.login-form-panel .btn-submit:hover,
+.btn-submit:hover,
+.btn-primary-action:hover,
+.btn-crear-feria-hero:hover,
+.btn-card-primary:hover,
+.btn-wiz-submit:hover,
+.lte-btn-primary:hover {
+    background: var(--inst-primary-hover) !important;
+    border-color: var(--inst-primary-hover) !important;
+    transform: none !important;
+    box-shadow: 0 3px 8px rgba(12, 30, 37, 0.18) !important;
+}
+
+.btn-clean-secondary {
+    background: #FFFFFF !important;
+    color: var(--inst-ink) !important;
+    border: 1px solid var(--inst-border-strong) !important;
+    border-radius: 6px !important;
+    font-weight: 600 !important;
+    transition: background-color 0.15s ease, border-color 0.15s ease !important;
+}
+
+.btn-clean-secondary:hover {
+    background: var(--inst-surface-subtle) !important;
+    border-color: var(--inst-primary) !important;
+}
+
+/* ============================================================================
+   3. ARQUITECTURA DE 3 VENTANAS DEL ADMINISTRADOR MUNICIPAL
+   ============================================================================ */
+
+.box-catastro-admin,
+.box-reserva-comerciante {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+}
+
+.admin-workspace-shell {
+    background: var(--inst-surface);
+    border: 1px solid var(--inst-border);
+    border-radius: 8px;
+    padding: 20px 24px 0 24px;
+    margin-bottom: 20px;
+    box-shadow: var(--inst-shadow-card);
+}
+
+.admin-workspace-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    padding-bottom: 16px;
+}
+
+.admin-inst-kicker {
+    display: block;
+    font-size: 0.67rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    color: #8C6D32;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+}
+
+.admin-inst-heading {
+    margin: 0;
+    font-size: 1.32rem;
+    font-weight: 700;
+    color: var(--inst-primary);
+    line-height: 1.25;
+}
+
+.admin-workspace-tabs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    border-top: 1px solid var(--inst-border-light);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.admin-ws-tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 13px 18px;
+    font-family: var(--inst-font-body);
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--inst-ink-secondary);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.admin-ws-tab .ui-icon {
+    width: 16px;
+    height: 16px;
+    stroke: currentColor;
+    opacity: 0.8;
+}
+
+.admin-ws-tab:hover {
+    color: var(--inst-primary);
+    background: var(--inst-surface-subtle);
+}
+
+.admin-ws-tab.active {
+    color: var(--inst-primary);
+    font-weight: 700;
+    border-bottom-color: var(--inst-primary);
+    background: rgba(18, 43, 52, 0.025);
+}
+
+.admin-ws-tab.active .ui-icon {
+    stroke: var(--inst-primary);
+    opacity: 1;
+}
+
+.admin-ws-tab-count {
+    font-family: var(--inst-font-mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 1px 7px;
+    border-radius: 4px;
+    background: #ECEAE2;
+    color: var(--inst-ink-secondary);
+    border: 1px solid var(--inst-border);
+}
+
+.admin-ws-tab-count.has-pending {
+    background: #FEF3C7;
+    color: #92400E;
+    border-color: #F59E0B;
+    font-weight: 700;
+}
+
+/* Contenedor de cada Ventana Independiente */
+.admin-subview-pane {
+    animation: instFadeIn 0.16s ease-out;
+}
+
+@keyframes instFadeIn {
+    from { opacity: 0; transform: translateY(3px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.admin-pane-toolbar {
+    background: var(--inst-surface);
+    border: 1px solid var(--inst-border);
+    border-radius: 8px;
+    padding: 18px 22px;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    box-shadow: var(--inst-shadow-card);
+}
+
+.admin-pane-title {
+    margin: 0 0 3px 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--inst-primary);
+}
+
+.admin-pane-subtitle {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--inst-ink-secondary);
+}
+
+/* Estado vacío sobrio (sin bordes punteados informales) */
+.empty-state-institucional {
+    grid-column: 1 / -1;
+    background: var(--inst-surface);
+    border: 1px solid var(--inst-border);
+    border-radius: 8px;
+    padding: 48px 28px;
+    text-align: center;
+    box-shadow: var(--inst-shadow-card);
+}
+
+.empty-state-icon-inst {
+    width: 46px;
+    height: 46px;
+    margin: 0 auto 14px auto;
+    border-radius: 8px;
+    background: var(--inst-surface-subtle);
+    border: 1px solid var(--inst-border);
+    color: var(--inst-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.empty-state-icon-inst .ui-icon {
+    width: 22px;
+    height: 22px;
+}
+
+.empty-state-institucional h4 {
+    margin: 0 0 6px 0;
+    font-size: 1.04rem;
+    font-weight: 700;
+    color: var(--inst-primary);
+}
+
+.empty-state-institucional p {
+    margin: 0 auto 20px auto;
+    max-width: 500px;
+    font-size: 0.84rem;
+    color: var(--inst-ink-secondary);
+    line-height: 1.5;
+}
+
+/* ============================================================================
+   4. TARJETAS DE FERIA, PANELES Y CONTENEDORES CON ACABADO ARQUITECTÓNICO
+   ============================================================================ */
+
+.feria-card-item {
+    border-radius: 8px !important;
+    border: 1px solid var(--inst-border) !important;
+    box-shadow: var(--inst-shadow-card) !important;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease !important;
+}
+
+.feria-card-item:hover {
+    transform: none !important;
+    border-color: var(--inst-primary) !important;
+    box-shadow: var(--inst-shadow-hover) !important;
+}
+
+.feria-card-item:hover .feria-card-img {
+    transform: scale(1.015) !important;
+}
+
+.feria-card-media {
+    height: 164px !important;
+    background: var(--inst-primary) !important;
+    border-bottom: 1px solid var(--inst-border-light);
+}
+
+.feria-card-badge-top {
+    border-radius: 4px !important;
+    background: rgba(18, 43, 52, 0.88) !important;
+    font-size: 0.68rem !important;
+    letter-spacing: 0.04em !important;
+    padding: 3px 8px !important;
+}
+
+.pill-cupo-disponible,
+.pill-cupo-reservado,
+.pill-cupo-total,
+.pill-cupo-agotado,
+.badge-catastro-oficial,
+.badge-fiscalizacion-oficial,
+.badge-pago-revision {
+    border-radius: 4px !important;
+    font-size: 0.69rem !important;
+    letter-spacing: 0.03em !important;
+    padding: 3px 8px !important;
+}
+
+.btn-card-danger {
+    border-radius: 6px !important;
+    background: #FFFFFF !important;
+    border: 1px solid #E2C6C6 !important;
+    color: #9E3B3B !important;
+}
+
+.btn-card-danger:hover {
+    background: #9E3B3B !important;
+    border-color: #9E3B3B !important;
+    color: #FFFFFF !important;
+}
+
+/* Contenedores de Bandeja TUPA, Reportes, Catálogo Comerciante y Tarjetas Superadmin */
+.admin-tupa-conciliacion-card,
+.admin-reporte-consolidado-card,
+.comerciante-catalogo-view,
+.comerciante-plano-view,
+.lte-card,
+.lte-small-box,
+.fiscalizacion-header-bar,
+.fiscalizacion-scanner-card,
+.fiscalizacion-simulador-card,
+.fisc-form-card,
+.fisc-historial-card,
+.fiscalizacion-historial-card {
+    background: var(--inst-surface) !important;
+    border: 1px solid var(--inst-border) !important;
+    border-radius: 8px !important;
+    box-shadow: var(--inst-shadow-card) !important;
+}
+
+.admin-tupa-conciliacion-card,
+.admin-reporte-consolidado-card {
+    margin-top: 0 !important;
+    border-top: 2px solid var(--inst-primary) !important;
+    padding: 24px !important;
+}
+
+.comerciante-catalogo-view,
+.comerciante-plano-view {
+    padding: 22px 24px !important;
+}
+
+/* KPIs del Reporte Consolidado: Superficie blanca limpia con jerarquía numérica seria */
+.reporte-filtros-grid {
+    background: var(--inst-surface-subtle) !important;
+    border: 1px solid var(--inst-border) !important;
+    border-radius: 6px !important;
+}
+
+.reporte-kpi-box {
+    background: #FFFFFF !important;
+    border: 1px solid var(--inst-border) !important;
+    border-top: 2px solid var(--inst-primary) !important;
+    border-radius: 6px !important;
+    padding: 18px !important;
+    box-shadow: 0 1px 2px rgba(17, 34, 42, 0.03) !important;
+}
+
+.reporte-kpi-box.reporte-kpi-gold {
+    border-top-color: var(--inst-accent) !important;
+}
+
+.reporte-kpi-value {
+    font-size: 1.5rem !important;
+    font-weight: 600 !important;
+    color: var(--inst-ink) !important;
+}
+
+.reporte-kpi-value.reporte-val-success {
+    color: #146C32 !important;
+}
+
+.reporte-progress-track {
+    height: 5px !important;
+    border-radius: 2px !important;
+    background: #E8E5DC !important;
+}
+
+.reporte-progress-fill {
+    border-radius: 2px !important;
+}
+
+/* ============================================================================
+   5. TABLAS DE DATOS EJECUTIVAS (SIN BLOQUES NEGROS PESADOS EN EL ENCABEZADO)
+   ============================================================================ */
+
+.lte-table,
+.data-table,
+.admin-tupa-table,
+.admin-reporte-table,
+.table-historial-fiscalizacion,
+.table-artefactos {
+    width: 100%;
+    border-collapse: collapse !important;
+    border: 1px solid var(--inst-border) !important;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.lte-table thead th,
+.data-table thead th,
+.admin-tupa-table thead th,
+.admin-reporte-table thead th,
+.table-historial-fiscalizacion thead th,
+.table-artefactos thead th {
+    background: #F5F4EF !important;
+    color: #364952 !important;
+    font-family: var(--inst-font-body) !important;
+    font-size: 0.7rem !important;
+    font-weight: 700 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.065em !important;
+    padding: 11px 16px !important;
+    border-bottom: 1.5px solid #C9C4B6 !important;
+    white-space: nowrap;
+}
+
+.lte-table tbody td,
+.data-table tbody td,
+.admin-tupa-table tbody td,
+.admin-reporte-table tbody td,
+.table-historial-fiscalizacion tbody td,
+.table-artefactos tbody td {
+    padding: 13px 16px !important;
+    font-size: 0.83rem !important;
+    color: var(--inst-ink) !important;
+    border-bottom: 1px solid var(--inst-border-light) !important;
+    background: #FFFFFF;
+    vertical-align: middle;
+}
+
+.lte-table tbody tr:hover td,
+.data-table tbody tr:hover td,
+.admin-tupa-table tbody tr:hover td,
+.admin-reporte-table tbody tr:hover td {
+    background: #FAF9F6 !important;
+}
+
+/* Modales con acabado sobrio */
+.modal-dialog,
+.modal-tupa-dialog,
+.modal-visor-zoom-dialog,
+.modal-dialog-wizard {
+    border-radius: 8px !important;
+    border: 1px solid var(--inst-border-strong) !important;
+    box-shadow: 0 20px 50px rgba(12, 30, 37, 0.28) !important;
+}
+
+@media (max-width: 640px) {
+    .admin-workspace-shell {
+        padding: 14px 14px 0 14px;
+    }
+
+    .admin-inst-heading {
+        font-size: 1.1rem;
+    }
+
+    .admin-ws-tab {
+        padding: 11px 12px;
+        font-size: 0.78rem;
+    }
+
+    .admin-pane-toolbar,
+    .admin-tupa-conciliacion-card,
+    .admin-reporte-consolidado-card,
+    .comerciante-catalogo-view,
+    .comerciante-plano-view {
+        padding: 15px 14px !important;
+    }
+}

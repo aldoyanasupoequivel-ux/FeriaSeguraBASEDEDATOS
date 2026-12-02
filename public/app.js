@@ -287,13 +287,8 @@ document.addEventListener('DOMContentLoaded', () => {
         detenerEscanerFiscalizacion();
 
         if (modulo === 'CATASTRO' || modulo === 'REPORTES') {
-            inicializarModuloCatastro().then(() => {
-                if (modulo === 'REPORTES') {
-                    const secRep = document.getElementById('admin-seccion-reporte-consolidado');
-                    if (secRep) secRep.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                } else {
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                }
+            inicializarModuloCatastro(modulo === 'REPORTES' ? 'reportes' : 'ferias').then(() => {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
             });
             return;
         } else if (modulo === 'RESERVAS') {
@@ -1415,16 +1410,19 @@ async function cargarTableroFeriasAdmin() {
         if (!json.ok || !json.data) return;
 
         feriasCache = json.data;
+        const badgeCountFerias = document.getElementById('admin-tab-count-ferias');
+        if (badgeCountFerias) badgeCountFerias.innerText = String(feriasCache.length);
         adminFeriasGrid.innerHTML = '';
 
         if (feriasCache.length === 0) {
             adminFeriasGrid.innerHTML = `
-                <div style="grid-column: 1 / -1; background:#F8FAFC; border:2px dashed #CBD5E1; border-radius:8px; padding:40px; text-align:center;">
-                    <span class="empty-state-icon"><svg class="ui-icon" viewBox="0 0 24 24"><line x1="3" y1="22" x2="21" y2="22"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 2 20 7 4 7"/></svg></span>
-                    <h4 style="margin:10px 0 4px 0; color:var(--muni-primary);">No hay ferias municipales registradas aún</h4>
-                    <p style="color:var(--muni-gray); margin-bottom:16px;">Haga clic en el botón superior para crear la primera feria y delimitar sus calles en el mapa.</p>
+                <div class="empty-state-institucional">
+                    <span class="empty-state-icon-inst"><svg class="ui-icon" viewBox="0 0 24 24"><line x1="3" y1="22" x2="21" y2="22"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 2 20 7 4 7"/></svg></span>
+                    <h4>Sin ferias municipales registradas</h4>
+                    <p>Inicie el expediente territorial registrando una nueva feria autorizada por ordenanza municipal para habilitar el trazado de casilleros.</p>
                     <button type="button" class="btn-crear-feria-hero" onclick="window.abrirModalCrearFeria()">
-                        CREAR NUEVA FERIA
+                        <span class="icono-plus-hero"><svg class="ui-icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>
+                        <span>Registrar Primera Feria</span>
                     </button>
                 </div>
             `;
@@ -3591,22 +3589,69 @@ if (btnVolverCatalogoComerciante) {
 // ============================================================================
 // INICIALIZACIÓN DE MÓDULOS (ADMIN Y COMERCIANTE)
 // ============================================================================
-async function inicializarModuloCatastro() {
+let adminWorkspaceTabsInicializados = false;
+function configurarWorkspaceTabsAdmin() {
+    if (adminWorkspaceTabsInicializados) return;
+    adminWorkspaceTabsInicializados = true;
+
+    window.cambiarSubvistaAdmin = function (vistaObjetivo) {
+        const vistas = {
+            ferias: document.getElementById('admin-subview-ferias'),
+            pagos: document.getElementById('admin-subview-pagos'),
+            reportes: document.getElementById('admin-subview-reportes')
+        };
+
+        document.querySelectorAll('.admin-ws-tab').forEach(tab => {
+            const activa = tab.dataset.adminTab === vistaObjetivo;
+            tab.classList.toggle('active', activa);
+            tab.setAttribute('aria-selected', activa ? 'true' : 'false');
+        });
+
+        Object.entries(vistas).forEach(([clave, nodo]) => {
+            if (!nodo) return;
+            nodo.classList.toggle('hidden', clave !== vistaObjetivo);
+        });
+
+        if (vistaObjetivo === 'ferias') {
+            cargarTableroFeriasAdmin();
+        } else if (vistaObjetivo === 'pagos') {
+            cargarBandejaPagosAdmin();
+        } else if (vistaObjetivo === 'reportes') {
+            sincronizarFiltrosYReporteAdmin();
+        }
+    };
+
+    document.querySelectorAll('.admin-ws-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (btn.dataset.adminTab) {
+                window.cambiarSubvistaAdmin(btn.dataset.adminTab);
+            }
+        });
+    });
+}
+
+async function inicializarModuloCatastro(subvistaInicial = 'ferias') {
     if (!boxCatastroAdmin) return;
     boxCatastroAdmin.classList.remove('hidden');
 
+    configurarWorkspaceTabsAdmin();
     configurarModalCrearFeria();
     configurarBotonesEditorPlano();
     configurarPopupPreguntarPuestos();
     configurarEventosFichaAdmin();
     configurarEventosMapaAdmin();
 
-    // Mostrar vista de tablero de ferias por defecto
+    // Mostrar vista principal de 3 ventanas y activar la pestaña solicitada
     adminViewEditor.classList.add('hidden');
     adminViewTablero.classList.remove('hidden');
 
     configurarBandejaPagosAdmin();
     configurarReporteConsolidadoAdmin();
+
+    if (window.cambiarSubvistaAdmin) {
+        window.cambiarSubvistaAdmin(subvistaInicial);
+    }
+
     await cargarTableroFeriasAdmin();
     await cargarBandejaPagosAdmin();
     await sincronizarFiltrosYReporteAdmin();
@@ -4262,6 +4307,11 @@ async function cargarBandejaPagosAdmin() {
 
         if (badgeCount) {
             badgeCount.innerText = `${pagos.length} ${pagos.length === 1 ? 'pendiente' : 'pendientes'}`;
+        }
+        const badgeTabPagos = document.getElementById('admin-tab-badge-pagos');
+        if (badgeTabPagos) {
+            badgeTabPagos.innerText = String(pagos.length);
+            badgeTabPagos.classList.toggle('has-pending', pagos.length > 0);
         }
 
         if (pagos.length === 0) {
