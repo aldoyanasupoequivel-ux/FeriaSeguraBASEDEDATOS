@@ -381,10 +381,17 @@ app.get('/api/reservas/mi-reserva', requerirPermiso('PUESTO_POSTULAR'), async (r
     }
 });
 
-// 8.c Cancelar / liberar reserva activa para permitir postular a otro puesto
+// 8.c Cancelar / liberar reserva activa para permitir postular a otro puesto (solo permitido antes de enviar pago a revisión o autorizar)
 app.delete('/api/reservas/mi-reserva', requerirPermiso('PUESTO_POSTULAR'), async (req, res) => {
     try {
         const id_comerciante = resolverIdComercianteAutenticado(req.usuario);
+        const reservaActual = await reservaService.obtenerMiReserva(id_comerciante);
+        if (reservaActual && ['PAGO_EN_REVISION', 'AUTORIZADO', 'AUTORIZADA'].includes(reservaActual.estado_reserva)) {
+            return res.status(400).json({
+                ok: false,
+                error: 'No es posible cancelar la reserva porque su comprobante TUPA ya se encuentra en revisión municipal o autorizado.'
+            });
+        }
         const resultado = await reservaService.cancelarReserva(id_comerciante);
         return res.json(resultado);
     } catch (error) {

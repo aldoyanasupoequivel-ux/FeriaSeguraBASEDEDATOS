@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistema Integrado FeriaSegura - Municipalidad Provincial de Huamanga</title>
-    <link rel="stylesheet" href="styles.css?v=10">
+    <link rel="stylesheet" href="styles.css?v=11">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1028,25 +1028,30 @@
                             <div><strong>Regla Anti-Acaparamiento:</strong> Su DNI ya cuenta con un puesto ferial reservado o adjudicado. Por normativa municipal solo se permite 1 puesto por comerciante.</div>
                         </div>
 
-                        <div id="banner-exito-reserva-cat" class="banner-exito-reserva hidden">
-                            <div class="banner-exito-content">
-                                <span class="icono-exito"><svg class="ui-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
-                                <div class="texto-exito-box">
-                                    <h4 id="titulo-exito-cat">¡Usted ya cuenta con una Reserva Activa!</h4>
-                                    <p id="texto-exito-tupa-cat">Dispone de 24 horas para abonar la tasa TUPA en caja municipal.</p>
-                                    <div class="temporizador-24h-box" id="box-temporizador-cat">
-                                        <span><svg class="ui-icon" style="width:14px;height:14px;vertical-align:text-bottom;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Tiempo restante para abonar en caja:</span>
-                                        <strong id="contador-24h-reloj-cat">23:59:59</strong>
+                        <!-- Tarjeta Única de Estado de Reserva en Vista Catálogo -->
+                        <div id="banner-exito-reserva-cat" class="reserva-status-card-clean hidden">
+                            <div class="reserva-activa-left">
+                                <span class="icono-reserva-pill"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/></svg></span>
+                                <div class="reserva-status-meta">
+                                    <div class="reserva-status-title-row">
+                                        <h4 id="titulo-exito-cat">Puesto Reservado</h4>
+                                        <span class="temporizador-pill-inline" id="box-temporizador-cat">
+                                            <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                            <span>Vence en: <strong id="contador-24h-reloj-cat">23:59:59</strong></span>
+                                        </span>
                                     </div>
-                                    <div class="acciones-credencial-cat" style="margin-top: 10px; display: flex; gap: 10px; flex-wrap: wrap;">
-                                        <button type="button" id="btn-descargar-ficha-pdf-cat" class="btn-clean-primary" style="background:#183B46; color:#F4F2EC; font-weight:600; padding:8px 14px; border-radius:6px; font-size:12px; display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
-                                            <svg class="ui-icon" viewBox="0 0 24 24" style="stroke:currentColor; width:15px; height:15px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Descargar Autorización Oficial (PDF)
-                                        </button>
-                                        <button type="button" id="btn-abrir-pago-tupa-cat" class="btn-clean-secondary btn-adjuntar-tupa-trigger" style="background:#C5A15D; color:#14262E; font-weight:600; padding:8px 14px; border-radius:6px; font-size:12px; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
-                                            <svg class="ui-icon" viewBox="0 0 24 24" style="stroke:currentColor; width:15px; height:15px;"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg> Adjuntar Comprobante TUPA
-                                        </button>
-                                    </div>
+                                    <p id="texto-exito-tupa-cat">Adjunte su comprobante TUPA dentro de las 24 horas para formalizar su puesto.</p>
                                 </div>
+                            </div>
+                            <div class="acciones-credencial-cat reserva-activa-actions">
+                                <button type="button" id="btn-abrir-pago-tupa-cat" class="btn-tupa-cta-clean btn-adjuntar-tupa-trigger">
+                                    <svg class="ui-icon" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+                                    <span>Adjuntar Comprobante TUPA</span>
+                                </button>
+                                <button type="button" id="btn-descargar-ficha-pdf-cat" class="btn-pdf-credencial is-locked" disabled title="Se habilitará automáticamente cuando Caja Municipal apruebe su pago TUPA">
+                                    <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                    <span>Descargar Autorización (PDF)</span>
+                                </button>
                             </div>
                         </div>
 
@@ -1069,8 +1074,8 @@
                                     <span id="plano-sector-carga-txt">Sector: 0.00 / 15.00 kW</span>
                                 </span>
                             </div>
-                            <p class="comerciante-hint-text">
-                                Haga clic sobre cualquier casillero <strong style="color:#15803D;">VERDE</strong> en la calle para ver la ficha y reservar.
+                            <p id="comerciante-plano-hint" class="comerciante-hint-text">
+                                Seleccione un casillero <strong style="color:#15803D;">VERDE</strong> disponible en el mapa para reservar su puesto.
                             </p>
                         </div>
 
@@ -1097,30 +1102,36 @@
                             </div>
                         </div>
 
-                        <!-- Banner de Reserva Activa del Comerciante con opción de Cancelación/Liberación y Descarga -->
-                        <div id="banner-reserva-activa-comerciante" class="banner-reserva-activa-box hidden">
+                        <!-- Tarjeta Única de Reserva Activa en Plano (Sin tarjetas duplicadas) -->
+                        <div id="banner-reserva-activa-comerciante" class="reserva-status-card-clean hidden">
                             <div class="reserva-activa-left">
                                 <span class="icono-reserva-pill"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/></svg></span>
-                                <div>
-                                    <h4 id="texto-reserva-activa-puesto">Puesto Reservado: MC-ART-01</h4>
-                                    <p id="texto-reserva-activa-sub">Su reserva está vigente por 24 horas para pago TUPA. Puede cancelar si desea postular a otro casillero.</p>
-                                    <div id="reserva-activa-elec-info" style="margin-top:6px; display:flex; align-items:center; gap:8px;">
-                                        <span id="badge-reserva-activa-luz" class="tag-status-pill tag-pill-disponible" style="display:inline-flex; align-items:center; gap:4px; font-size:0.75rem; padding:3px 8px;">
-                                            <svg class="ui-icon" style="width:13px;height:13px;" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                                <div class="reserva-status-meta">
+                                    <div class="reserva-status-title-row">
+                                        <h4 id="texto-reserva-activa-puesto">Puesto Reservado</h4>
+                                        <span id="badge-reserva-activa-luz" class="pill-meta-clean">
+                                            <svg class="ui-icon" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
                                             <span id="texto-reserva-activa-luz">Sin fluido eléctrico (0.00 kW)</span>
                                         </span>
+                                        <span class="temporizador-pill-inline" id="box-temporizador-plano">
+                                            <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                            <span>Vence en: <strong id="contador-24h-reloj">23:59:59</strong></span>
+                                        </span>
                                     </div>
+                                    <p id="texto-reserva-activa-sub">Adjunte su comprobante TUPA antes del vencimiento para formalizar la adjudicación.</p>
                                 </div>
                             </div>
-                            <div class="reserva-activa-actions" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                                <button type="button" id="btn-descargar-ficha-pdf" class="btn-clean-primary" style="background:#183B46; color:#F4F2EC; font-weight:600; padding:8px 14px; border-radius:6px; font-size:12px; display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
-                                    <svg class="ui-icon" viewBox="0 0 24 24" style="stroke:currentColor; width:15px; height:15px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Descargar Autorización Oficial (PDF)
+                            <div class="reserva-activa-actions">
+                                <button type="button" id="btn-abrir-pago-tupa-activa" class="btn-tupa-cta-clean btn-adjuntar-tupa-trigger">
+                                    <svg class="ui-icon" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+                                    <span>Adjuntar Comprobante TUPA</span>
                                 </button>
-                                <button type="button" id="btn-abrir-pago-tupa-activa" class="btn-clean-secondary btn-adjuntar-tupa-trigger" style="background:#C5A15D; color:#14262E; font-weight:600; padding:8px 14px; border-radius:6px; font-size:12px; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
-                                    <svg class="ui-icon" viewBox="0 0 24 24" style="stroke:currentColor; width:15px; height:15px;"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg> Adjuntar Comprobante TUPA
+                                <button type="button" id="btn-descargar-ficha-pdf" class="btn-pdf-credencial is-locked" disabled title="Se habilitará automáticamente cuando Caja Municipal apruebe su pago TUPA">
+                                    <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                    <span>Descargar Autorización (PDF)</span>
                                 </button>
-                                <button type="button" id="btn-cancelar-mi-reserva" class="btn-cancel-reserva-activa">
-                                    <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg> Cancelar Reserva / Elegir otro puesto
+                                <button type="button" id="btn-cancelar-mi-reserva" class="btn-cancelar-clean">
+                                    Cancelar reserva
                                 </button>
                             </div>
                         </div>
@@ -1136,26 +1147,11 @@
                             <div><strong>Regla Anti-Acaparamiento:</strong> Su DNI ya cuenta con un puesto ferial reservado o adjudicado. Por normativa municipal solo se permite 1 puesto por ciudadano.</div>
                         </div>
 
-                        <div id="banner-exito-reserva" class="banner-exito-reserva hidden">
-                            <div class="banner-exito-content">
-                                <span class="icono-exito"><svg class="ui-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
-                                <div class="texto-exito-box">
-                                    <h4 id="titulo-exito-plano">¡Reserva Confirmada Exitosamente!</h4>
-                                    <p id="texto-exito-tupa">Dispone de un plazo perentorio de 24 horas (vence el <strong id="fecha-vencimiento-texto">-</strong>) para abonar la tasa TUPA en caja municipal.</p>
-                                    <div class="temporizador-24h-box" id="box-temporizador-plano">
-                                        <span><svg class="ui-icon" style="width:14px;height:14px;vertical-align:text-bottom;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Plazo perentorio para pago TUPA:</span>
-                                        <strong id="contador-24h-reloj">23:59:59</strong>
-                                    </div>
-                                    <div class="acciones-credencial-plano" style="margin-top: 10px; display: flex; gap: 10px; flex-wrap: wrap;">
-                                        <button type="button" id="btn-descargar-ficha-pdf-banner" class="btn-clean-primary" style="background:#183B46; color:#F4F2EC; font-weight:600; padding:8px 14px; border-radius:6px; font-size:12px; display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
-                                            <svg class="ui-icon" viewBox="0 0 24 24" style="stroke:currentColor; width:15px; height:15px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Descargar Autorización Oficial (PDF)
-                                        </button>
-                                        <button type="button" id="btn-abrir-pago-tupa-banner" class="btn-clean-secondary btn-adjuntar-tupa-trigger" style="background:#C5A15D; color:#14262E; font-weight:600; padding:8px 14px; border-radius:6px; font-size:12px; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
-                                            <svg class="ui-icon" viewBox="0 0 24 24" style="stroke:currentColor; width:15px; height:15px;"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg> Adjuntar Comprobante TUPA
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
+                        <!-- Contenedor auxiliar oculto por compatibilidad de referencias DOM -->
+                        <div id="banner-exito-reserva" class="hidden" aria-hidden="true">
+                            <span id="fecha-vencimiento-texto"></span>
+                            <button type="button" id="btn-descargar-ficha-pdf-banner" class="btn-pdf-credencial is-locked" disabled></button>
+                            <button type="button" id="btn-abrir-pago-tupa-banner" class="hidden"></button>
                         </div>
 
                         <!-- Compatibilidad con selector para lógica existente -->
@@ -2268,16 +2264,19 @@
                     <button type="button" id="btn-visor-zoom-in" class="btn-zoom-ctrl" title="Acercar (+)">
                         <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
                     </button>
-                    <button type="button" id="btn-visor-zoom-reset" class="btn-zoom-reset" title="Restablecer tamaño original">1:1</button>
+                    <button type="button" id="btn-visor-rotate" class="btn-zoom-ctrl" title="Girar 90°">
+                        <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                    </button>
+                    <button type="button" id="btn-visor-zoom-reset" class="btn-zoom-reset" title="Centrar y restablecer (1:1)">1:1</button>
                     <button type="button" class="modal-close-btn" id="btn-cerrar-visor-voucher">&times;</button>
                 </div>
             </div>
             <div class="visor-zoom-hint-bar">
-                <span>Use los botones <strong>+ / &minus;</strong>, la rueda del ratón o haga clic sobre la imagen para ampliar y verificar el N° de operación.</span>
+                <span><strong>Rueda:</strong> Zoom al puntero &bull; <strong>Clic izquierdo o rueda presionada:</strong> Mover libremente &bull; <strong>Doble clic:</strong> Ampliar 2.5&times;</span>
             </div>
             <div id="visor-voucher-viewport" class="visor-voucher-viewport">
                 <div id="visor-voucher-stage" class="visor-voucher-stage">
-                    <img id="visor-voucher-img" alt="Comprobante" class="visor-voucher-img-zoomable">
+                    <img id="visor-voucher-img" alt="Comprobante" class="visor-voucher-img-zoomable" draggable="false">
                 </div>
             </div>
             <div id="visor-voucher-admin-footer" class="modal-footer modal-tupa-footer hidden">
@@ -2348,6 +2347,6 @@
     <!-- Toast de Notificaciones -->
     <div id="toast-notificacion" class="toast-box hidden"></div>
 
-    <script src="app.js?v=10"></script>
+    <script src="app.js?v=11"></script>
 </body>
 </html>

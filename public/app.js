@@ -2958,8 +2958,15 @@ async function verificarReservaActivaComerciante() {
         const tituloCat = document.getElementById('titulo-exito-cat');
         const txtCat = document.getElementById('texto-exito-tupa-cat');
         const boxRelojCat = document.getElementById('box-temporizador-cat');
+        const boxRelojPlano = document.getElementById('box-temporizador-plano');
         const bannerPlano = document.getElementById('banner-exito-reserva');
         const btnCancelar = document.getElementById('btn-cancelar-mi-reserva');
+        const hintPlano = document.getElementById('comerciante-plano-hint');
+        const botonesPdf = [
+            document.getElementById('btn-descargar-ficha-pdf'),
+            document.getElementById('btn-descargar-ficha-pdf-cat'),
+            document.getElementById('btn-descargar-ficha-pdf-banner')
+        ].filter(Boolean);
         const alertaObsCat = document.getElementById('alerta-observacion-voucher-cat');
         const alertaObsPlano = document.getElementById('alerta-observacion-voucher-plano');
         const tituloObsCat = document.getElementById('obs-comerciante-titulo-cat');
@@ -2970,8 +2977,22 @@ async function verificarReservaActivaComerciante() {
 
         if (alertaObsCat) alertaObsCat.classList.add('hidden');
         if (alertaObsPlano) alertaObsPlano.classList.add('hidden');
+        // Nunca mostrar el segundo banner redundante en el plano
+        if (bannerPlano) bannerPlano.classList.add('hidden');
+
+        const actualizarEstadoBotonesPdf = (habilitado) => {
+            botonesPdf.forEach(btn => {
+                btn.disabled = !habilitado;
+                btn.classList.toggle('is-locked', !habilitado);
+                btn.title = habilitado
+                    ? 'Descargar Ficha Municipal Oficial en PDF con código QR firmado'
+                    : 'Disponible únicamente cuando Caja Municipal valide y apruebe su pago TUPA';
+            });
+        };
 
         if (data.ok && data.data && ['PENDIENTE_PAGO', 'PAGO_EN_REVISION', 'AUTORIZADO', 'AUTORIZADA'].includes(data.data.estado_reserva)) {
+            if (hintPlano) hintPlano.classList.add('hidden');
+
             const idReservaPuesto = data.data.id_puesto;
             let codigoPuesto = data.data.codigo_puesto || `#${idReservaPuesto}`;
             if (!data.data.codigo_puesto && feriaSeleccionadaComerciante && feriaSeleccionadaComerciante.puestos) {
@@ -2980,68 +3001,73 @@ async function verificarReservaActivaComerciante() {
             }
             const etiquetaPuesto = /^puesto\b/i.test(String(codigoPuesto)) ? codigoPuesto : `Puesto ${codigoPuesto}`;
             data.data.codigo_puesto = codigoPuesto;
-            if (txtPuesto) txtPuesto.innerText = `Tiene reservado el ${etiquetaPuesto}`;
 
             // Actualizar badge de energía asignada (HU-05)
             const badgeLuz = document.getElementById('texto-reserva-activa-luz');
             if (badgeLuz) {
                 if (data.data.total_potencia_kw > 0) {
-                    const descArts = (data.data.artefactos || []).map(a => `${a.cantidad}x ${a.nombre_equipo}`).join(', ');
-                    badgeLuz.innerText = `Suministro Eléctrico: ${data.data.total_potencia_kw.toFixed(2)} kW ${descArts ? '(' + descArts + ')' : ''}`;
+                    badgeLuz.innerText = `${data.data.total_potencia_kw.toFixed(2)} kW declarados`;
                 } else {
-                    badgeLuz.innerText = 'Modalidad: Sin fluido eléctrico (0.00 kW)';
+                    badgeLuz.innerText = 'Sin fluido eléctrico (0.00 kW)';
                 }
             }
-
-            if (bannerActiva) bannerActiva.classList.remove('hidden');
 
             reservaActivaComercianteCache = data.data;
             const esAutorizado = data.data.estado_reserva === 'AUTORIZADO' || data.data.estado_reserva === 'AUTORIZADA';
             const esRevision = data.data.estado_reserva === 'PAGO_EN_REVISION';
 
+            actualizarEstadoBotonesPdf(esAutorizado);
+
+            if (bannerActiva) {
+                bannerActiva.classList.remove('state-autorizado', 'state-revision');
+            }
+            if (bannerCat) {
+                bannerCat.classList.remove('state-autorizado', 'state-revision');
+            }
+
             if (esAutorizado) {
-                // Estado AUTORIZADO (Criterio 1: Habilitado para descarga de ficha oficial)
-                if (txtPuesto) txtPuesto.innerHTML = `<span style="color:#15803D; display:inline-flex; align-items:center; gap:4px;"><svg class="ui-icon" style="width:14px;height:14px;stroke:#15803D;" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> AUTORIZADO:</span> ${etiquetaPuesto}`;
-                if (txtSub) txtSub.innerText = 'Tasa municipal TUPA validada. Su Ficha Oficial con Código QR firmado está lista para descargar.';
+                // Estado AUTORIZADO: PDF habilitado, sin botón de pago ni de cancelar
+                if (intervalReloj24h) clearInterval(intervalReloj24h);
+                if (txtPuesto) txtPuesto.innerHTML = `<span style="color:#15803D;">Adjudicado Oficialmente:</span> ${etiquetaPuesto}`;
+                if (txtSub) txtSub.innerText = 'Pago TUPA validado. Su Ficha Municipal con Código QR firmado está lista para descargar.';
+                if (boxRelojPlano) boxRelojPlano.classList.add('hidden');
                 if (bannerActiva) {
+                    bannerActiva.classList.add('state-autorizado');
                     bannerActiva.classList.remove('hidden');
-                    bannerActiva.style.borderLeft = '4px solid #15803D';
                 }
 
-                if (tituloCat) tituloCat.innerHTML = `¡${etiquetaPuesto} Adjudicado Oficialmente!`;
-                if (txtCat) txtCat.innerText = 'Pago TUPA acreditado. Ya puede descargar su Ficha Municipal de Autorización con Código QR.';
+                if (tituloCat) tituloCat.innerHTML = `<span style="color:#15803D;">Adjudicado Oficialmente:</span> ${etiquetaPuesto}`;
+                if (txtCat) txtCat.innerText = 'Pago TUPA validado. Ya puede descargar su Ficha Municipal con Código QR.';
                 if (boxRelojCat) boxRelojCat.classList.add('hidden');
-                if (bannerCat) bannerCat.classList.remove('hidden');
+                if (bannerCat) {
+                    bannerCat.classList.add('state-autorizado');
+                    bannerCat.classList.remove('hidden');
+                }
 
                 if (btnCancelar) btnCancelar.classList.add('hidden');
-
-                const triggers = document.querySelectorAll('.btn-adjuntar-tupa-trigger');
-                triggers.forEach(t => t.classList.add('hidden'));
+                document.querySelectorAll('.btn-adjuntar-tupa-trigger').forEach(t => t.classList.add('hidden'));
             } else if (esRevision) {
-                // Estado PAGO_EN_REVISION: Voucher adjuntado (HU-06 Criterio 1)
-                if (txtPuesto) txtPuesto.innerHTML = `<span class="badge-pago-revision"><svg class="ui-icon" style="width:13px;height:13px;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 14 14"/></svg> PAGO EN REVISIÓN</span> ${etiquetaPuesto}`;
-                if (txtSub) txtSub.innerText = 'Su comprobante de tasa TUPA fue adjuntado correctamente y está siendo conciliado por la Subgerencia de Comercio.';
+                // Estado PAGO_EN_REVISION: comprobante ya subido -> ocultar cancelar y ocultar subida redundante, PDF permanece opaco
+                if (intervalReloj24h) clearInterval(intervalReloj24h);
+                if (txtPuesto) txtPuesto.innerHTML = `<span style="color:#183B46;">Pago en Revisión Municipal:</span> ${etiquetaPuesto}`;
+                if (txtSub) txtSub.innerText = 'Comprobante TUPA recibido. La descarga del PDF se activará en cuanto Caja Municipal apruebe el pago.';
+                if (boxRelojPlano) boxRelojPlano.classList.add('hidden');
                 if (bannerActiva) {
+                    bannerActiva.classList.add('state-revision');
                     bannerActiva.classList.remove('hidden');
-                    bannerActiva.style.borderLeft = '4px solid #C5A15D';
                 }
 
-                if (tituloCat) tituloCat.innerHTML = `¡Pago en Revisión - ${etiquetaPuesto}!`;
-                if (txtCat) txtCat.innerText = 'Comprobante TUPA en validación municipal. Su autorización formal se emitirá al verificar el pago.';
-                if (boxRelojCat) boxRelojCat.classList.remove('hidden');
-                if (bannerCat) bannerCat.classList.remove('hidden');
-
-                if (btnCancelar) btnCancelar.classList.remove('hidden');
-
-                const triggers = document.querySelectorAll('.btn-adjuntar-tupa-trigger');
-                triggers.forEach(t => {
-                    t.classList.remove('hidden');
-                    t.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" style="stroke:currentColor; width:15px; height:15px;"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg> Ver / Actualizar Voucher TUPA';
-                });
-
-                if (data.data.fecha_vencimiento_24h) {
-                    iniciarTemporizador24h(new Date(data.data.fecha_vencimiento_24h));
+                if (tituloCat) tituloCat.innerHTML = `<span style="color:#183B46;">Pago en Revisión Municipal:</span> ${etiquetaPuesto}`;
+                if (txtCat) txtCat.innerText = 'Comprobante TUPA en verificación por Caja Municipal. El PDF se habilitará tras su aprobación.';
+                if (boxRelojCat) boxRelojCat.classList.add('hidden');
+                if (bannerCat) {
+                    bannerCat.classList.add('state-revision');
+                    bannerCat.classList.remove('hidden');
                 }
+
+                // Una vez subido el comprobante, no se permite cancelar la reserva
+                if (btnCancelar) btnCancelar.classList.add('hidden');
+                document.querySelectorAll('.btn-adjuntar-tupa-trigger').forEach(t => t.classList.add('hidden'));
             } else {
                 // Estado PENDIENTE_PAGO: distinguir entre reserva nueva vs comprobante OBSERVADO
                 const pagoTupaInfo = data.data.pago_tupa || null;
@@ -3051,56 +3077,46 @@ async function verificarReservaActivaComerciante() {
                     : 'Comprobante observado por Caja Municipal. Por favor adjunte una nueva captura nítida.';
 
                 if (esObservado) {
-                    // Mostrar tarjetas destacadas de subsanación en Catálogo y en Plano
-                    if (tituloObsCat) tituloObsCat.innerText = `Comprobante TUPA Observado — Puesto ${codigoPuesto}`;
+                    // Mostrar ÚNICAMENTE la tarjeta de observación (ocultando el banner estándar para cero duplicidad)
+                    if (tituloObsCat) tituloObsCat.innerText = `Comprobante TUPA Observado — ${etiquetaPuesto}`;
                     if (motivoObsCat) motivoObsCat.innerText = textoMotivoObs;
                     if (fechaObsCat && pagoTupaInfo.fecha_validacion) {
                         const fVal = new Date(pagoTupaInfo.fecha_validacion);
                         fechaObsCat.innerText = `Revisado: ${fVal.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })}`;
                     }
-                    if (tituloObsPlano) tituloObsPlano.innerText = `Comprobante TUPA Observado — Puesto ${codigoPuesto}`;
+                    if (tituloObsPlano) tituloObsPlano.innerText = `Comprobante TUPA Observado — ${etiquetaPuesto}`;
                     if (motivoObsPlano) motivoObsPlano.innerText = textoMotivoObs;
 
                     if (alertaObsCat) alertaObsCat.classList.remove('hidden');
                     if (alertaObsPlano) alertaObsPlano.classList.remove('hidden');
-                    // Ocultar el banner verde de celebración en catálogo para no confundir con la alerta roja
                     if (bannerCat) bannerCat.classList.add('hidden');
-
-                    if (txtPuesto) txtPuesto.innerHTML = `<span style="color:#9E3B3B; font-weight:800; display:inline-flex; align-items:center; gap:4px;"><svg class="ui-icon" style="width:14px;height:14px;stroke:#9E3B3B;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> PAGO OBSERVADO:</span> Puesto ${codigoPuesto}`;
-                    if (txtSub) txtSub.innerText = `Observación municipal: "${textoMotivoObs}" — Corrija y vuelva a subir su comprobante.`;
-                    if (bannerActiva) {
-                        bannerActiva.classList.remove('hidden');
-                        bannerActiva.style.borderLeft = '4px solid #9E3B3B';
-                    }
+                    if (bannerActiva) bannerActiva.classList.add('hidden');
+                    if (btnCancelar) btnCancelar.classList.add('hidden');
 
                     const claveAviso = `${pagoTupaInfo.id_pago}_${pagoTupaInfo.fecha_validacion || textoMotivoObs}`;
                     if (ultimaObservacionNotificadaId !== claveAviso) {
                         ultimaObservacionNotificadaId = claveAviso;
-                        mostrarNotificacion(`Atención: Su comprobante del Puesto ${codigoPuesto} tiene una observación municipal por subsanar.`, true);
+                        mostrarNotificacion(`Atención: Su comprobante de ${etiquetaPuesto} tiene una observación municipal por subsanar.`, true);
                     }
                 } else {
-                    if (txtPuesto) txtPuesto.innerHTML = `<span style="color:#D97706; font-weight:700; display:inline-flex; align-items:center; gap:4px;"><svg class="ui-icon" style="width:14px;height:14px;stroke:#D97706;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> RESERVA PENDIENTE:</span> Puesto ${codigoPuesto}`;
-                    if (txtSub) txtSub.innerText = 'Su reserva está vigente por 24 horas para pago TUPA. Adjunte su comprobante antes del vencimiento.';
-                    if (bannerActiva) {
-                        bannerActiva.classList.remove('hidden');
-                        bannerActiva.style.borderLeft = '4px solid #C5A15D';
-                    }
+                    if (txtPuesto) txtPuesto.innerHTML = `<span style="color:#B45309;">Reserva Pendiente de Pago:</span> ${etiquetaPuesto}`;
+                    if (txtSub) txtSub.innerText = 'Adjunte su comprobante TUPA antes de que expire el plazo. El PDF se habilitará al aprobarse el pago.';
+                    if (boxRelojPlano) boxRelojPlano.classList.remove('hidden');
+                    if (bannerActiva) bannerActiva.classList.remove('hidden');
 
-                    if (tituloCat) tituloCat.innerText = '¡Usted ya cuenta con una Reserva Activa!';
-                    if (txtCat) txtCat.innerText = 'Dispone de 24 horas para abonar la tasa TUPA en caja municipal y adjuntar el comprobante.';
+                    if (tituloCat) tituloCat.innerHTML = `<span style="color:#B45309;">Reserva Pendiente de Pago:</span> ${etiquetaPuesto}`;
+                    if (txtCat) txtCat.innerText = 'Adjunte su comprobante TUPA dentro del plazo de 24 horas para validar su puesto.';
                     if (boxRelojCat) boxRelojCat.classList.remove('hidden');
                     if (bannerCat) bannerCat.classList.remove('hidden');
-                }
 
-                if (btnCancelar) btnCancelar.classList.remove('hidden');
+                    if (btnCancelar) btnCancelar.classList.remove('hidden');
+                }
 
                 const triggers = document.querySelectorAll('.btn-adjuntar-tupa-trigger');
                 triggers.forEach(t => {
                     t.classList.remove('hidden');
                     if (!t.classList.contains('btn-subsanar-voucher-cta')) {
-                        t.innerHTML = esObservado
-                            ? '<svg class="ui-icon" viewBox="0 0 24 24" style="stroke:currentColor; width:15px; height:15px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Subsanar Comprobante TUPA'
-                            : '<svg class="ui-icon" viewBox="0 0 24 24" style="stroke:currentColor; width:15px; height:15px;"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg> Adjuntar Comprobante TUPA';
+                        t.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg><span>Adjuntar Comprobante TUPA</span>';
                     }
                     t.onclick = abrirModalPagoTupa;
                 });
@@ -3111,6 +3127,8 @@ async function verificarReservaActivaComerciante() {
             }
         } else {
             reservaActivaComercianteCache = null;
+            actualizarEstadoBotonesPdf(false);
+            if (hintPlano) hintPlano.classList.remove('hidden');
             if (bannerActiva) bannerActiva.classList.add('hidden');
             if (bannerCat) bannerCat.classList.add('hidden');
             if (bannerPlano) bannerPlano.classList.add('hidden');
@@ -3501,19 +3519,12 @@ function configurarModalReservaComerciante() {
                     if (alertaAntiacaparamiento) alertaAntiacaparamiento.classList.add('hidden');
 
                     const fechaFin = new Date(data.fecha_vencimiento_24h || (Date.now() + 24 * 60 * 60 * 1000));
-                    if (fechaVencimientoTexto) {
-                        fechaVencimientoTexto.innerText = fechaFin.toLocaleString('es-PE', {
-                            dateStyle: 'short',
-                            timeStyle: 'medium'
-                        });
-                    }
-
-                    if (bannerExitoReserva) bannerExitoReserva.classList.remove('hidden');
+                    if (bannerExitoReserva) bannerExitoReserva.classList.add('hidden');
                     iniciarTemporizador24h(fechaFin);
 
                     const mensajeExito = data.carga_electrica
-                        ? `¡Reserva confirmada con suministro eléctrico de ${data.carga_electrica.potencia_declarada_kw} kW!`
-                        : '¡Reserva confirmada exitosamente por 24 horas!';
+                        ? `Reserva registrada con suministro eléctrico de ${data.carga_electrica.potencia_declarada_kw} kW.`
+                        : 'Reserva registrada. Dispone de 24 horas para adjuntar su comprobante TUPA.';
                     mostrarNotificacion(mensajeExito);
 
                     // Refrescar estado y mapa
@@ -3950,12 +3961,24 @@ async function registrarPagoTupaSubmit() {
     }
 }
 
-// Bandeja de Conciliación de Pagos TUPA, Visor con Zoom y Modal de Observación (ADMIN_MUNICIPAL)
+// Bandeja de Conciliación de Pagos TUPA, Lienzo Interactivo 60fps (Pan + Zoom al Cursor) y Modal de Observación
 let visorZoomScale = 1;
-let visorBaseWidth = 0;
+let visorPanX = 0;
+let visorPanY = 0;
+let visorRotacionDeg = 0;
 let pagoEnInspeccionAdmin = null;
 let pagoEnObservacionAdmin = null;
 let visorEventosInicializados = false;
+
+function renderizarTransformacionVisor(conTransicion = false) {
+    const imgVisor = document.getElementById('visor-voucher-img');
+    const lblZoom = document.getElementById('visor-zoom-level-lbl');
+    if (!imgVisor) return;
+
+    imgVisor.classList.toggle('no-transition', !conTransicion);
+    imgVisor.style.transform = `translate3d(${visorPanX}px, ${visorPanY}px, 0) scale(${visorZoomScale}) rotate(${visorRotacionDeg}deg)`;
+    if (lblZoom) lblZoom.innerText = `${Math.round(visorZoomScale * 100)}%`;
+}
 
 function asegurarEventosVisorZoom() {
     if (visorEventosInicializados) return;
@@ -3966,6 +3989,7 @@ function asegurarEventosVisorZoom() {
     const btnZoomIn = document.getElementById('btn-visor-zoom-in');
     const btnZoomOut = document.getElementById('btn-visor-zoom-out');
     const btnZoomReset = document.getElementById('btn-visor-zoom-reset');
+    const btnRotate = document.getElementById('btn-visor-rotate');
     const viewport = document.getElementById('visor-voucher-viewport');
     const imgVisor = document.getElementById('visor-voucher-img');
     const btnAprobarDir = document.getElementById('btn-visor-aprobar-directo');
@@ -3974,64 +3998,136 @@ function asegurarEventosVisorZoom() {
     if (btnCerrarVisor && modalVisor) {
         btnCerrarVisor.addEventListener('click', () => modalVisor.classList.add('hidden'));
     }
-    if (btnZoomIn) btnZoomIn.addEventListener('click', () => aplicarZoomVisor(visorZoomScale + 0.25));
-    if (btnZoomOut) btnZoomOut.addEventListener('click', () => aplicarZoomVisor(visorZoomScale - 0.25));
-    if (btnZoomReset) btnZoomReset.addEventListener('click', () => aplicarZoomVisor(1));
+    if (btnZoomIn) btnZoomIn.addEventListener('click', () => aplicarZoomVisor(visorZoomScale * 1.25, null, null, true));
+    if (btnZoomOut) btnZoomOut.addEventListener('click', () => aplicarZoomVisor(visorZoomScale / 1.25, null, null, true));
+    if (btnZoomReset) {
+        btnZoomReset.addEventListener('click', () => {
+            visorZoomScale = 1;
+            visorPanX = 0;
+            visorPanY = 0;
+            visorRotacionDeg = 0;
+            renderizarTransformacionVisor(true);
+        });
+    }
+    if (btnRotate) {
+        btnRotate.addEventListener('click', () => {
+            visorRotacionDeg = (visorRotacionDeg + 90) % 360;
+            renderizarTransformacionVisor(true);
+        });
+    }
 
     if (imgVisor) {
+        imgVisor.addEventListener('dragstart', (e) => e.preventDefault());
         imgVisor.addEventListener('load', () => {
-            visorBaseWidth = imgVisor.naturalWidth ? Math.min(imgVisor.naturalWidth, 420) : 340;
-            aplicarZoomVisor(1);
+            visorZoomScale = 1;
+            visorPanX = 0;
+            visorPanY = 0;
+            visorRotacionDeg = 0;
+            renderizarTransformacionVisor(false);
+        });
+    }
+
+    if (viewport) {
+        let isDragging = false;
+        let dragStartX = 0;
+        let dragStartY = 0;
+        let originPanX = 0;
+        let originPanY = 0;
+
+        // Bloquear auto-scroll nativo de Windows al presionar la ruedita del mouse (botón central)
+        viewport.addEventListener('auxclick', (e) => {
+            if (e.button === 1) e.preventDefault();
         });
 
-        // Clic rápido alterna entre 100% y 200% (si no fue arrastre)
-        let movioArrastre = false;
-        let isDown = false;
-        let startX = 0;
-        let startY = 0;
-        let scrollLeft = 0;
-        let scrollTop = 0;
+        // Rueda del ratón: Zoom fluido anclado exactamente al punto bajo el cursor (estilo Figma / Google Maps)
+        viewport.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const rect = viewport.getBoundingClientRect();
+            const cursorOffsetX = e.clientX - (rect.left + rect.width / 2);
+            const cursorOffsetY = e.clientY - (rect.top + rect.height / 2);
+            const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
+            aplicarZoomVisor(visorZoomScale * factor, cursorOffsetX, cursorOffsetY, false);
+        }, { passive: false });
 
-        if (viewport) {
-            viewport.addEventListener('wheel', (e) => {
-                e.preventDefault();
-                const delta = e.deltaY < 0 ? 0.2 : -0.2;
-                aplicarZoomVisor(visorZoomScale + delta);
-            }, { passive: false });
+        // Arrastre libre a 60fps tanto con clic izquierdo (0) como presionando la ruedita del mouse (1)
+        viewport.addEventListener('mousedown', (e) => {
+            if (e.button !== 0 && e.button !== 1) return;
+            e.preventDefault();
+            isDragging = true;
+            dragStartX = e.clientX;
+            dragStartY = e.clientY;
+            originPanX = visorPanX;
+            originPanY = visorPanY;
+            viewport.classList.add('is-panning');
+        });
 
-            viewport.addEventListener('mousedown', (e) => {
-                if (visorZoomScale <= 1) return;
-                isDown = true;
-                movioArrastre = false;
-                imgVisor.classList.add('is-dragging');
-                startX = e.pageX - viewport.offsetLeft;
-                startY = e.pageY - viewport.offsetTop;
-                scrollLeft = viewport.scrollLeft;
-                scrollTop = viewport.scrollTop;
-            });
+        window.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            e.preventDefault();
+            visorPanX = originPanX + (e.clientX - dragStartX);
+            visorPanY = originPanY + (e.clientY - dragStartY);
+            renderizarTransformacionVisor(false);
+        });
 
-            window.addEventListener('mouseup', () => {
-                isDown = false;
-                imgVisor.classList.remove('is-dragging');
-            });
+        window.addEventListener('mouseup', () => {
+            if (!isDragging) return;
+            isDragging = false;
+            viewport.classList.remove('is-panning');
+        });
 
-            viewport.addEventListener('mousemove', (e) => {
-                if (!isDown) return;
-                e.preventDefault();
-                const x = e.pageX - viewport.offsetLeft;
-                const y = e.pageY - viewport.offsetTop;
-                if (Math.abs(x - startX) > 4 || Math.abs(y - startY) > 4) movioArrastre = true;
-                viewport.scrollLeft = scrollLeft - (x - startX);
-                viewport.scrollTop = scrollTop - (y - startY);
-            });
-        }
-
-        imgVisor.addEventListener('click', () => {
-            if (movioArrastre) {
-                movioArrastre = false;
-                return;
+        // Doble clic: ampliar 2.5x sobre el punto exacto o restablecer 1:1
+        viewport.addEventListener('dblclick', (e) => {
+            e.preventDefault();
+            if (visorZoomScale > 1.15) {
+                visorZoomScale = 1;
+                visorPanX = 0;
+                visorPanY = 0;
+                renderizarTransformacionVisor(true);
+            } else {
+                const rect = viewport.getBoundingClientRect();
+                const cursorOffsetX = e.clientX - (rect.left + rect.width / 2);
+                const cursorOffsetY = e.clientY - (rect.top + rect.height / 2);
+                aplicarZoomVisor(2.5, cursorOffsetX, cursorOffsetY, true);
             }
-            aplicarZoomVisor(visorZoomScale > 1.05 ? 1 : 2);
+        });
+
+        // Soporte táctil en móviles: arrastre con 1 dedo y pellizco (pinch-to-zoom) con 2 dedos
+        let touchDistInicial = 0;
+        let touchScaleInicial = 1;
+        viewport.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) {
+                isDragging = true;
+                dragStartX = e.touches[0].clientX;
+                dragStartY = e.touches[0].clientY;
+                originPanX = visorPanX;
+                originPanY = visorPanY;
+            } else if (e.touches.length === 2) {
+                isDragging = false;
+                const dx = e.touches[0].clientX - e.touches[1].clientX;
+                const dy = e.touches[0].clientY - e.touches[1].clientY;
+                touchDistInicial = Math.hypot(dx, dy);
+                touchScaleInicial = visorZoomScale;
+            }
+        }, { passive: true });
+
+        viewport.addEventListener('touchmove', (e) => {
+            if (e.touches.length === 1 && isDragging) {
+                e.preventDefault();
+                visorPanX = originPanX + (e.touches[0].clientX - dragStartX);
+                visorPanY = originPanY + (e.touches[0].clientY - dragStartY);
+                renderizarTransformacionVisor(false);
+            } else if (e.touches.length === 2 && touchDistInicial > 0) {
+                e.preventDefault();
+                const dx = e.touches[0].clientX - e.touches[1].clientX;
+                const dy = e.touches[0].clientY - e.touches[1].clientY;
+                const nuevaDist = Math.hypot(dx, dy);
+                aplicarZoomVisor(touchScaleInicial * (nuevaDist / touchDistInicial), 0, 0, false);
+            }
+        }, { passive: false });
+
+        viewport.addEventListener('touchend', () => {
+            isDragging = false;
+            touchDistInicial = 0;
         });
     }
 
@@ -4052,22 +4148,20 @@ function asegurarEventosVisorZoom() {
     }
 }
 
-function aplicarZoomVisor(nuevoScale) {
-    const imgVisor = document.getElementById('visor-voucher-img');
-    const lblZoom = document.getElementById('visor-zoom-level-lbl');
-    if (!imgVisor) return;
+function aplicarZoomVisor(nuevoScale, anchorX = null, anchorY = null, animado = false) {
+    const clamped = Math.min(6.0, Math.max(0.35, nuevoScale));
+    const ratio = clamped / visorZoomScale;
 
-    visorZoomScale = Math.min(3.5, Math.max(0.5, Number(nuevoScale.toFixed(2))));
-    if (lblZoom) lblZoom.innerText = `${Math.round(visorZoomScale * 100)}%`;
-
-    if (visorZoomScale === 1) {
-        imgVisor.classList.remove('is-zoomed');
-        imgVisor.style.width = '';
+    if (anchorX !== null && anchorY !== null) {
+        visorPanX = anchorX - (anchorX - visorPanX) * ratio;
+        visorPanY = anchorY - (anchorY - visorPanY) * ratio;
     } else {
-        imgVisor.classList.add('is-zoomed');
-        const base = visorBaseWidth || 340;
-        imgVisor.style.width = `${Math.round(base * visorZoomScale)}px`;
+        visorPanX *= ratio;
+        visorPanY *= ratio;
     }
+
+    visorZoomScale = Number(clamped.toFixed(3));
+    renderizarTransformacionVisor(animado);
 }
 
 function configurarBandejaPagosAdmin() {
@@ -4263,7 +4357,11 @@ function abrirVisorVoucherAdmin(pago, esPagoTupa = true) {
         }
     }
 
-    aplicarZoomVisor(1);
+    visorZoomScale = 1;
+    visorPanX = 0;
+    visorPanY = 0;
+    visorRotacionDeg = 0;
+    renderizarTransformacionVisor(false);
     imgVisor.src = pago.voucher_foto_url || '';
     modalVisor.classList.remove('hidden');
 }
