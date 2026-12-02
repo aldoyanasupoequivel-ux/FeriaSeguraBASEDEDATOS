@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistema Integrado FeriaSegura - Municipalidad Provincial de Huamanga</title>
-    <link rel="stylesheet" href="styles.css?v=12">
+    <link rel="stylesheet" href="styles.css?v=13">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -812,11 +812,8 @@
                             <div id="admin-seccion-reporte-consolidado" class="admin-reporte-consolidado-card">
                                 <div class="admin-reporte-header">
                                     <div>
-                                        <span class="badge-fiscalizacion-oficial">
-                                            Gerencia de Desarrollo Económico &bull; Analítica Consolidada
-                                        </span>
                                         <h3 class="admin-tupa-title">Reporte Consolidado de Ocupación, Energía Eléctrica y Recaudación</h3>
-                                        <p class="admin-tupa-desc">Indicadores ejecutivos en tiempo real por feria, avenida o sector comercial frente a los parámetros normativos CENEPRED (15.00 kW por sector).</p>
+                                        <p class="admin-tupa-desc">Indicadores ejecutivos en tiempo real por feria y sector comercial.</p>
                                     </div>
                                     <div class="admin-reporte-actions">
                                         <button type="button" id="btn-limpiar-filtros-reporte" class="btn-clean-secondary btn-reporte-action">
@@ -829,18 +826,12 @@
                                     </div>
                                 </div>
 
-                                <!-- Barra de Filtros Interactivos (Feria, Avenida/Vía, Sector) -->
+                                <!-- Barra de Filtros Interactivos (Feria y Sector) -->
                                 <div class="reporte-filtros-grid">
                                     <div class="reporte-filtro-item">
                                         <label for="rep-filtro-feria">Feria Municipal</label>
                                         <select id="rep-filtro-feria" class="select-formal">
                                             <option value="TODAS">Todas las ferias registradas</option>
-                                        </select>
-                                    </div>
-                                    <div class="reporte-filtro-item">
-                                        <label for="rep-filtro-via">Avenida / Vía Pública</label>
-                                        <select id="rep-filtro-via" class="select-formal">
-                                            <option value="TODAS">Todas las avenidas y vías</option>
                                         </select>
                                     </div>
                                     <div class="reporte-filtro-item">
@@ -903,7 +894,7 @@
                                 <!-- Desglose Consolidado por Sector Comercial y Vía -->
                                 <div class="reporte-tabla-section">
                                     <div class="reporte-tabla-head">
-                                        <h4>Desglose Analítico por Sector Ferial y Vía Pública</h4>
+                                        <h4>Desglose Analítico por Sector Ferial</h4>
                                         <span id="rep-lbl-total-sectores" class="badge-catastro-oficial">0 sectores evaluados</span>
                                     </div>
                                     <div class="table-responsive">
@@ -911,7 +902,7 @@
                                             <thead>
                                                 <tr>
                                                     <th>Sector / Feria</th>
-                                                    <th>Avenida / Vía</th>
+                                                    <th>Ubicación</th>
                                                     <th>Ocupación</th>
                                                     <th>% Ocupación</th>
                                                     <th>Energía (kW / Tope)</th>
@@ -2381,6 +2372,6 @@
     <!-- Toast de Notificaciones -->
     <div id="toast-notificacion" class="toast-box hidden"></div>
 
-    <script src="app.js?v=12"></script>
+    <script src="app.js?v=13"></script>
 </body>
 </html>

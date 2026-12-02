@@ -4717,12 +4717,12 @@ function renderizarReporteConsolidadoUI(reporte) {
 
         tr.innerHTML = `
             <td>
-                <div style="font-weight:700; color:#183B46;">${sec.nombre_sector}</div>
+                <div style="font-weight:700; color:#122B34;">${sec.nombre_sector}</div>
                 <small style="color:#5B6B73;">${sec.nombre_feria} &bull; ${sec.ordenanza_municipal}</small>
             </td>
             <td>
-                <div style="font-weight:600;">${sec.nombre_via}</div>
-                <small style="color:#5B6B73;">${sec.ubicacion_calle || sec.tipo_via}</small>
+                <div style="font-weight:600;">${sec.ubicacion_calle || sec.nombre_via}</div>
+                <small style="color:#5B6B73;">${sec.giro_comercial || 'General'}</small>
             </td>
             <td>
                 <strong>${sec.puestos_ocupados}</strong> / ${sec.total_puestos}
