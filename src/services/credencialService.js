@@ -105,23 +105,21 @@ async function generarBufferQR(payloadFirmado) {
         margin: 1,
         width: 180,
         color: {
-            dark: '#183B46', // Deep Teal institucional
+            dark: '#082344', // Azul Marino Institucional Huamanga
             light: '#FFFFFF'
         }
     });
 }
 
-/**
- * Helper de colores RGB institucionales para pdf-lib (Paleta 60-30-10)
- */
-const C_TEAL = rgb(24 / 255, 59 / 255, 70 / 255);       // #183B46 (30% Principal)
-const C_GOLD = rgb(197 / 255, 161 / 255, 93 / 255);    // #C5A15D (10% Acento)
-const C_IVORY = rgb(244 / 255, 242 / 255, 236 / 255);  // #F4F2EC (60% Fondo)
-const C_DARK = rgb(20 / 255, 38 / 255, 46 / 255);      // #14262E Texto
-const C_GRAY = rgb(91 / 255, 107 / 255, 115 / 255);    // #5B6B73 Secundario
+// Paleta Oficial FeriaSegura + Municipalidad Provincial de Huamanga (Valores normalizados 0..1 para pdf-lib)
+const C_IVORY = rgb(252 / 255, 246 / 255, 238 / 255);   // #FCF6EE Crema Cálido FeriaSegura
+const C_TEAL = rgb(11 / 255, 49 / 255, 94 / 255);       // #0B315E Azul Marino Institucional Huamanga
+const C_GOLD = rgb(234 / 255, 94 / 255, 0 / 255);       // #EA5E00 Naranja Oficial FeriaSegura
+const C_DARK = rgb(10 / 255, 34 / 255, 57 / 255);       // #0A2239 Tinta Azul Noche
+const C_GRAY = rgb(70 / 255, 86 / 255, 104 / 255);      // #465668 Secundario
 const C_WHITE = rgb(1, 1, 1);
-const C_GREEN = rgb(21 / 255, 128 / 255, 61 / 255);    // #15803D Verde semántico
-const C_BORDER = rgb(226 / 255, 221 / 255, 211 / 255); // #E2DDD3
+const C_GREEN = rgb(21 / 255, 128 / 255, 61 / 255);     // #15803D Verde semántico
+const C_BORDER = rgb(220 / 255, 227 / 255, 236 / 255);  // #DCE3EC
 
 /**
  * Genera el documento PDF oficial con diseño vectorial institucional
