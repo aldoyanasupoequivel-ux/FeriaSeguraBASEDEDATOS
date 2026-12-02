@@ -10936,7 +10936,7 @@ body.auth-landing-mode #main-app-container {
     min-height: 100vh;
     width: 100%;
     display: grid;
-    grid-template-columns: clamp(335px, 26.8vw, 395px) 1fr;
+    grid-template-columns: clamp(435px, 33.5vw, 545px) 1fr;
     grid-template-rows: auto 1fr;
     grid-template-areas:
         "sidebar topbar"
@@ -11020,11 +11020,13 @@ body.auth-landing-mode #main-app-container {
 }
 
 .fs-login-panel-body {
-    padding: 32px 30px 14px 30px;
+    width: 100%;
+    max-width: 445px;
+    padding: 36px 40px 16px 40px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    margin: auto 0;
+    margin: auto;
 }
 
 /* Bloque de Marca FeriaSegura */
@@ -11034,11 +11036,11 @@ body.auth-landing-mode #main-app-container {
 }
 
 .fs-brand-logo {
-    width: 206px;
-    max-width: 82%;
+    width: 236px;
+    max-width: 84%;
     height: auto;
     display: block;
-    margin: 0 auto 8px auto;
+    margin: 0 auto 10px auto;
     object-fit: contain;
 }
 
@@ -11097,11 +11099,11 @@ body.auth-landing-mode #main-app-container {
     display: flex;
     align-items: center;
     width: 100%;
-    height: 46px;
+    height: 49px;
     background: #FFFFFF;
     border: 1.5px solid #C4CEDB;
     border-radius: 12px;
-    padding: 0 13px;
+    padding: 0 15px;
     transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
@@ -11181,7 +11183,7 @@ body.auth-landing-mode #main-app-container {
 .fs-btn-ingresar {
     margin-top: 6px;
     width: 100%;
-    height: 48px;
+    height: 50px;
     border: none !important;
     border-radius: 999px !important;
     background: linear-gradient(180deg, #F5730A 0%, #EA5E00 100%) !important;
@@ -11251,7 +11253,7 @@ body.auth-landing-mode #main-app-container {
 /* Ondas Cálidas Inferiores del Panel de Login */
 .fs-login-waves {
     width: 100%;
-    height: 88px;
+    height: 104px;
     line-height: 0;
     flex-shrink: 0;
     margin-top: 8px;
