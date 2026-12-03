@@ -3766,6 +3766,15 @@ function cargarPlanoFeriaComerciante(feria) {
 
         if (!coordsPoly) return;
 
+        const miDniActual = (sesionActiva && sesionActiva.usuario && sesionActiva.usuario.identificador)
+            ? String(sesionActiva.usuario.identificador).trim()
+            : '';
+        const esMiPuesto = Boolean(
+            miDniActual &&
+            p.asignado_a &&
+            String(p.asignado_a.dni || '').trim() === miDniActual
+        );
+
         let fillColor = '#86EFAC'; // Verde
         let borderColor = '#15803D';
         let borderWidth = 2;
@@ -3784,8 +3793,15 @@ function cargarPlanoFeriaComerciante(feria) {
             borderColor = '#CA8A04';
             borderWidth = 2.5;
         } else if (p.estado === 'AUTORIZADO') {
-            fillColor = '#93C5FD'; // Azul
-            borderColor = '#2563EB';
+            if (esMiPuesto) {
+                fillColor = '#60A5FA'; // Azul (solo para el dueño del cupo)
+                borderColor = '#1D4ED8';
+                borderWidth = 2.5;
+            } else {
+                fillColor = '#F87171'; // Rojo (ocupado para los demás comerciantes)
+                borderColor = '#B91C1C';
+                borderWidth = 2;
+            }
         } else if (p.estado === 'BLOQUEADO') {
             fillColor = '#FCA5A5';
             borderColor = '#DC2626';
@@ -3803,14 +3819,6 @@ function cargarPlanoFeriaComerciante(feria) {
         const precio = Number(p.precio_tupa || 45).toFixed(0);
 
         if (p.tipo_espacio === 'COMERCIAL') {
-            const miDniActual = (sesionActiva && sesionActiva.usuario && sesionActiva.usuario.identificador)
-                ? String(sesionActiva.usuario.identificador).trim()
-                : '';
-            const esMiPuesto = Boolean(
-                miDniActual &&
-                p.asignado_a &&
-                String(p.asignado_a.dni || '').trim() === miDniActual
-            );
             const bloqueTitularCom = esMiPuesto
                 ? `<div style="margin:5px 0 2px; padding:4px 7px; border-radius:6px; background:rgba(16,185,129,0.2); border:1px solid rgba(52,211,153,0.5);">
                         <span style="font-size:10px; text-transform:uppercase; color:#6EE7B7; display:block;">Asignado a (Tu puesto):</span>
