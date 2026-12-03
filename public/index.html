@@ -7,7 +7,7 @@
     <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
     <link rel="alternate icon" type="image/webp" href="/assets/logocompleto.webp">
     <link rel="preload" as="image" href="/assets/fondo.webp">
-    <link rel="stylesheet" href="styles.css?v=18">
+    <link rel="stylesheet" href="styles.css?v=19">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -1088,84 +1088,219 @@
 
                     <!-- VISTA 2: DELIMITADOR CARTOGRÁFICO Y PLANO DE FERIA -->
                     <div id="admin-view-editor" class="admin-editor-feria hidden">
-                        <!-- Barra Superior del Editor -->
-                        <div class="editor-top-nav">
-                            <button type="button" id="btn-volver-tablero-admin" class="btn-clean-secondary">
-                                &larr; Volver a Ferias
-                            </button>
-                            <div class="editor-feria-title-box">
-                                <span class="badge-ordenanza" id="editor-feria-ordenanza">OM-045-2026-MPH</span>
-                                <h3 id="editor-feria-nombre">Feria Huamanga Segura</h3>
-                            </div>
-                            <div class="editor-top-actions">
-                                <button type="button" id="btn-guardar-plano-feria" class="btn-submit-alta" style="background:#15803D;">
-                                    <svg class="ui-icon" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Guardar y Publicar Plano
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Barra de Herramientas del Editor de Trazado y Puestos -->
-                        <div class="editor-toolbar-clean">
-                            <div class="editor-steps-mode">
-                                <button type="button" id="btn-trazar-nueva-linea" class="btn-mode-tab active" title="Trazar una nueva hilera de puestos (Punto A &rarr; Punto B)">
-                                    <span class="mode-icon"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg></span> + Trazar Línea
-                                </button>
-                                <button type="button" id="btn-modo-estampar-puesto" class="btn-mode-tab" title="Colocar un puesto individual con el cursor magnético">
-                                    <span class="mode-icon"><svg class="ui-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></span> + Puesto Individual (Estampar)
-                                </button>
-                            </div>
-
-                            <!-- Selector de Línea Activa -->
-                            <div id="toolbar-selector-lineas" class="toolbar-lineas-box hidden">
-                                <label>Línea activa:</label>
-                                <select id="select-linea-activa" class="select-inline-mini"></select>
-                            </div>
-
-                            <!-- Controles interactivos de cantidad en vivo -->
-                            <div id="toolbar-controles-cantidad" class="toolbar-controles-cantidad hidden">
-                                <label>Puestos en línea:</label>
-                                <div class="stepper-cantidad-box">
-                                    <button type="button" id="btn-decrementar-puestos" class="btn-step-mini" title="Reducir cantidad de puestos en esta línea">-</button>
-                                    <input type="number" id="input-cantidad-puestos-linea" value="10" min="1" max="100" class="input-step-mini">
-                                    <button type="button" id="btn-incrementar-puestos" class="btn-step-mini" title="Aumentar cantidad de puestos en esta línea">+</button>
+                        <!-- Banner Superior Oficial: Planificación de Feria -->
+                        <div class="planificacion-hero-banner">
+                            <div class="planificacion-hero-left">
+                                <div class="planificacion-brand-mini">
+                                    <svg class="planificacion-brand-svg" viewBox="0 0 44 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                        <path d="M7 17h4v14h6v4H5a2 2 0 0 1 0-4h2V17zm26 0h4v14h2a2 2 0 0 1 0 4H27v-4h6V17z" fill="#FFFFFF" opacity="0.92"/>
+                                        <path d="M11 4h22l7 10H4l7-10z" fill="#E30613"/>
+                                        <path d="M14 4h4.5l-2 10H11l3-10zm10.5 0H29l3 10h-5.5l-2-10z" fill="#FFFFFF"/>
+                                        <path d="M4 14h6v2a3 3 0 0 1-6 0v-2zm12 0h6v2a3 3 0 0 1-6 0v-2zm12 0h6v2a3 3 0 0 1-6 0v-2z" fill="#C90410"/>
+                                        <path d="M10 14h6v2a3 3 0 0 1-6 0v-2zm12 0h6v2a3 3 0 0 1-6 0v-2zm12 0h6v2a3 3 0 0 1-6 0v-2z" fill="#E2E8F0"/>
+                                        <path d="M22 18c-4.4 0-8 3.4-8 7.6 0 5.3 8 12.4 8 12.4s8-7.1 8-12.4c0-4.2-3.6-7.6-8-7.6zm0 10.8a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4z" fill="#F57C0B"/>
+                                    </svg>
+                                    <span class="planificacion-brand-word">Feria<em>Segura</em></span>
                                 </div>
-                                <span id="info-trazado-metros" class="badge-metros-calle"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/></svg> 0.0 m</span>
-                                <button type="button" id="btn-eliminar-linea-activa" class="btn-cancel-mini" title="Eliminar la línea seleccionada">
-                                    <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> Eliminar Línea
-                                </button>
+                                <span class="planificacion-hero-sep" aria-hidden="true"></span>
+                                <div class="planificacion-hero-title-group">
+                                    <span class="planificacion-pin-badge" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                                            <circle cx="12" cy="10" r="3"/>
+                                        </svg>
+                                    </span>
+                                    <div>
+                                        <h2 class="planificacion-hero-heading">Planificación de Feria</h2>
+                                        <p class="planificacion-hero-sub">Diseña, organiza y publica el plano de la feria</p>
+                                    </div>
+                                </div>
                             </div>
 
-                            <!-- Banner de modo estampar puesto individual -->
-                            <div id="toolbar-estampar-aviso" class="toolbar-estampar-aviso hidden">
-                                <span><svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> Mueva el cursor sobre el mapa para ubicar el casillero. Haga clic para fijar.</span>
-                                <button type="button" id="btn-cancelar-estampar" class="btn-cancel-mini">Cancelar</button>
+                            <!-- Arte decorativo derecho: Silueta colonial de Huamanga y onda naranja -->
+                            <svg class="planificacion-hero-art" viewBox="0 0 360 88" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                <!-- Silueta sutil de arcos y catedral de Ayacucho -->
+                                <g fill="#FFFFFF" opacity="0.14">
+                                    <rect x="206" y="42" width="130" height="46"/>
+                                    <path d="M236 42 L254 20 L272 42 Z"/>
+                                    <circle cx="254" cy="36" r="14"/>
+                                    <rect x="220" y="24" width="14" height="22"/>
+                                    <path d="M218 24 L227 12 L236 24 Z"/>
+                                    <rect x="284" y="18" width="18" height="28"/>
+                                    <path d="M282 18 L293 5 L304 18 Z"/>
+                                    <rect x="291" y="1" width="4" height="6"/>
+                                    <circle cx="216" cy="58" r="6"/><circle cx="234" cy="58" r="6"/><circle cx="252" cy="58" r="6"/><circle cx="270" cy="58" r="6"/><circle cx="288" cy="58" r="6"/><circle cx="306" cy="58" r="6"/>
+                                </g>
+                                <!-- Ondas cálidas superpuestas en la esquina inferior derecha -->
+                                <path d="M90,88 C158,86 212,50 286,52 C320,53 344,62 360,68 L360,88 Z" fill="#F59E0B" opacity="0.88"/>
+                                <path d="M130,88 C192,88 238,60 306,62 C332,63 348,70 360,75 L360,88 Z" fill="#EA5E00"/>
+                            </svg>
+                        </div>
+
+                        <!-- Superficie Blanca Principal del Planificador -->
+                        <div class="planificacion-workspace-card">
+                            <!-- Fila 1: Navegación, Ordenanza, Nombre de Feria y Publicación -->
+                            <div class="editor-top-nav">
+                                <div class="editor-top-left-cluster">
+                                    <button type="button" id="btn-volver-tablero-admin" class="btn-volver-ferias-pill">
+                                        <svg class="ui-icon" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                                        <span>Volver a Ferias</span>
+                                    </button>
+                                    <span class="editor-nav-vsep" aria-hidden="true"></span>
+                                    <div class="editor-feria-title-box">
+                                        <span class="badge-ordenanza-pill">
+                                            <svg class="ui-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+                                            <span id="editor-feria-ordenanza">OM-045-2026-MPH</span>
+                                        </span>
+                                        <h3 id="editor-feria-nombre">Feria Huamanga Segura</h3>
+                                    </div>
+                                </div>
+
+                                <div class="editor-top-actions">
+                                    <button type="button" id="btn-guardar-plano-feria" class="btn-publicar-plano-pill">
+                                        <svg class="ui-icon" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                                        <span id="lbl-guardar-plano-feria">Guardar y Publicar Plano</span>
+                                        <svg class="ui-icon icon-check-mini" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                                    </button>
+                                </div>
                             </div>
-                        </div>
 
-                        <!-- Banner de Instrucción Contextual -->
-                        <div id="editor-banner-instruccion" class="banner-instruccion-mapa">
-                            <span id="editor-texto-instruccion"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> Haga clic en el mapa sobre el inicio y fin de la calle donde se ubicará la feria...</span>
-                        </div>
+                            <!-- Fila 2: Barra de Herramientas Unificada en Píldoras -->
+                            <div class="editor-toolbar-clean">
+                                <div class="editor-steps-mode">
+                                    <button type="button" id="btn-trazar-nueva-linea" class="btn-mode-tab btn-trazar-primary active" title="Trazar una nueva hilera de puestos (Punto A &rarr; Punto B)">
+                                        <span class="mode-icon"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg></span>
+                                        <span>+ Trazar Línea</span>
+                                    </button>
+                                    <button type="button" id="btn-modo-estampar-puesto" class="btn-mode-tab btn-estampar-pill" title="Colocar un puesto individual con el cursor magnético">
+                                        <span class="mode-icon"><svg class="ui-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></span>
+                                        <span>+ Puesto Individual (Estampar)</span>
+                                    </button>
+                                </div>
 
-                        <!-- Píldoras Métricas Compactas de la Feria -->
-                        <div class="metricas-pills-row">
-                            <div class="metrica-pill"><span class="pill-dot dot-total"></span> Total Casilleros: <strong id="metrica-total-puestos">0</strong></div>
-                            <div class="metrica-pill"><span class="pill-dot dot-verde"></span> Puestos Comerciales (2x2m): <strong id="metrica-disponibles">0</strong></div>
-                            <div class="metrica-pill"><span class="pill-dot dot-amarillo"></span> Reservados: <strong id="metrica-reservados">0</strong></div>
-                            <div class="metrica-pill"><span class="pill-dot dot-rojo"></span> Autorizados: <strong id="metrica-autorizados">0</strong></div>
-                            <div class="metrica-pill"><span class="pill-dot dot-gris"></span> Intersecciones / Seguridad: <strong id="metrica-bloqueados">0</strong></div>
-                        </div>
+                                <!-- Selector de Línea Activa -->
+                                <div id="toolbar-selector-lineas" class="toolbar-lineas-box hidden">
+                                    <span class="toolbar-vsep" aria-hidden="true"></span>
+                                    <label for="select-linea-activa">Línea activa:</label>
+                                    <select id="select-linea-activa" class="select-inline-mini"></select>
+                                </div>
 
-                        <!-- CONTENEDOR DEL MAPA REAL (LEAFLET / GOOGLE MAPS / SATÉLITE) -->
-                        <div class="mapa-real-card">
-                            <div id="admin-mapa-leaflet" class="mapa-leaflet-viewport"></div>
-                            <div class="mapa-footer-legend">
-                                <div class="legend-chip"><span class="dot-verde"></span> Comercial 2x2m (S/ 45.00)</div>
-                                <div class="legend-chip"><span class="dot-amarillo"></span> Reservado (Pago 24h)</div>
-                                <div class="legend-chip"><span class="dot-rojo"></span> Autorizado (Adjudicado)</div>
-                                <div class="legend-chip"><span class="dot-paso"></span> Paso Peatonal / Intersección</div>
-                                <div class="legend-chip"><span class="dot-gris"></span> Defensa Civil CENEPRED</div>
-                                <div class="legend-chip"><span class="dot-cenepred"></span> Corredor Central (Mín. 3.00 m)</div>
+                                <!-- Controles interactivos de cantidad en vivo -->
+                                <div id="toolbar-controles-cantidad" class="toolbar-controles-cantidad hidden">
+                                    <span class="toolbar-vsep" aria-hidden="true"></span>
+                                    <label for="input-cantidad-puestos-linea">Puestos en línea:</label>
+                                    <div class="stepper-cantidad-box">
+                                        <button type="button" id="btn-decrementar-puestos" class="btn-step-mini" title="Reducir cantidad de puestos en esta línea">&minus;</button>
+                                        <input type="number" id="input-cantidad-puestos-linea" value="10" min="1" max="100" class="input-step-mini">
+                                        <button type="button" id="btn-incrementar-puestos" class="btn-step-mini" title="Aumentar cantidad de puestos en esta línea">+</button>
+                                    </div>
+                                    <span class="badge-metros-calle">
+                                        <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/></svg>
+                                        <span id="info-trazado-metros">0.0 m</span>
+                                    </span>
+                                    <button type="button" id="btn-eliminar-linea-activa" class="btn-eliminar-linea-pill" title="Eliminar la línea seleccionada">
+                                        <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                                        <span>Eliminar Línea</span>
+                                    </button>
+                                </div>
+
+                                <!-- Banner de modo estampar puesto individual -->
+                                <div id="toolbar-estampar-aviso" class="toolbar-estampar-aviso hidden">
+                                    <span><svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> Mueva el cursor sobre el mapa para ubicar el casillero. Haga clic para fijar.</span>
+                                    <button type="button" id="btn-cancelar-estampar" class="btn-eliminar-linea-pill">Cancelar</button>
+                                </div>
+                            </div>
+
+                            <!-- Fila 3: Aviso Contextual Cálido con Icono Fijo -->
+                            <div id="editor-banner-instruccion" class="banner-instruccion-mapa">
+                                <span class="banner-instruccion-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="12" cy="12" r="10"/>
+                                        <line x1="12" y1="16" x2="12" y2="12"/>
+                                        <line x1="12" y1="8" x2="12.01" y2="8"/>
+                                    </svg>
+                                </span>
+                                <span id="editor-texto-instruccion">Haga clic en el mapa sobre el inicio y fin de la calle donde se ubicará la feria...</span>
+                            </div>
+
+                            <!-- Fila 4: 5 Píldoras Métricas Elevadas con Iconografía Semántica -->
+                            <div class="metricas-pills-row">
+                                <div class="metrica-pill metrica-pill-blue">
+                                    <span class="metrica-pill-icon" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M3 10L5 4h14l2 6"/>
+                                            <path d="M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/>
+                                            <path d="M5 12v8h14v-8"/>
+                                            <path d="M10 20v-4h4v4"/>
+                                        </svg>
+                                    </span>
+                                    <span class="metrica-pill-label">Total Casilleros</span>
+                                    <strong id="metrica-total-puestos" class="metrica-pill-num">0</strong>
+                                </div>
+
+                                <div class="metrica-pill metrica-pill-green">
+                                    <span class="metrica-pill-icon" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M3 10L5 4h14l2 6"/>
+                                            <path d="M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/>
+                                            <path d="M5 12v8h14v-8"/>
+                                            <path d="M10 20v-4h4v4"/>
+                                        </svg>
+                                    </span>
+                                    <span class="metrica-pill-label">Puestos Comerciales (2&times;2m)</span>
+                                    <strong id="metrica-disponibles" class="metrica-pill-num">0</strong>
+                                </div>
+
+                                <div class="metrica-pill metrica-pill-orange">
+                                    <span class="metrica-pill-icon" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <rect x="3" y="5" width="18" height="16" rx="2.5"/>
+                                            <line x1="8" y1="3" x2="8" y2="7"/>
+                                            <line x1="16" y1="3" x2="16" y2="7"/>
+                                            <line x1="3" y1="10" x2="21" y2="10"/>
+                                            <line x1="12" y1="13" x2="12" y2="18"/>
+                                            <line x1="9.5" y1="15.5" x2="14.5" y2="15.5"/>
+                                        </svg>
+                                    </span>
+                                    <span class="metrica-pill-label">Reservados</span>
+                                    <strong id="metrica-reservados" class="metrica-pill-num">0</strong>
+                                </div>
+
+                                <div class="metrica-pill metrica-pill-red">
+                                    <span class="metrica-pill-icon" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="currentColor">
+                                            <path d="M12 2L4 5.4v6.1c0 5.3 3.4 10.2 8 11.5 4.6-1.3 8-6.2 8-11.5V5.4L12 2zm-1.2 13.8l-3.3-3.3 1.4-1.4 1.9 1.9 4.3-4.3 1.4 1.4-5.7 5.7z"/>
+                                        </svg>
+                                    </span>
+                                    <span class="metrica-pill-label">Autorizados</span>
+                                    <strong id="metrica-autorizados" class="metrica-pill-num">0</strong>
+                                </div>
+
+                                <div class="metrica-pill metrica-pill-slate">
+                                    <span class="metrica-pill-icon" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
+                                            <line x1="9" y1="3" x2="9" y2="21"/>
+                                            <line x1="15" y1="3" x2="15" y2="21"/>
+                                            <line x1="3" y1="9" x2="21" y2="9"/>
+                                            <line x1="3" y1="15" x2="21" y2="15"/>
+                                        </svg>
+                                    </span>
+                                    <span class="metrica-pill-label">Intersecciones / Seguridad</span>
+                                    <strong id="metrica-bloqueados" class="metrica-pill-num">0</strong>
+                                </div>
+                            </div>
+
+                            <!-- Fila 5 y 6: Mapa Cartográfico Real y Leyenda Inferior -->
+                            <div class="mapa-real-card">
+                                <div id="admin-mapa-leaflet" class="mapa-leaflet-viewport"></div>
+                                <div class="mapa-footer-legend">
+                                    <div class="legend-chip"><span class="swatch-leyenda sw-verde"></span> Comercial 2&times;2m (S/ 45.00)</div>
+                                    <div class="legend-chip"><span class="swatch-leyenda sw-naranja"></span> Reservado (Pago 24h)</div>
+                                    <div class="legend-chip"><span class="swatch-leyenda sw-rojo"></span> Autorizado (Adjudicado)</div>
+                                    <div class="legend-chip"><span class="swatch-leyenda sw-paso"></span> Paso Peatonal / Intersección</div>
+                                    <div class="legend-chip"><span class="swatch-leyenda sw-navy"></span> Defensa Civil CENEPRED</div>
+                                    <div class="legend-chip"><span class="swatch-leyenda sw-coral"></span> Corredor Central (Mín. 3.00 m)</div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -2403,6 +2538,6 @@
     <!-- Toast de Notificaciones -->
     <div id="toast-notificacion" class="toast-box hidden"></div>
 
-    <script src="app.js?v=16"></script>
+    <script src="app.js?v=17"></script>
 </body>
 </html>

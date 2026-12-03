@@ -12035,3 +12035,657 @@ input:checked + .slider-toggle {
         height: 28px;
     }
 }
+
+/* ============================================================================
+   9. PLANIFICACIÓN DE FERIA (EDITOR CARTOGRÁFICO — DISEÑO OFICIAL FERIASEGURA)
+   ============================================================================ */
+
+#admin-view-editor.admin-editor-feria {
+    background: #EEF3FA !important;
+    border-radius: 22px !important;
+    border: 1px solid #DAE4F2 !important;
+    padding: 0 0 12px 0 !important;
+    overflow: hidden;
+    box-shadow: 0 12px 34px rgba(8, 30, 62, 0.08) !important;
+}
+
+/* 9.1 Banner Superior Azul Marino con Silueta Colonial y Onda Naranja */
+.planificacion-hero-banner {
+    position: relative;
+    background: linear-gradient(90deg, #051D3B 0%, #0A2E5A 58%, #0E3C73 100%);
+    padding: 18px 28px 28px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    overflow: hidden;
+}
+
+.planificacion-hero-left {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+
+.planificacion-brand-mini {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.planificacion-brand-svg {
+    width: 40px;
+    height: 36px;
+    flex-shrink: 0;
+    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.28));
+}
+
+.planificacion-brand-word {
+    font-family: var(--inst-font-display);
+    font-size: 1.42rem;
+    font-weight: 800;
+    color: #FFFFFF;
+    letter-spacing: -0.025em;
+    line-height: 1;
+}
+
+.planificacion-brand-word em {
+    font-style: normal;
+    color: #F68414;
+}
+
+.planificacion-hero-sep {
+    width: 1.5px;
+    height: 34px;
+    background: rgba(255, 255, 255, 0.24);
+    flex-shrink: 0;
+}
+
+.planificacion-hero-title-group {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+}
+
+.planificacion-pin-badge {
+    width: 32px;
+    height: 32px;
+    color: #F59E0B;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.planificacion-pin-badge svg {
+    width: 26px;
+    height: 26px;
+}
+
+.planificacion-hero-heading {
+    margin: 0;
+    font-family: var(--inst-font-display) !important;
+    font-size: 1.3rem !important;
+    font-weight: 800 !important;
+    color: #FFFFFF !important;
+    line-height: 1.18 !important;
+}
+
+.planificacion-hero-sub {
+    margin: 2px 0 0 0;
+    font-size: 0.83rem;
+    color: #D2E0F0;
+    line-height: 1.3;
+}
+
+.planificacion-hero-art {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 390px;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+}
+
+/* 9.2 Tarjeta Blanca Redondeada Principal */
+.planificacion-workspace-card {
+    position: relative;
+    z-index: 3;
+    margin: -12px 12px 0 12px;
+    background: #FFFFFF;
+    border-radius: 20px;
+    border: 1px solid #E3EBF5;
+    padding: 20px 24px 22px 24px;
+    box-shadow: 0 6px 24px rgba(10, 32, 64, 0.06);
+}
+
+/* Fila 1: Cabecera de Navegación y Publicación */
+#admin-view-editor .editor-top-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid #ECF1F7 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 0 16px 0 !important;
+    margin-bottom: 14px !important;
+}
+
+.editor-top-left-cluster {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.btn-volver-ferias-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: #F5F8FC !important;
+    color: #0B2545 !important;
+    border: 1.5px solid #CED9E6 !important;
+    border-radius: 999px !important;
+    padding: 9px 18px !important;
+    font-family: var(--inst-font-display) !important;
+    font-size: 0.86rem !important;
+    font-weight: 700 !important;
+    cursor: pointer;
+    box-shadow: 0 2px 5px rgba(11, 37, 69, 0.05) !important;
+    transition: all 0.15s ease;
+}
+
+.btn-volver-ferias-pill:hover {
+    background: #EBF2FB !important;
+    border-color: #9FB6D4 !important;
+    transform: translateX(-1px);
+}
+
+.btn-volver-ferias-pill .ui-icon {
+    width: 16px;
+    height: 16px;
+    stroke: currentColor;
+}
+
+.editor-nav-vsep {
+    width: 1.5px;
+    height: 26px;
+    background: #DCE4EE;
+    flex-shrink: 0;
+}
+
+#admin-view-editor .editor-feria-title-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.badge-ordenanza-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #EAF2FD;
+    color: #193B68;
+    border: 1px solid #C6DBF7;
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-family: var(--inst-font-mono);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.badge-ordenanza-pill .ui-icon {
+    width: 15px;
+    height: 15px;
+    stroke: #2B5797;
+}
+
+#admin-view-editor #editor-feria-nombre {
+    margin: 0;
+    font-family: var(--inst-font-display) !important;
+    font-size: 1.38rem !important;
+    font-weight: 800 !important;
+    color: #082344 !important;
+    letter-spacing: -0.02em !important;
+}
+
+.btn-publicar-plano-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    background: linear-gradient(180deg, #17853F 0%, #106930 100%) !important;
+    color: #FFFFFF !important;
+    border: 1px solid #0E5C29 !important;
+    border-radius: 999px !important;
+    padding: 11px 22px !important;
+    font-family: var(--inst-font-display) !important;
+    font-size: 0.9rem !important;
+    font-weight: 700 !important;
+    cursor: pointer;
+    box-shadow: 0 5px 15px rgba(16, 105, 48, 0.26) !important;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease !important;
+}
+
+.btn-publicar-plano-pill:hover:not(:disabled) {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+    box-shadow: 0 7px 18px rgba(16, 105, 48, 0.34) !important;
+}
+
+.btn-publicar-plano-pill .ui-icon {
+    width: 17px;
+    height: 17px;
+    stroke: currentColor;
+}
+
+.btn-publicar-plano-pill .icon-check-mini {
+    width: 15px;
+    height: 15px;
+    opacity: 0.92;
+}
+
+/* Fila 2: Barra de Herramientas en Píldoras */
+#admin-view-editor .editor-toolbar-clean {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 12px;
+    background: #F6F9FD !important;
+    border: 1px solid #E2EAF4 !important;
+    border-radius: 16px !important;
+    padding: 10px 14px !important;
+    margin-bottom: 12px !important;
+    box-shadow: none !important;
+}
+
+#admin-view-editor .editor-steps-mode {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+}
+
+#btn-trazar-nueva-linea.btn-trazar-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(180deg, #F78212 0%, #EA5E00 100%) !important;
+    color: #FFFFFF !important;
+    border: 1px solid #DA5600 !important;
+    border-radius: 999px !important;
+    padding: 9px 18px !important;
+    font-family: var(--inst-font-display) !important;
+    font-size: 0.85rem !important;
+    font-weight: 700 !important;
+    box-shadow: 0 4px 12px rgba(234, 94, 0, 0.28) !important;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+#btn-trazar-nueva-linea.btn-trazar-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 15px rgba(234, 94, 0, 0.36) !important;
+}
+
+#btn-modo-estampar-puesto.btn-estampar-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #FFFFFF !important;
+    color: #0B2545 !important;
+    border: 1.5px solid #CFD9E6 !important;
+    border-radius: 999px !important;
+    padding: 9px 18px !important;
+    font-family: var(--inst-font-display) !important;
+    font-size: 0.85rem !important;
+    font-weight: 700 !important;
+    box-shadow: 0 2px 5px rgba(11, 37, 69, 0.04) !important;
+    cursor: pointer;
+    transition: all 0.15s ease !important;
+}
+
+#btn-modo-estampar-puesto.btn-estampar-pill:hover {
+    background: #EFF5FC !important;
+    border-color: #9AB4D6 !important;
+}
+
+#btn-modo-estampar-puesto.btn-estampar-pill.active {
+    background: #0B315E !important;
+    color: #FFFFFF !important;
+    border-color: #0B315E !important;
+}
+
+.toolbar-vsep {
+    width: 1.5px;
+    height: 24px;
+    background: #D6E0EC;
+    margin: 0 2px;
+    flex-shrink: 0;
+}
+
+#admin-view-editor .toolbar-lineas-box,
+#admin-view-editor .toolbar-controles-cantidad {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    flex-wrap: wrap;
+}
+
+#admin-view-editor .toolbar-lineas-box.hidden,
+#admin-view-editor .toolbar-controles-cantidad.hidden,
+#admin-view-editor .toolbar-estampar-aviso.hidden {
+    display: none !important;
+}
+
+#admin-view-editor .toolbar-lineas-box label,
+#admin-view-editor .toolbar-controles-cantidad label {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #0B2545;
+    margin: 0;
+}
+
+#admin-view-editor .select-inline-mini {
+    border-radius: 999px !important;
+    border: 1.5px solid #CFD9E6 !important;
+    background-color: #FFFFFF !important;
+    color: #0B2545 !important;
+    font-size: 0.84rem !important;
+    font-weight: 600 !important;
+    height: 38px !important;
+    padding: 0 32px 0 15px !important;
+    cursor: pointer;
+}
+
+#admin-view-editor .stepper-cantidad-box {
+    display: inline-flex;
+    align-items: center;
+    background: #EDF3FA !important;
+    border: 1.5px solid #CFD9E6 !important;
+    border-radius: 999px !important;
+    padding: 2px !important;
+    height: 38px;
+}
+
+#admin-view-editor .btn-step-mini {
+    width: 30px !important;
+    height: 30px !important;
+    border-radius: 999px !important;
+    border: none !important;
+    background: transparent !important;
+    color: #0B2545 !important;
+    font-size: 1.05rem !important;
+    font-weight: 700 !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.14s ease;
+}
+
+#admin-view-editor .btn-step-mini:hover {
+    background: #DCE7F5 !important;
+}
+
+#admin-view-editor .input-step-mini {
+    width: 48px !important;
+    height: 30px !important;
+    border: none !important;
+    border-radius: 8px !important;
+    background: #FFFFFF !important;
+    color: #082344 !important;
+    font-family: var(--inst-font-display) !important;
+    font-size: 0.9rem !important;
+    font-weight: 800 !important;
+    text-align: center;
+    box-shadow: 0 1px 2px rgba(10, 35, 68, 0.06) !important;
+}
+
+#admin-view-editor .badge-metros-calle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #E9F1FC !important;
+    border: 1px solid #C6DAF6 !important;
+    color: #0B2545 !important;
+    border-radius: 999px !important;
+    padding: 7px 14px !important;
+    font-size: 0.84rem !important;
+    font-weight: 700 !important;
+    white-space: nowrap;
+}
+
+#admin-view-editor .badge-metros-calle .ui-icon {
+    width: 15px;
+    height: 15px;
+    stroke: #1D4E89;
+}
+
+.btn-eliminar-linea-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #FFF6F6 !important;
+    border: 1.5px solid #E99B9B !important;
+    color: #C52828 !important;
+    border-radius: 999px !important;
+    padding: 7px 16px !important;
+    font-family: var(--inst-font-display) !important;
+    font-size: 0.83rem !important;
+    font-weight: 700 !important;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.btn-eliminar-linea-pill:hover {
+    background: #DC2626 !important;
+    border-color: #DC2626 !important;
+    color: #FFFFFF !important;
+}
+
+.btn-eliminar-linea-pill .ui-icon {
+    width: 15px;
+    height: 15px;
+    stroke: currentColor;
+}
+
+/* Fila 3: Banner Contextual Cálido Ámbar */
+#admin-view-editor .banner-instruccion-mapa {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    background: #FEF3D6 !important;
+    border: 1px solid #F3D084 !important;
+    border-left: 1px solid #F3D084 !important;
+    border-radius: 12px !important;
+    padding: 10px 16px !important;
+    margin-bottom: 14px !important;
+    color: #783F04 !important;
+    font-size: 0.85rem !important;
+    line-height: 1.4;
+}
+
+.banner-instruccion-icon {
+    width: 21px;
+    height: 21px;
+    color: #9A5B06;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.banner-instruccion-icon svg {
+    width: 20px;
+    height: 20px;
+}
+
+/* Fila 4: 5 Píldoras Métricas Elevadas */
+#admin-view-editor .metricas-pills-row {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px !important;
+}
+
+#admin-view-editor .metrica-pill {
+    flex: 1 1 180px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border-radius: 999px !important;
+    padding: 10px 18px !important;
+    box-shadow: 0 4px 12px rgba(12, 34, 64, 0.055) !important;
+    white-space: nowrap;
+}
+
+#admin-view-editor .metrica-pill-icon {
+    width: 26px;
+    height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+#admin-view-editor .metrica-pill-icon svg {
+    width: 23px;
+    height: 23px;
+}
+
+#admin-view-editor .metrica-pill-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #1E293B;
+}
+
+#admin-view-editor .metrica-pill-num {
+    font-family: var(--inst-font-display) !important;
+    font-size: 1.15rem !important;
+    font-weight: 800 !important;
+    color: #082344 !important;
+    margin-left: 2px;
+}
+
+#admin-view-editor .metrica-pill-blue {
+    background: linear-gradient(180deg, #F3F8FF 0%, #E7F0FC 100%) !important;
+    border: 1px solid #CFE0FA !important;
+}
+#admin-view-editor .metrica-pill-blue .metrica-pill-icon { color: #0E56B5; }
+
+#admin-view-editor .metrica-pill-green {
+    background: linear-gradient(180deg, #F1FCF5 0%, #E3F6EA 100%) !important;
+    border: 1px solid #C5EBD3 !important;
+}
+#admin-view-editor .metrica-pill-green .metrica-pill-icon { color: #16794B; }
+
+#admin-view-editor .metrica-pill-orange {
+    background: linear-gradient(180deg, #FFF9F0 0%, #FDEFD9 100%) !important;
+    border: 1px solid #F8D8AC !important;
+}
+#admin-view-editor .metrica-pill-orange .metrica-pill-icon { color: #E56B0B; }
+
+#admin-view-editor .metrica-pill-red {
+    background: linear-gradient(180deg, #FFF5F5 0%, #FDE8E8 100%) !important;
+    border: 1px solid #F7C7C7 !important;
+}
+#admin-view-editor .metrica-pill-red .metrica-pill-icon { color: #C81E1E; }
+
+#admin-view-editor .metrica-pill-slate {
+    background: linear-gradient(180deg, #F5F8FB 0%, #EAEFF6 100%) !important;
+    border: 1px solid #D4DFEC !important;
+}
+#admin-view-editor .metrica-pill-slate .metrica-pill-icon { color: #4B637A; }
+
+/* Fila 5 y 6: Contenedor Redondeado del Mapa y Leyenda Inferior */
+#admin-view-editor .mapa-real-card {
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border-radius: 16px !important;
+    overflow: visible !important;
+}
+
+#admin-view-editor .mapa-leaflet-viewport {
+    border-radius: 16px !important;
+    border: 1px solid #D5E0EE !important;
+    overflow: hidden;
+    box-shadow: 0 4px 16px rgba(10, 32, 64, 0.06);
+}
+
+#admin-view-editor .mapa-footer-legend {
+    margin-top: 12px !important;
+    background: #F4F7FB !important;
+    border: 1px solid #E3EAF3 !important;
+    border-radius: 12px !important;
+    padding: 10px 18px !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px 22px !important;
+}
+
+#admin-view-editor .legend-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.8rem !important;
+    font-weight: 600 !important;
+    color: #1E293B !important;
+}
+
+.swatch-leyenda {
+    width: 13px;
+    height: 13px;
+    border-radius: 4px;
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+.swatch-leyenda.sw-verde   { background: #15803D; }
+.swatch-leyenda.sw-naranja { background: #EA6A0A; }
+.swatch-leyenda.sw-rojo    { background: #B91C1C; }
+.swatch-leyenda.sw-paso    { background: #64748B; }
+.swatch-leyenda.sw-navy    { background: #0F2942; }
+.swatch-leyenda.sw-coral   { background: #EF5350; }
+
+@media (max-width: 900px) {
+    .planificacion-hero-banner {
+        padding: 16px 18px 24px 18px;
+    }
+
+    .planificacion-hero-art {
+        width: 220px;
+        opacity: 0.65;
+    }
+
+    .planificacion-workspace-card {
+        margin: -10px 8px 0 8px;
+        padding: 16px 14px 18px 14px;
+    }
+
+    .editor-nav-vsep,
+    .toolbar-vsep {
+        display: none;
+    }
+
+    #admin-view-editor .btn-publicar-plano-pill {
+        width: 100%;
+        justify-content: center;
+    }
+}

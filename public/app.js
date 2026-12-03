@@ -2353,7 +2353,12 @@ async function guardarPlanoFeriaEnServidor() {
     if (!feriaEnEdicion) return;
 
     btnGuardarPlanoFeria.disabled = true;
-    btnGuardarPlanoFeria.innerText = 'Publicando Plano...';
+    const lblGuardar = document.getElementById('lbl-guardar-plano-feria');
+    if (lblGuardar) {
+        lblGuardar.innerText = 'Publicando Plano...';
+    } else {
+        btnGuardarPlanoFeria.innerText = 'Publicando Plano...';
+    }
 
     try {
         const lineasArray = lineasFeria.map(l => ({
@@ -2400,7 +2405,12 @@ async function guardarPlanoFeriaEnServidor() {
         mostrarNotificacion(err.message, true);
     } finally {
         btnGuardarPlanoFeria.disabled = false;
-        btnGuardarPlanoFeria.innerText = 'Guardar y Publicar Plano';
+        const lblGuardar = document.getElementById('lbl-guardar-plano-feria');
+        if (lblGuardar) {
+            lblGuardar.innerText = 'Guardar y Publicar Plano';
+        } else {
+            btnGuardarPlanoFeria.innerText = 'Guardar y Publicar Plano';
+        }
     }
 }
 
