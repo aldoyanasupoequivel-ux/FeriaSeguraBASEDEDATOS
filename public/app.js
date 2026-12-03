@@ -1410,8 +1410,9 @@ function crearMapaLeaflet(containerId) {
 
     const centroHuamanga = [-13.1631, -74.2236];
 
-    const capaGoogleCalles = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
-        maxZoom: 22,
+    // Mapa limpio: sin negocios/POI ni transporte; se conservan calles y sus nombres
+    const capaGoogleCalles = L.tileLayer('https://mt1.google.com/vt/lyrs=m&hl=es&x={x}&y={y}&z={z}&apistyle=s.t%3A2%7Cs.e%3Al%7Cp.v%3Aoff%2Cs.t%3A4%7Cp.v%3Aoff', {
+        maxZoom: 20,
         maxNativeZoom: 20,
         attribution: '&copy; Google Maps'
     });
@@ -1431,8 +1432,9 @@ function crearMapaLeaflet(containerId) {
     const map = L.map(containerId, {
         center: centroHuamanga,
         zoom: 18,
-        minZoom: 15,
-        maxZoom: 22,
+        minZoom: 17,
+        maxZoom: 20,
+        zoomSnap: 1,
         wheelPxPerZoomLevel: 80,
         layers: [capaGoogleCalles]
     });
@@ -1633,10 +1635,10 @@ function configurarMapaParaFeria(feria) {
         ghostPolygonStamp = null;
     }
 
-    // Permitir zoom amplio (15 a 22) para visualizar tanto tramos largos como detalle de casillero 1:1
+    // Zoom limitado (17 a 20) para evitar deformación visual de mosaicos y casilleros
     adminMap.setMaxBounds(null);
-    adminMap.setMinZoom(15);
-    adminMap.setMaxZoom(22);
+    adminMap.setMinZoom(17);
+    adminMap.setMaxZoom(20);
 
     // 1. Cargar líneas feriales existentes
     lineasFeria = [];
@@ -2945,13 +2947,13 @@ function cargarPlanoFeriaComerciante(feria) {
         // Restringir navegación suavemente al entorno de la feria permitiendo zoom amplio (15 a 22)
         const bounds = L.latLngBounds(allPoints);
         comercianteMap.setMaxBounds(bounds.pad(0.6));
-        comercianteMap.setMinZoom(15);
-        comercianteMap.setMaxZoom(22);
+        comercianteMap.setMinZoom(17);
+        comercianteMap.setMaxZoom(20);
         comercianteMap.fitBounds(bounds, { padding: [40, 40], maxZoom: 19 });
     } else {
         comercianteMap.setMaxBounds(null);
-        comercianteMap.setMinZoom(14);
-        comercianteMap.setMaxZoom(22);
+        comercianteMap.setMinZoom(17);
+        comercianteMap.setMaxZoom(20);
         comercianteMap.setView([-13.1631, -74.2236], 18);
     }
 
