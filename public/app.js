@@ -2708,13 +2708,22 @@ function renderizarTodoEnMapaAdmin() {
         });
 
         const precio = Number(p.precio_tupa || 45).toFixed(0);
+        const esOcupadoAdmin = (p.estado === 'RESERVADO' || p.estado === 'AUTORIZADO') && p.asignado_a && p.asignado_a.nombre_completo;
+        const bloqueAsignadoAdmin = esOcupadoAdmin
+            ? `<div style="margin:5px 0 3px; padding:4px 7px; border-radius:6px; background:${p.estado === 'AUTORIZADO' ? 'rgba(16,185,129,0.18)' : 'rgba(245,158,11,0.18)'}; border:1px solid ${p.estado === 'AUTORIZADO' ? 'rgba(52,211,153,0.45)' : 'rgba(251,191,36,0.45)'};">
+                    <span style="font-size:10px; text-transform:uppercase; letter-spacing:0.03em; color:${p.estado === 'AUTORIZADO' ? '#6EE7B7' : '#FCD34D'}; display:block;">Asignado a:</span>
+                    <strong style="color:#FFFFFF;">${escaparHtmlSeguro(p.asignado_a.nombre_completo)}</strong>
+                    ${p.asignado_a.dni ? `<br><span style="font-size:10px; color:#CBD5E1;">DNI: ${escaparHtmlSeguro(p.asignado_a.dni)}</span>` : ''}
+               </div>`
+            : '';
 
         polygon.bindTooltip(`
             <strong>${p.codigo_puesto}</strong> (${p.tipo_espacio})<br>
             Dimensiones: ${p.ancho_m}m × ${p.largo_m}m (${p.area_m2}m²)<br>
             ${p.tipo_espacio === 'COMERCIAL' ? `Tarifa TUPA: <strong>S/ ${precio}.00</strong><br>` : ''}
             Estado: <strong>${p.estado}</strong><br>
-            <small style="color:#2563EB;">(Haz clic para editar)</small>
+            ${bloqueAsignadoAdmin}
+            <small style="color:#93C5FD;">(Haz clic para ver ficha / editar)</small>
         `, { direction: 'top', className: 'puesto-geo-tooltip' });
 
         polygon.on('click', () => {
@@ -3026,9 +3035,9 @@ function abrirModalFichaCasilleroAdmin(puesto) {
         const elDniRes = document.getElementById('ficha-admin-reserva-dni');
         const elTelRes = document.getElementById('ficha-admin-reserva-tel');
         if (elEstadoRes) elEstadoRes.innerText = puesto.estado;
-        if (elNombreRes) elNombreRes.innerText = 'Consultando titular...';
-        if (elDniRes) elDniRes.innerText = '-';
-        if (elTelRes) elTelRes.innerText = '-';
+        if (elNombreRes) elNombreRes.innerText = (puesto.asignado_a && puesto.asignado_a.nombre_completo) ? puesto.asignado_a.nombre_completo : 'Consultando titular...';
+        if (elDniRes) elDniRes.innerText = (puesto.asignado_a && puesto.asignado_a.dni) ? puesto.asignado_a.dni : '-';
+        if (elTelRes) elTelRes.innerText = (puesto.asignado_a && puesto.asignado_a.telefono) ? puesto.asignado_a.telefono : '-';
 
         const token = (sesionActiva && sesionActiva.token) ? sesionActiva.token : '';
         if (puesto.id_puesto && token) {
@@ -3794,11 +3803,27 @@ function cargarPlanoFeriaComerciante(feria) {
         const precio = Number(p.precio_tupa || 45).toFixed(0);
 
         if (p.tipo_espacio === 'COMERCIAL') {
+            const miDniActual = (sesionActiva && sesionActiva.usuario && sesionActiva.usuario.identificador)
+                ? String(sesionActiva.usuario.identificador).trim()
+                : '';
+            const esMiPuesto = Boolean(
+                miDniActual &&
+                p.asignado_a &&
+                String(p.asignado_a.dni || '').trim() === miDniActual
+            );
+            const bloqueTitularCom = esMiPuesto
+                ? `<div style="margin:5px 0 2px; padding:4px 7px; border-radius:6px; background:rgba(16,185,129,0.2); border:1px solid rgba(52,211,153,0.5);">
+                        <span style="font-size:10px; text-transform:uppercase; color:#6EE7B7; display:block;">Asignado a (Tu puesto):</span>
+                        <strong style="color:#FFFFFF;">${escaparHtmlSeguro(p.asignado_a.nombre_completo)}</strong>
+                   </div>`
+                : '';
+
             polygon.bindTooltip(`
                 <strong>${p.codigo_puesto}</strong> (2.00 m × 2.00 m = 4.00 m²)<br>
                 Tarifa TUPA: <strong>S/ ${precio}.00</strong><br>
                 Estado: <strong>${p.estado}</strong><br>
-                ${p.estado === 'DISPONIBLE' ? '<strong style="color:#15803D;">Haz clic para ver ficha y reservar</strong>' : ''}
+                ${bloqueTitularCom}
+                ${p.estado === 'DISPONIBLE' ? '<strong style="color:#6EE7B7;">Haz clic para ver ficha y reservar</strong>' : ''}
             `, { direction: 'top', className: 'puesto-geo-tooltip' });
 
             polygon.on('click', () => {

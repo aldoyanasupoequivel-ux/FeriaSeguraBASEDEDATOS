@@ -1189,11 +1189,32 @@ app.post('/api/catastro/puestos', requerirPermiso('PUESTOS_GENERAR_MASIVO'), (re
     }
 });
 
-// 15. Listado de puestos catastrados
+// 15. Listado de puestos catastrados (enriquecido con titular asignado para puestos RESERVADO/AUTORIZADO)
 app.get('/api/catastro/puestos', (req, res) => {
     try {
         const idSector = req.query.id_sector;
-        return res.json({ ok: true, data: catastroService.listarPuestos(idSector) });
+        const puestos = catastroService.listarPuestos(idSector).map(p => {
+            if (p.estado !== 'RESERVADO' && p.estado !== 'AUTORIZADO') {
+                return p;
+            }
+            const reserva = (db.reservas || []).find(
+                r => r.id_puesto === p.id_puesto && r.estado_reserva !== 'CANCELADO' && r.estado_reserva !== 'EXPIRADO'
+            );
+            if (!reserva) return p;
+            const com = (db.comerciantes || []).find(c => c.id_comerciante === reserva.id_comerciante);
+            if (!com) return p;
+            return {
+                ...p,
+                asignado_a: {
+                    nombre_completo: `${com.nombres || ''} ${com.apellidos || ''}`.trim(),
+                    dni: com.dni || '',
+                    giro_comercial: com.giro_comercial || '',
+                    telefono: com.telefono || '',
+                    estado_reserva: reserva.estado_reserva
+                }
+            };
+        });
+        return res.json({ ok: true, data: puestos });
     } catch (err) {
         return res.status(500).json({ ok: false, error: err.message });
     }
