@@ -13141,3 +13141,1257 @@ input:checked + .slider-toggle {
 #admin-view-editor .input-step-mini {
     width: 60px !important;
 }
+
+
+/* ============================================================================
+   11. REDISEÑO INSTITUCIONAL EXCLUSIVO DEL ROL FISCALIZADOR (MOBILE-FIRST)
+   Aislado bajo body.role-fiscalizador-mode y #box-fiscalizacion-movil
+   ============================================================================ */
+
+/* Elementos exclusivos ocultos por defecto para no afectar otros roles */
+.fisc-header-art,
+.fisc-mobile-menu-btn,
+.fisc-mobile-profile-btn,
+.fisc-user-avatar-ring,
+.fisc-mobile-drawer,
+.fisc-mobile-backdrop {
+    display: none;
+}
+
+/* Fondo y tipografía general en sesión Fiscalizador */
+body.role-fiscalizador-mode {
+    background-color: #F7F5F2 !important;
+    color: #09264D;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+    overflow-x: hidden;
+}
+
+body.role-fiscalizador-mode .page-body {
+    padding-top: 14px;
+    padding-bottom: 32px;
+}
+
+body.role-fiscalizador-mode .card-operativa-clean {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+}
+
+/* Encabezado Institucional del Fiscalizador */
+body.role-fiscalizador-mode .header-gob {
+    position: relative;
+    background: linear-gradient(90deg, #061D3D 0%, #08264D 55%, #0C3466 100%) !important;
+    border-bottom: none !important;
+    padding: 12px 0 20px 0 !important;
+    box-shadow: 0 4px 16px rgba(8, 38, 77, 0.18) !important;
+    overflow: hidden;
+}
+
+body.role-fiscalizador-mode .fisc-header-art {
+    display: block;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+}
+
+body.role-fiscalizador-mode .fisc-header-silhouette {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+body.role-fiscalizador-mode .header-gob .container {
+    position: relative;
+    z-index: 2;
+}
+
+body.role-fiscalizador-mode .header-gob-divider {
+    display: none;
+}
+
+body.role-fiscalizador-mode .header-gob .escudo-img {
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25));
+}
+
+body.role-fiscalizador-mode .header-gob .entidad-title {
+    font-size: 0.68rem !important;
+    color: #E2E8F0 !important;
+    letter-spacing: 0.06em !important;
+    line-height: 1.2 !important;
+    max-width: 185px;
+    display: block;
+}
+
+body.role-fiscalizador-mode .header-gob .sistema-title {
+    font-size: 1.45rem !important;
+    font-weight: 800 !important;
+    line-height: 1.1 !important;
+    margin-top: 2px;
+}
+
+body.role-fiscalizador-mode .header-gob .sistema-title span {
+    color: #F28C00 !important;
+}
+
+body.role-fiscalizador-mode .fisc-user-avatar-ring {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(255, 255, 255, 0.45);
+    color: #FFFFFF;
+    background: rgba(255, 255, 255, 0.08);
+    flex-shrink: 0;
+}
+
+body.role-fiscalizador-mode .fisc-user-avatar-ring .ui-icon {
+    width: 17px;
+    height: 17px;
+}
+
+body.role-fiscalizador-mode .header-gob .user-data {
+    text-align: left;
+}
+
+body.role-fiscalizador-mode .header-gob .user-fullname {
+    color: #FFFFFF !important;
+    font-size: 0.88rem !important;
+    font-weight: 600 !important;
+}
+
+body.role-fiscalizador-mode .header-gob .user-tags {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 2px;
+}
+
+body.role-fiscalizador-mode .header-gob .user-tag-sep {
+    display: none;
+}
+
+body.role-fiscalizador-mode .header-gob .tag-role {
+    background: #F28C00 !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    font-size: 0.66rem !important;
+    font-weight: 700 !important;
+    padding: 2px 9px !important;
+    letter-spacing: 0.04em;
+}
+
+body.role-fiscalizador-mode .header-gob .tag-id {
+    color: #E2E8F0 !important;
+    font-size: 0.76rem !important;
+    font-weight: 600 !important;
+}
+
+body.role-fiscalizador-mode .header-gob .user-bar-divider {
+    display: none;
+}
+
+body.role-fiscalizador-mode .header-gob .btn-logout {
+    background: rgba(255, 255, 255, 0.09) !important;
+    border: 1px solid rgba(255, 255, 255, 0.30) !important;
+    border-radius: 10px !important;
+    padding: 8px 14px !important;
+    font-size: 0.82rem !important;
+    font-weight: 600 !important;
+    margin-left: 8px;
+}
+
+body.role-fiscalizador-mode .header-gob .btn-logout:hover {
+    background: #F28C00 !important;
+    border-color: #F28C00 !important;
+}
+
+/* Sub-navegación de Vistas del Fiscalizador */
+#box-fiscalizacion-movil {
+    --fisc-navy: #08264D;
+    --fisc-navy-sec: #123D70;
+    --fisc-orange: #F28C00;
+    --fisc-orange-intense: #F97316;
+    --fisc-red: #AD2626;
+    --fisc-bg: #F7F5F2;
+    --fisc-card: #FFFFFF;
+    --fisc-text: #09264D;
+    --fisc-muted: #64748B;
+    --fisc-border: #E2E8F0;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--fisc-text);
+    gap: 14px;
+}
+
+#box-fiscalizacion-movil .fisc-view-nav {
+    display: inline-flex;
+    width: fit-content;
+    align-self: flex-start;
+    flex-wrap: wrap;
+    gap: 6px;
+    background: #FFFFFF;
+    border: 1px solid var(--fisc-border);
+    border-radius: 12px;
+    padding: 5px;
+    margin-bottom: 0;
+    box-shadow: 0 1px 4px rgba(8, 38, 77, 0.05);
+}
+
+#box-fiscalizacion-movil .fisc-view-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    border: none;
+    background: transparent;
+    color: var(--fisc-muted);
+    font-family: inherit;
+    font-size: 0.86rem;
+    font-weight: 600;
+    padding: 8px 14px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+#box-fiscalizacion-movil .fisc-view-tab .ui-icon {
+    width: 16px;
+    height: 16px;
+}
+
+#box-fiscalizacion-movil .fisc-view-tab:hover {
+    color: var(--fisc-navy);
+    background: #F1F5F9;
+}
+
+#box-fiscalizacion-movil .fisc-view-tab.active {
+    background: var(--fisc-navy);
+    color: #FFFFFF;
+    box-shadow: 0 2px 6px rgba(8, 38, 77, 0.18);
+}
+
+/* Tarjeta Introductoria del Módulo */
+#box-fiscalizacion-movil .fisc-module-intro-card {
+    background: #FFFFFF;
+    border: 1px solid var(--fisc-border);
+    border-radius: 14px;
+    padding: 16px 20px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: 0 2px 10px rgba(8, 38, 77, 0.05);
+}
+
+#box-fiscalizacion-movil .fisc-intro-icon-box {
+    width: 50px;
+    height: 50px;
+    border-radius: 12px;
+    background: #F1F5F9;
+    border: 1px solid #E2E8F0;
+    color: var(--fisc-navy);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+#box-fiscalizacion-movil .fisc-intro-icon-box .ui-icon {
+    width: 24px;
+    height: 24px;
+}
+
+#box-fiscalizacion-movil .fisc-intro-content {
+    flex: 1;
+    min-width: 0;
+}
+
+#box-fiscalizacion-movil .fisc-intro-kicker {
+    display: inline-block;
+    background: #FFEDD5;
+    color: #C2410C;
+    font-size: 0.70rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+}
+
+#box-fiscalizacion-movil .fisc-intro-title {
+    margin: 0;
+    font-size: 1.38rem;
+    font-weight: 800;
+    color: var(--fisc-text);
+    line-height: 1.25;
+}
+
+#box-fiscalizacion-movil .fisc-intro-desc {
+    margin: 4px 0 0 0;
+    font-size: 0.88rem;
+    color: var(--fisc-muted);
+    line-height: 1.45;
+}
+
+/* Grid 62% / 38% en Escritorio */
+#box-fiscalizacion-movil .fisc-grid-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
+    gap: 20px;
+    align-items: stretch;
+}
+
+#box-fiscalizacion-movil .fisc-form-card,
+#box-fiscalizacion-movil .fisc-historial-card,
+#box-fiscalizacion-movil .scanner-card,
+#box-fiscalizacion-movil .fiscalizacion-simulador-card,
+#box-fiscalizacion-movil .fiscalizacion-historial-card {
+    background: #FFFFFF !important;
+    border: 1px solid var(--fisc-border) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 2px 12px rgba(8, 38, 77, 0.05) !important;
+    padding: 0 !important;
+    overflow: hidden;
+}
+
+#box-fiscalizacion-movil .fisc-historial-card {
+    display: flex;
+    flex-direction: column;
+}
+
+#box-fiscalizacion-movil .fisc-card-header {
+    padding: 15px 20px;
+    border-bottom: 1px solid var(--fisc-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: #FFFFFF;
+}
+
+#box-fiscalizacion-movil .fisc-card-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+}
+
+#box-fiscalizacion-movil .fisc-card-title-icon {
+    width: 19px;
+    height: 19px;
+    color: var(--fisc-text);
+    flex-shrink: 0;
+}
+
+#box-fiscalizacion-movil .fisc-card-header h4 {
+    margin: 0;
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: var(--fisc-text);
+}
+
+#box-fiscalizacion-movil .fisc-title-mobile,
+#box-fiscalizacion-movil .btn-txt-mobile {
+    display: none;
+}
+
+#box-fiscalizacion-movil .fisc-card-header-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+#box-fiscalizacion-movil .badge-correlativo {
+    background: #FFEDD5;
+    color: #9A3412;
+    border: 1px solid #FED7AA;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+}
+
+#box-fiscalizacion-movil .badge-fisc-count {
+    background: #F1F5F9;
+    color: var(--fisc-text);
+    border: 1px solid var(--fisc-border);
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+}
+
+#box-fiscalizacion-movil .fisc-mobile-collapse-btn {
+    display: none;
+    background: #F8FAFC;
+    border: 1px solid var(--fisc-border);
+    border-radius: 8px;
+    width: 32px;
+    height: 32px;
+    align-items: center;
+    justify-content: center;
+    color: var(--fisc-muted);
+    cursor: pointer;
+    transition: transform 0.2s ease;
+}
+
+/* Cuerpo del Formulario */
+#box-fiscalizacion-movil .fisc-form-body {
+    padding: 18px 20px 20px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+#box-fiscalizacion-movil .form-group-fisc {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+#box-fiscalizacion-movil .label-fisc {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.87rem;
+    color: var(--fisc-text);
+}
+
+#box-fiscalizacion-movil .label-fisc-icon {
+    width: 16px;
+    height: 16px;
+    color: var(--fisc-navy-sec);
+    flex-shrink: 0;
+}
+
+#box-fiscalizacion-movil .label-fisc .req {
+    color: var(--fisc-red);
+    font-weight: 700;
+}
+
+#box-fiscalizacion-movil .fisc-input-with-action {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+}
+
+#box-fiscalizacion-movil .select-fisc-clean,
+#box-fiscalizacion-movil .textarea-fisc-clean,
+#box-fiscalizacion-movil .textarea-simulador {
+    width: 100%;
+    border: 1.5px solid var(--fisc-border) !important;
+    border-radius: 10px !important;
+    padding: 10px 12px !important;
+    font-family: inherit;
+    font-size: 0.90rem;
+    color: var(--fisc-text);
+    background: #FFFFFF;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+#box-fiscalizacion-movil .select-fisc-clean:focus,
+#box-fiscalizacion-movil .textarea-fisc-clean:focus,
+#box-fiscalizacion-movil .textarea-simulador:focus {
+    outline: none;
+    border-color: var(--fisc-orange) !important;
+    box-shadow: 0 0 0 3px rgba(242, 140, 0, 0.16) !important;
+}
+
+#box-fiscalizacion-movil .btn-fisc-icon-action {
+    width: 42px;
+    min-width: 42px;
+    border-radius: 10px;
+    border: 1.5px solid var(--fisc-border);
+    background: #F8FAFC;
+    color: var(--fisc-text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+#box-fiscalizacion-movil .btn-fisc-icon-action:hover {
+    background: #EEF2F7;
+    border-color: #CBD5E1;
+}
+
+#box-fiscalizacion-movil .helper-text-fisc {
+    font-size: 0.77rem;
+    color: var(--fisc-muted);
+    line-height: 1.35;
+}
+
+#box-fiscalizacion-movil .error-msg-fisc {
+    font-size: 0.80rem;
+    color: var(--fisc-red);
+    font-weight: 600;
+}
+
+/* Expediente Preview & Tipificación Info */
+#box-fiscalizacion-movil .fisc-expediente-box {
+    background: #F8FAFC;
+    border: 1px solid var(--fisc-border);
+    border-left: 3px solid var(--fisc-navy);
+    border-radius: 10px;
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 0.84rem;
+}
+
+#box-fiscalizacion-movil .tipificacion-info-box {
+    background: #FFFBF2;
+    border: 1px solid #FDE68A;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 4px;
+}
+
+/* Sección de Evidencia Fotográfica */
+#box-fiscalizacion-movil .fisc-photo-dropzone {
+    background: #FFFBF2;
+    border: 1.5px dashed var(--fisc-orange);
+    border-radius: 12px;
+    padding: 20px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+#box-fiscalizacion-movil .fisc-photo-dropzone:hover {
+    background: #FEF6E4;
+}
+
+#box-fiscalizacion-movil .photo-prompt-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+#box-fiscalizacion-movil .fisc-camera-icon-wrap {
+    color: var(--fisc-orange);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#box-fiscalizacion-movil .fisc-camera-icon-wrap .ui-icon {
+    width: 30px;
+    height: 30px;
+}
+
+#box-fiscalizacion-movil .photo-prompt-content p {
+    margin: 0;
+    font-size: 0.86rem;
+    color: #334155;
+    font-weight: 500;
+}
+
+#box-fiscalizacion-movil .fisc-photo-btn-group {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+#box-fiscalizacion-movil .photo-btn-label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    background: var(--fisc-orange);
+    color: #FFFFFF;
+    border: 1.5px solid var(--fisc-orange);
+    border-radius: 8px;
+    padding: 9px 16px;
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+#box-fiscalizacion-movil .photo-btn-label:hover {
+    background: var(--fisc-orange-intense);
+    border-color: var(--fisc-orange-intense);
+}
+
+#box-fiscalizacion-movil .photo-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    background: #FFFFFF;
+    color: var(--fisc-text);
+    border: 1.5px solid #CBD5E1;
+    border-radius: 8px;
+    padding: 9px 16px;
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+#box-fiscalizacion-movil .photo-btn-secondary:hover {
+    background: #F8FAFC;
+    border-color: #94A3B8;
+}
+
+#box-fiscalizacion-movil .photo-btn-label .ui-icon,
+#box-fiscalizacion-movil .photo-btn-secondary .ui-icon {
+    width: 16px;
+    height: 16px;
+}
+
+/* Alertas del formulario */
+#box-fiscalizacion-movil .fisc-alert-box {
+    border-radius: 10px;
+    padding: 11px 14px;
+    font-size: 0.86rem;
+    font-weight: 600;
+}
+
+#box-fiscalizacion-movil .fisc-alert-box.success {
+    background: #ECFDF5;
+    color: #065F46;
+    border: 1px solid #A7F3D0;
+}
+
+#box-fiscalizacion-movil .fisc-alert-box.error {
+    background: #FEF2F2;
+    color: #991B1B;
+    border: 1px solid #FECACA;
+}
+
+/* Botón Rojo Institucional de Emitir Acta */
+#box-fiscalizacion-movil .btn-guardar-acta-hero {
+    width: 100%;
+    background: var(--fisc-red) !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    border-radius: 10px !important;
+    padding: 13px 18px !important;
+    font-family: inherit;
+    font-size: 0.94rem !important;
+    font-weight: 700 !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(173, 38, 38, 0.22);
+    transition: background-color 0.16s ease, transform 0.1s ease, box-shadow 0.16s ease;
+}
+
+#box-fiscalizacion-movil .btn-guardar-acta-hero:hover:not(:disabled) {
+    background: #8F1E1E !important;
+    box-shadow: 0 4px 14px rgba(173, 38, 38, 0.30);
+}
+
+#box-fiscalizacion-movil .btn-guardar-acta-hero:active:not(:disabled) {
+    transform: translateY(1px);
+}
+
+#box-fiscalizacion-movil .btn-guardar-acta-hero:disabled {
+    opacity: 0.68;
+    cursor: not-allowed;
+}
+
+#box-fiscalizacion-movil .btn-guardar-acta-hero .ui-icon {
+    width: 18px;
+    height: 18px;
+}
+
+/* Panel Actas Emitidas en el Operativo */
+#box-fiscalizacion-movil .fisc-historial-body {
+    padding: 18px 20px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+#box-fiscalizacion-movil .fisc-empty-state {
+    margin: auto 0;
+    padding: 32px 14px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+#box-fiscalizacion-movil .fisc-empty-illustration svg {
+    width: 96px;
+    height: 80px;
+    display: block;
+}
+
+#box-fiscalizacion-movil .fisc-empty-title {
+    margin: 4px 0 0 0;
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: var(--fisc-text);
+    line-height: 1.35;
+}
+
+#box-fiscalizacion-movil .fisc-empty-subtitle {
+    font-size: 0.83rem;
+    color: var(--fisc-muted);
+    line-height: 1.45;
+    max-width: 280px;
+}
+
+#box-fiscalizacion-movil .fisc-actas-timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+#box-fiscalizacion-movil .acta-ticket-card {
+    background: #F8FAFC;
+    border: 1px solid var(--fisc-border);
+    border-left: 4px solid var(--fisc-red);
+    border-radius: 10px;
+    padding: 12px 14px;
+}
+
+#box-fiscalizacion-movil .acta-ticket-card.gravedad-grave {
+    border-left-color: var(--fisc-orange);
+}
+
+#box-fiscalizacion-movil .acta-ticket-card.gravedad-leve {
+    border-left-color: var(--fisc-navy);
+}
+
+/* Vista Escáner QR y Bitácora con la misma identidad */
+#box-fiscalizacion-movil .fiscalizacion-badge-inspector {
+    background: #F8FAFC;
+    border: 1px solid var(--fisc-border);
+    border-radius: 10px;
+    padding: 8px 14px;
+    text-align: right;
+    flex-shrink: 0;
+}
+
+#box-fiscalizacion-movil .fiscalizacion-badge-inspector .inspector-label {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--fisc-muted);
+    font-weight: 600;
+}
+
+#box-fiscalizacion-movil .fiscalizacion-badge-inspector strong {
+    font-size: 0.92rem;
+    color: var(--fisc-navy);
+    font-family: 'IBM Plex Mono', monospace;
+}
+
+#box-fiscalizacion-movil .fiscalizacion-panel-escaneo {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+#box-fiscalizacion-movil .scanner-card,
+#box-fiscalizacion-movil .fiscalizacion-simulador-card,
+#box-fiscalizacion-movil .fiscalizacion-historial-card {
+    padding: 20px !important;
+}
+
+#box-fiscalizacion-movil .fisc-btn-full {
+    width: 100%;
+    justify-content: center;
+}
+
+#box-fiscalizacion-movil .btn-fiscalizacion.btn-iniciar {
+    background: var(--fisc-navy) !important;
+    color: #FFFFFF !important;
+    border-radius: 10px !important;
+    font-weight: 600 !important;
+}
+
+#box-fiscalizacion-movil .btn-fiscalizacion.btn-iniciar:hover {
+    background: var(--fisc-navy-sec) !important;
+}
+
+#box-fiscalizacion-movil .btn-fiscalizacion.btn-detener,
+#box-fiscalizacion-movil .btn-fiscalizacion.btn-reintentar {
+    background: var(--fisc-red) !important;
+    color: #FFFFFF !important;
+    border-radius: 10px !important;
+    font-weight: 600 !important;
+}
+
+#box-fiscalizacion-movil .btn-fiscalizacion.btn-secundario {
+    background: #FFFFFF !important;
+    color: var(--fisc-navy) !important;
+    border: 1.5px solid #CBD5E1 !important;
+    border-radius: 10px !important;
+    font-weight: 600 !important;
+}
+
+#box-fiscalizacion-movil .btn-fiscalizacion.btn-secundario:hover {
+    background: #F8FAFC !important;
+}
+
+#box-fiscalizacion-movil .historial-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--fisc-border);
+}
+
+#box-fiscalizacion-movil .historial-header h4 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--fisc-text);
+}
+
+#box-fiscalizacion-movil .btn-link-clean {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #F8FAFC;
+    border: 1px solid var(--fisc-border);
+    color: var(--fisc-navy);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#box-fiscalizacion-movil .btn-link-clean .ui-icon {
+    width: 14px;
+    height: 14px;
+}
+
+/* ============================================================================
+   RESPONSIVE FISCALIZADOR (360px, 390px, 768px, 1024px, 1440px)
+   ============================================================================ */
+@media (max-width: 1023px) {
+    #box-fiscalizacion-movil .fisc-grid-layout,
+    #box-fiscalizacion-movil .fiscalizacion-panel-escaneo {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+    body.role-fiscalizador-mode .header-gob {
+        padding: 10px 0 16px 0 !important;
+    }
+
+    body.role-fiscalizador-mode .header-gob .header-flex {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    body.role-fiscalizador-mode .fisc-mobile-menu-btn,
+    body.role-fiscalizador-mode .fisc-mobile-profile-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        color: #FFFFFF;
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+
+    body.role-fiscalizador-mode .header-gob .brand-box {
+        gap: 8px !important;
+        justify-content: center;
+    }
+
+    body.role-fiscalizador-mode .header-gob .escudo-img {
+        width: 34px;
+        height: 34px;
+    }
+
+    body.role-fiscalizador-mode .header-gob .entidad-title,
+    body.role-fiscalizador-mode #user-session-bar {
+        display: none !important;
+    }
+
+    body.role-fiscalizador-mode .header-gob .sistema-title {
+        font-size: 1.25rem !important;
+        margin-top: 0;
+    }
+
+    /* Drawer móvil del Fiscalizador */
+    body.role-fiscalizador-mode .fisc-mobile-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(8, 38, 77, 0.50);
+        z-index: 1200;
+    }
+
+    body.role-fiscalizador-mode .fisc-mobile-backdrop.hidden,
+    body.role-fiscalizador-mode .fisc-mobile-drawer.hidden {
+        display: none;
+    }
+
+    body.role-fiscalizador-mode .fisc-mobile-drawer {
+        display: flex;
+        flex-direction: column;
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: min(300px, 84vw);
+        background: #FFFFFF;
+        z-index: 1210;
+        box-shadow: 8px 0 28px rgba(8, 38, 77, 0.24);
+    }
+
+    .fisc-drawer-header {
+        background: linear-gradient(135deg, #08264D 0%, #123D70 100%);
+        color: #FFFFFF;
+        padding: 18px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        border-bottom: 3px solid #F28C00;
+    }
+
+    .fisc-drawer-user {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+
+    .fisc-drawer-avatar {
+        width: 38px;
+        height: 38px;
+        border-radius: 999px;
+        border: 1.5px solid rgba(255, 255, 255, 0.45);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .fisc-drawer-name {
+        display: block;
+        font-size: 0.90rem;
+        font-weight: 700;
+        color: #FFFFFF;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .fisc-drawer-badges {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 4px;
+    }
+
+    .fisc-drawer-role {
+        background: #F28C00;
+        color: #FFFFFF;
+        font-size: 0.65rem;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 999px;
+    }
+
+    .fisc-drawer-code {
+        font-size: 0.74rem;
+        color: #E2E8F0;
+        font-weight: 600;
+    }
+
+    .fisc-drawer-close {
+        background: rgba(255, 255, 255, 0.12);
+        border: none;
+        border-radius: 8px;
+        width: 32px;
+        height: 32px;
+        color: #FFFFFF;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+    }
+
+    .fisc-drawer-nav {
+        padding: 14px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        flex: 1;
+    }
+
+    .fisc-drawer-link {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        border: none;
+        background: transparent;
+        color: #09264D;
+        font-family: inherit;
+        font-size: 0.92rem;
+        font-weight: 600;
+        padding: 12px 14px;
+        border-radius: 10px;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .fisc-drawer-link.active {
+        background: #08264D;
+        color: #FFFFFF;
+    }
+
+    .fisc-drawer-footer {
+        padding: 14px 12px;
+        border-top: 1px solid #E2E8F0;
+    }
+
+    .fisc-drawer-logout {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        background: #FEF2F2;
+        color: #AD2626;
+        border: 1px solid #FECACA;
+        border-radius: 10px;
+        padding: 11px 14px;
+        font-family: inherit;
+        font-size: 0.90rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    /* En móvil el drawer reemplaza la barra de tabs */
+    #box-fiscalizacion-movil .fisc-view-nav {
+        display: none;
+    }
+
+    body.role-fiscalizador-mode .page-body {
+        padding: 14px 12px 28px 12px;
+    }
+
+    #box-fiscalizacion-movil .fisc-module-intro-card {
+        padding: 14px;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    #box-fiscalizacion-movil .fisc-intro-icon-box {
+        width: 42px;
+        height: 42px;
+    }
+
+    #box-fiscalizacion-movil .fisc-intro-title {
+        font-size: 1.12rem;
+    }
+
+    #box-fiscalizacion-movil .fisc-intro-desc {
+        font-size: 0.82rem;
+    }
+
+    #box-fiscalizacion-movil .fisc-card-header {
+        padding: 13px 14px;
+    }
+
+    #box-fiscalizacion-movil .fisc-form-body,
+    #box-fiscalizacion-movil .fisc-historial-body {
+        padding: 14px;
+    }
+
+    #box-fiscalizacion-movil .fisc-title-desktop,
+    #box-fiscalizacion-movil .btn-txt-desktop {
+        display: none;
+    }
+
+    #box-fiscalizacion-movil .fisc-title-mobile,
+    #box-fiscalizacion-movil .btn-txt-mobile {
+        display: inline;
+    }
+
+    #box-fiscalizacion-movil .fisc-mobile-collapse-btn {
+        display: inline-flex;
+    }
+
+    #box-fiscalizacion-movil .is-mobile-collapsed .fisc-form-body,
+    #box-fiscalizacion-movil .is-mobile-collapsed .fisc-historial-body {
+        display: none;
+    }
+
+    #box-fiscalizacion-movil .is-mobile-collapsed .fisc-mobile-collapse-btn svg {
+        transform: rotate(-90deg);
+    }
+
+    #box-fiscalizacion-movil .fiscalizacion-badge-inspector {
+        width: 100%;
+        text-align: left;
+    }
+}
+
+/* Ajuste compacto para encajar en una sola pantalla en escritorio (sin scroll vertical) */
+@media (min-width: 1024px) {
+    body.role-fiscalizador-mode .header-gob {
+        padding: 9px 0 15px 0 !important;
+    }
+
+    body.role-fiscalizador-mode .page-body {
+        padding-top: 10px;
+        padding-bottom: 12px;
+    }
+
+    #box-fiscalizacion-movil {
+        gap: 10px;
+    }
+
+    #box-fiscalizacion-movil .fisc-view-nav {
+        padding: 4px;
+    }
+
+    #box-fiscalizacion-movil .fisc-view-tab {
+        padding: 6px 12px;
+        font-size: 0.82rem;
+    }
+
+    #box-fiscalizacion-movil .fisc-module-intro-card {
+        padding: 11px 18px;
+        margin-bottom: 10px;
+        gap: 14px;
+    }
+
+    #box-fiscalizacion-movil .fisc-intro-icon-box {
+        width: 42px;
+        height: 42px;
+    }
+
+    #box-fiscalizacion-movil .fisc-intro-icon-box .ui-icon {
+        width: 20px;
+        height: 20px;
+    }
+
+    #box-fiscalizacion-movil .fisc-intro-kicker {
+        margin-bottom: 3px;
+        padding: 2px 9px;
+        font-size: 0.66rem;
+    }
+
+    #box-fiscalizacion-movil .fisc-intro-title {
+        font-size: 1.18rem;
+    }
+
+    #box-fiscalizacion-movil .fisc-intro-desc {
+        font-size: 0.81rem;
+        margin-top: 2px;
+    }
+
+    #box-fiscalizacion-movil .fisc-grid-layout {
+        gap: 14px;
+    }
+
+    #box-fiscalizacion-movil .fisc-card-header {
+        padding: 11px 16px;
+    }
+
+    #box-fiscalizacion-movil .fisc-form-body {
+        padding: 12px 16px 14px 16px;
+        gap: 10px;
+    }
+
+    #box-fiscalizacion-movil .form-group-fisc {
+        gap: 4px;
+    }
+
+    #box-fiscalizacion-movil .label-fisc {
+        font-size: 0.82rem;
+    }
+
+    #box-fiscalizacion-movil .select-fisc-clean,
+    #box-fiscalizacion-movil .textarea-fisc-clean {
+        padding: 8px 11px !important;
+        font-size: 0.85rem;
+    }
+
+    #box-fiscalizacion-movil .btn-fisc-icon-action {
+        width: 38px;
+        min-width: 38px;
+    }
+
+    #box-fiscalizacion-movil #input-fisc-observacion {
+        min-height: 56px;
+        height: 56px;
+    }
+
+    #box-fiscalizacion-movil .helper-text-fisc {
+        font-size: 0.73rem;
+    }
+
+    #box-fiscalizacion-movil .fisc-photo-dropzone {
+        padding: 11px 14px;
+    }
+
+    #box-fiscalizacion-movil .photo-prompt-content {
+        gap: 6px;
+    }
+
+    #box-fiscalizacion-movil .fisc-camera-icon-wrap .ui-icon {
+        width: 24px;
+        height: 24px;
+    }
+
+    #box-fiscalizacion-movil .photo-prompt-content p {
+        font-size: 0.81rem;
+    }
+
+    #box-fiscalizacion-movil .photo-btn-label,
+    #box-fiscalizacion-movil .photo-btn-secondary {
+        padding: 7px 13px;
+        font-size: 0.80rem;
+    }
+
+    #box-fiscalizacion-movil .btn-guardar-acta-hero {
+        padding: 10px 16px !important;
+        font-size: 0.89rem !important;
+    }
+
+    #box-fiscalizacion-movil .fisc-historial-card {
+        max-height: calc(100vh - 200px);
+    }
+
+    #box-fiscalizacion-movil .fisc-historial-body {
+        padding: 14px 16px;
+        overflow-y: auto;
+    }
+
+    #box-fiscalizacion-movil .fisc-empty-state {
+        padding: 18px 12px;
+    }
+}

@@ -7,7 +7,7 @@
     <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
     <link rel="alternate icon" type="image/webp" href="/assets/logocompleto.webp">
     <link rel="preload" as="image" href="/assets/fondo.webp">
-    <link rel="stylesheet" href="styles.css?v=21">
+    <link rel="stylesheet" href="styles.css?v=22">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -20,7 +20,27 @@
 <body class="auth-landing-mode">
     <!-- Barra Superior Institucional (Paneles Internos Autenticados) -->
     <header class="header-gob">
+        <!-- Arte decorativo exclusivo para rol FISCALIZADOR (oculto en otros roles) -->
+        <div class="fisc-header-art" aria-hidden="true">
+            <svg class="fisc-header-silhouette" viewBox="0 0 1440 96" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+                <!-- Silueta arquitectónica sutil de Ayacucho (Catedral y arcos) -->
+                <g fill="#123D70" opacity="0.55">
+                    <path d="M540,96 L540,66 L558,66 L558,48 L566,34 L574,48 L574,66 L596,66 L596,42 L610,20 L624,42 L624,58 L644,58 L644,32 L652,18 L660,32 L660,58 L684,58 L684,46 C694,34 714,34 724,46 L724,62 L746,62 L746,38 L754,26 L762,38 L762,68 L790,68 L790,96 Z"/>
+                    <rect x="608" y="10" width="4" height="12"/>
+                    <rect x="650" y="9" width="4" height="10"/>
+                </g>
+                <!-- Franja inferior ondulada institucional naranja -->
+                <path d="M0,84 C190,82 320,88 490,80 C670,71 800,52 980,66 C1150,79 1290,88 1440,78 L1440,96 L0,96 Z" fill="#F28C00" opacity="0.92"/>
+                <path d="M0,90 C240,86 420,92 640,84 C840,76 1040,74 1260,84 C1340,88 1395,88 1440,85 L1440,96 L0,96 Z" fill="#F97316"/>
+            </svg>
+        </div>
+
         <div class="container header-flex">
+            <!-- Botón menú hamburguesa móvil (solo visible en rol FISCALIZADOR móvil) -->
+            <button type="button" id="btn-fisc-mobile-menu" class="fisc-mobile-menu-btn hidden" aria-label="Abrir menú de fiscalización" aria-expanded="false" aria-controls="fisc-mobile-drawer">
+                <svg class="ui-icon" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
+
             <div class="brand-box">
                 <img src="/assets/logomuni.webp" alt="Escudo Oficial de Huamanga" class="escudo-img" onerror="this.style.display='none'">
                 <span class="header-gob-divider" aria-hidden="true"></span>
@@ -30,8 +50,16 @@
                 </div>
             </div>
 
+            <!-- Botón perfil móvil (solo visible en rol FISCALIZADOR móvil) -->
+            <button type="button" id="btn-fisc-mobile-profile" class="fisc-mobile-profile-btn hidden" aria-label="Ver perfil del fiscalizador">
+                <svg class="ui-icon" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </button>
+
             <!-- Perfil de Usuario Autenticado (Diseño Ejecutivo Limpio) -->
             <div id="user-session-bar" class="user-session-bar hidden">
+                <span class="fisc-user-avatar-ring" aria-hidden="true">
+                    <svg class="ui-icon" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                </span>
                 <div class="user-data">
                     <span id="session-user-name" class="user-fullname">-</span>
                     <div class="user-tags">
@@ -48,6 +76,48 @@
             </div>
         </div>
     </header>
+
+    <!-- Menú Móvil Desplegable Exclusivo del Fiscalizador -->
+    <div id="fisc-mobile-backdrop" class="fisc-mobile-backdrop hidden"></div>
+    <aside id="fisc-mobile-drawer" class="fisc-mobile-drawer hidden" aria-label="Navegación móvil de fiscalización">
+        <div class="fisc-drawer-header">
+            <div class="fisc-drawer-user">
+                <span class="fisc-drawer-avatar" aria-hidden="true">
+                    <svg class="ui-icon" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                </span>
+                <div>
+                    <strong id="fisc-drawer-user-name" class="fisc-drawer-name">-</strong>
+                    <div class="fisc-drawer-badges">
+                        <span class="fisc-drawer-role">FISCALIZADOR</span>
+                        <span id="fisc-drawer-user-code" class="fisc-drawer-code">-</span>
+                    </div>
+                </div>
+            </div>
+            <button type="button" id="btn-fisc-drawer-close" class="fisc-drawer-close" aria-label="Cerrar menú">
+                <svg class="ui-icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+        <nav class="fisc-drawer-nav">
+            <button type="button" class="fisc-drawer-link active" data-fisc-view="actas">
+                <svg class="ui-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                <span>Actas de Infracción</span>
+            </button>
+            <button type="button" class="fisc-drawer-link" data-fisc-view="escaner">
+                <svg class="ui-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                <span>Escáner QR en Campo</span>
+            </button>
+            <button type="button" class="fisc-drawer-link" data-fisc-view="bitacora">
+                <svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg>
+                <span>Bitácora de Campo</span>
+            </button>
+        </nav>
+        <div class="fisc-drawer-footer">
+            <button type="button" id="btn-fisc-drawer-logout" class="fisc-drawer-logout">
+                <svg class="ui-icon" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                <span>Cerrar Sesión</span>
+            </button>
+        </div>
+    </aside>
 
     <main id="main-app-container" class="container page-body">
 
@@ -1494,389 +1564,486 @@
                 </div>
 
                 <!-- ========================================================== -->
-                <!-- MÓDULO DE FISCALIZACIÓN EN CAMPO CON LECTOR QR (FSAH-11)    -->
+                <!-- MÓDULO DE FISCALIZACIÓN EN CAMPO (DISEÑO INSTITUCIONAL)    -->
                 <!-- Subgerencia de Serenazgo y Fiscalización                   -->
                 <!-- ========================================================== -->
                 <div id="box-fiscalizacion-movil" class="box-fiscalizacion-movil hidden">
-                    <div class="fiscalizacion-header-bar">
-                        <div class="fiscalizacion-header-info">
-                            <span class="badge-fiscalizacion-oficial">
-                                <svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                                Subgerencia de Serenazgo y Fiscalización
-                            </span>
-                            <h3 class="fiscalizacion-titulo">Módulo Móvil de Fiscalización en Campo</h3>
-                            <p class="fiscalizacion-subtitulo">Escaneo óptico y verificación criptográfica HMAC-SHA256 de credenciales oficiales en vía pública.</p>
-                        </div>
-                        <div class="fiscalizacion-badge-inspector">
-                            <span class="inspector-label">Inspector Activo:</span>
-                            <strong id="fiscalizacion-inspector-codigo">FIS-2026-05</strong>
-                        </div>
-                    </div>
-
-                    <!-- Panel de Escaneo Activo -->
-                    <div id="fiscalizacion-panel-escaneo" class="fiscalizacion-panel-escaneo">
-                        <!-- Contenedor del Visor de Cámara -->
-                        <div class="scanner-card">
-                            <div class="scanner-top-controls">
-                                <span class="scanner-status-text" id="scanner-status-text">Cámara en espera. Presione "Iniciar Cámara QR".</span>
-                                <div class="scanner-quick-buttons">
-                                    <button type="button" id="btn-cambiar-camara" class="btn-scanner-action btn-sm hidden" title="Alternar cámara frontal/trasera">
-                                        <svg class="ui-icon" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                                        <span>Girar</span>
-                                    </button>
-                                </div>
-                            </div>
-
-                            <!-- Visor del Lector QR -->
-                            <div id="qr-reader-container" class="qr-reader-container">
-                                <div id="qr-reader" class="qr-reader-viewport"></div>
-                                <!-- Retícula guía de encuadre óptico -->
-                                <div id="qr-reticle" class="qr-reticle hidden">
-                                    <div class="reticle-corner top-left"></div>
-                                    <div class="reticle-corner top-right"></div>
-                                    <div class="reticle-corner bottom-left"></div>
-                                    <div class="reticle-corner bottom-right"></div>
-                                    <div class="reticle-scanline"></div>
-                                    <span class="reticle-hint">Encuadre el código QR municipal aquí</span>
-                                </div>
-                                <!-- Placeholder cuando la cámara no está activa -->
-                                <div id="qr-placeholder" class="qr-placeholder">
-                                    <svg class="ui-icon qr-placeholder-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-                                    <p>Cámara inactiva</p>
-                                    <small>Presione el botón inferior para activar la cámara del dispositivo móvil.</small>
-                                </div>
-                            </div>
-
-                            <!-- Botones de Acción de Cámara -->
-                            <div class="scanner-main-actions">
-                                <button type="button" id="btn-iniciar-camara" class="btn-fiscalizacion btn-iniciar">
-                                    <svg class="ui-icon" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                                    <span>INICIAR CÁMARA QR</span>
-                                </button>
-                                <button type="button" id="btn-detener-camara" class="btn-fiscalizacion btn-detener hidden">
-                                    <svg class="ui-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/></svg>
-                                    <span>DETENER ESCÁNER</span>
-                                </button>
-                            </div>
-
-                            <!-- Indicador de Verificación en Curso -->
-                            <div id="fiscalizacion-loading" class="fiscalizacion-loading hidden">
-                                <div class="spinner-circle"></div>
-                                <span>Verificando autorización en el servidor municipal...</span>
-                            </div>
-                        </div>
-
-                        <!-- Verificación Alternativa por Imagen de Credencial o Código Criptográfico -->
-                        <div class="fiscalizacion-simulador-card">
-                            <div class="simulador-header">
-                                <div class="simulador-titulo-box">
-                                    <svg class="ui-icon" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
-                                    <h4>Verificación por Imagen o Código QR</h4>
-                                </div>
-                                <span class="badge-modo-pruebas">Lectura Alternativa</span>
-                            </div>
-                            <p class="simulador-desc">Si el dispositivo no dispone de cámara activa, suba una fotografía o captura del código QR de la Ficha Municipal para validar su firma digital.</p>
-
-                            <div class="fisc-qr-file-upload-box">
-                                <input type="file" id="input-fisc-qr-archivo" accept="image/*" class="hidden">
-                                <div id="qr-file-reader-temp" class="hidden"></div>
-                                <button type="button" id="btn-subir-imagen-qr" class="btn-fiscalizacion btn-iniciar" style="width:100%; justify-content:center; margin-bottom:12px;">
-                                    <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                                    <span>Subir Imagen o Captura del QR</span>
-                                </button>
-                            </div>
-
-                            <details class="simulador-manual-accordion">
-                                <summary class="simulador-accordion-trigger">
-                                    <span>Verificar mediante cadena criptográfica del QR</span>
-                                    <svg class="ui-icon icon-chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
-                                </summary>
-                                <div class="simulador-manual-content">
-                                    <textarea id="fiscalizacion-manual-input" class="textarea-simulador" rows="3" placeholder="Pegue el contenido firmado del código QR para validación directa..."></textarea>
-                                    <button type="button" id="btn-verificar-manual" class="btn-fiscalizacion btn-secundario" style="margin-top:10px; width:100%; justify-content:center;">
-                                        <svg class="ui-icon" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-                                        <span>Validar Firma Criptográfica</span>
-                                    </button>
-                                </div>
-                            </details>
-                        </div>
-                    </div>
+                    <!-- Barra de Navegación de Vistas del Fiscalizador (Desktop / Tablet) -->
+                    <nav class="fisc-view-nav" role="tablist" aria-label="Módulos de Fiscalización en Campo">
+                        <button type="button" class="fisc-view-tab active" data-fisc-view="actas" role="tab" aria-selected="true">
+                            <svg class="ui-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                            <span>Actas de Infracción</span>
+                        </button>
+                        <button type="button" class="fisc-view-tab" data-fisc-view="escaner" role="tab" aria-selected="false">
+                            <svg class="ui-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                            <span>Escáner QR en Campo</span>
+                        </button>
+                        <button type="button" class="fisc-view-tab" data-fisc-view="bitacora" role="tab" aria-selected="false">
+                            <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+                            <span>Bitácora de Campo</span>
+                        </button>
+                    </nav>
 
                     <!-- ========================================================== -->
-                    <!-- RESULTADO: CRITERIO 1 (COMERCIANTE CONFORME - VERDE)       -->
+                    <!-- VISTA 1: REGISTRO MÓVIL DE ACTAS DE INFRACCIÓN             -->
                     <!-- ========================================================== -->
-                    <div id="fiscalizacion-resultado-conforme" class="resultado-fiscalizacion resultado-conforme hidden">
-                        <div class="resultado-header-conforme">
-                            <div class="resultado-titulo-box">
-                                <span class="badge-estado-conforme">AUTORIZADO</span>
-                                <h3 class="resultado-titulo">Comerciante Autorizado Conforme</h3>
-                                <span class="resultado-subtitulo">Credencial municipal oficial y firma digital HMAC-SHA256 validada en base de datos.</span>
+                    <div id="fisc-view-actas" class="fisc-view-pane">
+                        <!-- Tarjeta Introductoria del Módulo -->
+                        <div class="fisc-module-intro-card">
+                            <div class="fisc-intro-icon-box" aria-hidden="true">
+                                <svg class="ui-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
                             </div>
-                            <div class="resultado-icono-conforme">
-                                <svg class="ui-icon icon-check-conforme" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                            <div class="fisc-intro-content">
+                                <span class="fisc-intro-kicker">PROCEDIMIENTO SANCIONADOR MUNICIPAL</span>
+                                <h2 class="fisc-intro-title">Registro Móvil de Actas de Infracción</h2>
+                                <p class="fisc-intro-desc">Levantamiento de actas tipificadas según Ordenanza Municipal con registro fotográfico vinculadas al expediente del puesto.</p>
                             </div>
                         </div>
 
-                        <div class="resultado-body-conforme">
-                            <!-- Tarjeta de Identidad del Titular -->
-                            <div class="comerciante-ficha-card">
-                                <div class="comerciante-foto-wrapper">
-                                    <img id="conforme-foto-titular" src="" alt="Fotografía del comerciante titular" class="comerciante-foto-img">
-                                    <span class="foto-caption">Titular Empadronado</span>
-                                </div>
-                                <div class="comerciante-datos-grid">
-                                    <div class="dato-fiscalizacion">
-                                        <span class="label">Titular Adjudicatario</span>
-                                        <strong id="conforme-titular-nombre" class="value-highlight">-</strong>
+                        <!-- Distribución 2 Columnas (62% Formulario / 38% Actas Emitidas) -->
+                        <div class="fisc-grid-layout">
+                            <!-- Columna Izquierda: Formulario Móvil de Intervención -->
+                            <div class="fisc-form-card" id="fisc-card-formulario">
+                                <div class="fisc-card-header">
+                                    <div class="fisc-card-title-wrap">
+                                        <svg class="ui-icon fisc-card-title-icon" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><line x1="8" y1="11" x2="16" y2="11"/><line x1="8" y1="15" x2="13" y2="15"/></svg>
+                                        <h4 class="fisc-title-desktop">Formulario de Intervención en Campo</h4>
+                                        <h4 class="fisc-title-mobile">Formulario de Intervención</h4>
                                     </div>
-                                    <div class="dato-fiscalizacion">
-                                        <span class="label">Documento de Identidad</span>
-                                        <strong id="conforme-titular-dni" class="value-destacado">-</strong>
-                                    </div>
-                                    <div class="dato-fiscalizacion">
-                                        <span class="label">Giro Comercial Autorizado</span>
-                                        <span id="conforme-giro-comercial">-</span>
-                                    </div>
-                                    <div class="dato-fiscalizacion">
-                                        <span class="label">Condición SISFOH</span>
-                                        <span id="conforme-sisfoh">-</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Ficha del Puesto Asignado -->
-                            <div class="puesto-ficha-card">
-                                <div class="puesto-codigo-badge-wrapper">
-                                    <span class="puesto-label">Código de Puesto</span>
-                                    <strong id="conforme-codigo-puesto" class="puesto-codigo-text">-</strong>
-                                    <span class="puesto-dimension">2.00 m &times; 2.00 m (4.00 m&sup2;)</span>
-                                </div>
-                                <div class="puesto-detalles-grid">
-                                    <div class="dato-fiscalizacion">
-                                        <span class="label">Feria Municipal</span>
-                                        <span id="conforme-feria-nombre">-</span>
-                                    </div>
-                                    <div class="dato-fiscalizacion">
-                                        <span class="label">Ordenanza Reguladora</span>
-                                        <span id="conforme-ordenanza">-</span>
-                                    </div>
-                                    <div class="dato-fiscalizacion">
-                                        <span class="label">Sector y Ubicación</span>
-                                        <span id="conforme-ubicacion">-</span>
-                                    </div>
-                                    <div class="dato-fiscalizacion">
-                                        <span class="label">Período de Vigencia</span>
-                                        <span id="conforme-vigencia">-</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="resultado-footer-actions">
-                            <button type="button" id="btn-conforme-nuevo-escaneo" class="btn-fiscalizacion btn-iniciar">
-                                <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-                                <span>ESCANEAR OTRO PUESTO</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- ========================================================== -->
-                    <!-- RESULTADO: CRITERIO 2 (CÓDIGO QR FALSO O ADULTERADO - ROJO) -->
-                    <!-- ========================================================== -->
-                    <div id="fiscalizacion-resultado-alerta" class="resultado-fiscalizacion resultado-no-valido hidden">
-                        <div class="resultado-header-alerta">
-                            <div class="resultado-icono-alerta">
-                                <svg class="ui-icon icon-alerta-grande" viewBox="0 0 24 24">
-                                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-                                    <line x1="12" y1="9" x2="12" y2="13"/>
-                                    <line x1="12" y1="17" x2="12.01" y2="17"/>
-                                </svg>
-                            </div>
-                            <div class="resultado-titulo-box">
-                                <h3 class="resultado-titulo-alerta">AUTORIZACIÓN NO VÁLIDA O INEXISTENTE</h3>
-                                <span class="resultado-subtitulo-alerta">El código QR escaneado no cuenta con respaldo válido ni autorización activa en el sistema ferial municipal.</span>
-                            </div>
-                        </div>
-
-                        <div class="resultado-body-alerta">
-                            <div class="alerta-motivo-box">
-                                <span class="alerta-motivo-label">Dictamen de Fiscalización:</span>
-                                <p id="alerta-motivo-texto" class="alerta-motivo-texto">El código QR presentado carece de firma digital auténtica, pertenece a una postulación sin pago TUPA validado o no existe en los registros oficiales.</p>
-                            </div>
-
-                            <div class="alerta-instrucciones">
-                                <h4>Protocolo de Intervención en Vía Pública:</h4>
-                                <ul>
-                                    <li>Solicite al comerciante la exhibición de su DNI original y comprobante de caja municipal.</li>
-                                    <li>Verifique si el puesto corresponde a la numeración autorizada para este sector.</li>
-                                    <li>Si persiste la discrepancia, proceda conforme a la Ordenanza Municipal y levante el Acta de Infracción correspondiente.</li>
-                                </ul>
-                            </div>
-                        </div>
-
-                        <div class="resultado-footer-actions">
-                            <button type="button" id="btn-alerta-reintentar" class="btn-fiscalizacion btn-reintentar">
-                                <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-                                <span>ESCANEAR NUEVAMENTE</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Historial Reciente de Inspecciones del Fiscalizador -->
-                    <div class="fiscalizacion-historial-card">
-                        <div class="historial-header">
-                            <h4>Bitácora de Fiscalización en Campo</h4>
-                            <button type="button" id="btn-actualizar-historial-fisc" class="btn-link-clean">Actualizar</button>
-                        </div>
-                        <div class="table-responsive">
-                            <table class="table-historial-fiscalizacion">
-                                <thead>
-                                    <tr>
-                                        <th>Hora</th>
-                                        <th>Acción</th>
-                                        <th>Detalle de Inspección</th>
-                                        <th>Estado</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="fiscalizacion-historial-tbody">
-                                    <tr><td colspan="4" class="text-center">Sin intervenciones registradas en la jornada actual.</td></tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                    <!-- ========================================================== -->
-                    <!-- SUBMÓDULO: LEVANTAMIENTO DE ACTAS DE INFRACCIÓN            -->
-                    <!-- ========================================================== -->
-                    <div class="fisc-seccion-actas-header">
-                        <div>
-                            <span class="badge-fiscalizacion-oficial">
-                                <svg class="ui-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-                                Procedimiento Sancionador Municipal
-                            </span>
-                            <h3 class="fiscalizacion-titulo">Registro Móvil de Actas de Infracción</h3>
-                            <p class="fiscalizacion-subtitulo">Levantamiento de actas tipificadas según Ordenanza Municipal con registro fotográfico vinculadas al expediente del puesto.</p>
-                        </div>
-                    </div>
-
-                    <div class="fisc-grid-layout">
-                        <!-- Columna Izquierda: Formulario Móvil de Intervención -->
-                        <div class="fisc-form-card">
-                            <div class="fisc-card-header">
-                                <h4>
-                                    <svg class="ui-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-                                    Formulario de Intervención en Campo
-                                </h4>
-                                <span class="badge-correlativo" id="lbl-proximo-correlativo">Correlativo Oficial</span>
-                            </div>
-
-                            <form id="form-acta-infraccion" class="fisc-form-body" onsubmit="return false;">
-                                <div class="form-group-fisc">
-                                    <label for="select-fisc-puesto" class="label-fisc">
-                                        <strong>Puesto a Intervenir</strong> <span class="req">*</span>
-                                    </label>
-                                    <div class="fisc-input-with-action">
-                                        <select id="select-fisc-puesto" class="select-fisc-clean">
-                                            <option value="">-- Seleccionar puesto ferial --</option>
-                                        </select>
-                                        <button type="button" id="btn-fisc-refrescar-puestos" class="btn-fisc-icon-action" title="Actualizar lista de puestos">
-                                            <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                                    <div class="fisc-card-header-right">
+                                        <span class="badge-correlativo" id="lbl-proximo-correlativo">ACTA-2026-0001</span>
+                                        <button type="button" class="fisc-mobile-collapse-btn" data-collapse-target="fisc-card-formulario" aria-expanded="true" aria-label="Contraer o expandir formulario">
+                                            <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
                                         </button>
                                     </div>
                                 </div>
 
-                                <!-- Ficha Dinámica del Expediente del Puesto -->
-                                <div id="fisc-expediente-preview" class="fisc-expediente-box hidden">
-                                    <div class="expediente-row">
-                                        <span class="exp-lbl">Titular:</span>
-                                        <strong id="exp-titular-nombre" class="exp-val">-</strong>
+                                <form id="form-acta-infraccion" class="fisc-form-body" onsubmit="return false;">
+                                    <div class="form-group-fisc">
+                                        <label for="select-fisc-puesto" class="label-fisc">
+                                            <svg class="ui-icon label-fisc-icon" viewBox="0 0 24 24"><path d="M3 9l1-5h16l1 5"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8h14v-8"/></svg>
+                                            <strong>Puesto a Intervenir</strong> <span class="req">*</span>
+                                        </label>
+                                        <div class="fisc-input-with-action">
+                                            <select id="select-fisc-puesto" class="select-fisc-clean">
+                                                <option value="">-- Seleccionar puesto ferial --</option>
+                                            </select>
+                                            <button type="button" id="btn-fisc-refrescar-puestos" class="btn-fisc-icon-action" title="Actualizar lista de puestos" aria-label="Actualizar lista de puestos">
+                                                <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                                            </button>
+                                        </div>
                                     </div>
-                                    <div class="expediente-row">
-                                        <span class="exp-lbl">DNI / Giro:</span>
-                                        <span class="exp-val"><strong id="exp-titular-dni">-</strong> &bull; <span id="exp-titular-giro">-</span></span>
+
+                                    <!-- Ficha Dinámica del Expediente del Puesto -->
+                                    <div id="fisc-expediente-preview" class="fisc-expediente-box hidden">
+                                        <div class="expediente-row">
+                                            <span class="exp-lbl">Titular:</span>
+                                            <strong id="exp-titular-nombre" class="exp-val">-</strong>
+                                        </div>
+                                        <div class="expediente-row">
+                                            <span class="exp-lbl">DNI / Giro:</span>
+                                            <span class="exp-val"><strong id="exp-titular-dni">-</strong> &bull; <span id="exp-titular-giro">-</span></span>
+                                        </div>
+                                        <div class="expediente-row">
+                                            <span class="exp-lbl">Estado / Potencia Declarada:</span>
+                                            <span class="exp-val">
+                                                <span id="exp-puesto-estado" class="tag-status-mini">-</span>
+                                                <span id="exp-puesto-carga" class="tag-carga-mini">0 W</span>
+                                            </span>
+                                        </div>
                                     </div>
-                                    <div class="expediente-row">
-                                        <span class="exp-lbl">Estado / Potencia Declarada:</span>
-                                        <span class="exp-val">
-                                            <span id="exp-puesto-estado" class="tag-status-mini">-</span>
-                                            <span id="exp-puesto-carga" class="tag-carga-mini">0 W</span>
+
+                                    <div class="form-group-fisc">
+                                        <label for="select-fisc-tipificacion" class="label-fisc">
+                                            <svg class="ui-icon label-fisc-icon" viewBox="0 0 24 24"><path d="M14 13l-8.5 8.5a2.12 2.12 0 0 1-3-3L11 10"/><path d="M16 16l6-6"/><path d="M8 8l6-6"/><path d="M9 7l8 8"/><path d="M21 11l-8-8"/></svg>
+                                            <strong>Infracción Tipificada (Ordenanza MPH)</strong> <span class="req">*</span>
+                                        </label>
+                                        <select id="select-fisc-tipificacion" class="select-fisc-clean">
+                                            <option value="">-- Seleccione infracción tipificada --</option>
+                                        </select>
+                                        <div id="fisc-tipificacion-info" class="tipificacion-info-box hidden">
+                                            <div class="tip-gravedad-tag" id="tip-gravedad-badge">MUY GRAVE</div>
+                                            <div class="tip-base-legal" id="tip-base-legal-txt">-</div>
+                                            <p class="tip-desc" id="tip-desc-txt">-</p>
+                                        </div>
+                                        <span id="error-fisc-tipificacion" class="error-msg-fisc hidden">
+                                            Debe seleccionar una infracción tipificada conforme a la ordenanza municipal.
                                         </span>
                                     </div>
-                                </div>
 
-                                <div class="form-group-fisc">
-                                    <label for="select-fisc-tipificacion" class="label-fisc">
-                                        <strong>Infracción Tipificada (Ordenanza MPH)</strong> <span class="req">*</span>
-                                    </label>
-                                    <select id="select-fisc-tipificacion" class="select-fisc-clean">
-                                        <option value="">-- Seleccione infracción tipificada --</option>
-                                    </select>
-                                    <div id="fisc-tipificacion-info" class="tipificacion-info-box hidden">
-                                        <div class="tip-gravedad-tag" id="tip-gravedad-badge">MUY GRAVE</div>
-                                        <div class="tip-base-legal" id="tip-base-legal-txt">-</div>
-                                        <p class="tip-desc" id="tip-desc-txt">-</p>
+                                    <div class="form-group-fisc">
+                                        <label for="input-fisc-observacion" class="label-fisc">
+                                            <svg class="ui-icon label-fisc-icon" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="13" y2="13"/></svg>
+                                            <strong>Observación Constatada en Campo</strong> <span class="req">*</span>
+                                        </label>
+                                        <textarea id="input-fisc-observacion" class="textarea-fisc-clean" rows="3" placeholder="Ej.: Se constató invasión del corredor peatonal de evacuación con mercadería fuera del casillero autorizado de 2.00 × 2.00 m..."></textarea>
+                                        <small class="helper-text-fisc">Detalle los hechos constatados para el expediente sancionador (mínimo 5 caracteres).</small>
                                     </div>
-                                    <span id="error-fisc-tipificacion" class="error-msg-fisc hidden">
-                                        Debe seleccionar una infracción tipificada conforme a la ordenanza municipal.
-                                    </span>
-                                </div>
 
-                                <div class="form-group-fisc">
-                                    <label for="input-fisc-observacion" class="label-fisc">
-                                        <strong>Observación Constatada en Campo</strong> <span class="req">*</span>
-                                    </label>
-                                    <textarea id="input-fisc-observacion" class="textarea-fisc-clean" rows="3" placeholder="Ej.: Se constató invasión del corredor peatonal de evacuación con mercadería fuera del casillero autorizado de 2.00 x 2.00 m..."></textarea>
-                                    <small class="helper-text-fisc">Detalle los hechos constatados para el expediente sancionador (mínimo 5 caracteres).</small>
-                                </div>
-
-                                <div class="form-group-fisc">
-                                    <label class="label-fisc">
-                                        <strong>Evidencia Fotográfica de Campo</strong>
-                                    </label>
-                                    <div class="fisc-photo-dropzone" id="fisc-photo-dropzone">
-                                        <input type="file" id="input-fisc-foto" accept="image/*" capture="environment" class="hidden-file-input">
-                                        <div id="photo-prompt" class="photo-prompt-content">
-                                            <svg class="ui-icon" style="width:32px;height:32px;stroke:#C5A15D;" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                                            <p>Toque para capturar fotografía con cámara o adjuntar imagen</p>
-                                            <span class="photo-btn-label">Capturar Evidencia</span>
-                                        </div>
-                                        <div id="photo-preview-container" class="photo-preview-container hidden">
-                                            <img id="img-fisc-preview" src="" alt="Evidencia Fotográfica" class="photo-preview-img">
-                                            <div class="photo-preview-overlay">
-                                                <button type="button" id="btn-remover-foto" class="btn-remove-photo" title="Cambiar fotografía">
-                                                    <svg class="ui-icon" style="width:13px;height:13px;stroke:currentColor;" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Cambiar Foto
-                                                </button>
+                                    <div class="form-group-fisc">
+                                        <label class="label-fisc">
+                                            <svg class="ui-icon label-fisc-icon" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                                            <strong>Evidencia Fotográfica de Campo</strong>
+                                        </label>
+                                        <div class="fisc-photo-dropzone" id="fisc-photo-dropzone">
+                                            <input type="file" id="input-fisc-foto" accept="image/*" capture="environment" class="hidden-file-input">
+                                            <input type="file" id="input-fisc-foto-archivo" accept="image/*" class="hidden-file-input">
+                                            <div id="photo-prompt" class="photo-prompt-content">
+                                                <div class="fisc-camera-icon-wrap" aria-hidden="true">
+                                                    <svg class="ui-icon" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                                                </div>
+                                                <p>Toque para capturar fotografía con cámara o adjuntar imagen</p>
+                                                <div class="fisc-photo-btn-group">
+                                                    <button type="button" id="btn-fisc-capturar-foto" class="photo-btn-label">
+                                                        <svg class="ui-icon" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                                                        <span class="btn-txt-desktop">Capturar Evidencia</span>
+                                                        <span class="btn-txt-mobile">Capturar</span>
+                                                    </button>
+                                                    <button type="button" id="btn-fisc-adjuntar-foto" class="photo-btn-secondary">
+                                                        <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                                        <span class="btn-txt-desktop">Adjuntar Imagen</span>
+                                                        <span class="btn-txt-mobile">Adjuntar</span>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <div id="photo-preview-container" class="photo-preview-container hidden">
+                                                <img id="img-fisc-preview" src="" alt="Evidencia Fotográfica" class="photo-preview-img">
+                                                <div class="photo-preview-overlay">
+                                                    <button type="button" id="btn-remover-foto" class="btn-remove-photo" title="Cambiar fotografía">
+                                                        <svg class="ui-icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                                        <span>Cambiar Foto</span>
+                                                    </button>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
-                                </div>
 
-                                <div id="alerta-acta-infraccion" class="fisc-alert-box hidden"></div>
+                                    <div id="alerta-acta-infraccion" class="fisc-alert-box hidden"></div>
 
-                                <div class="fisc-form-actions">
-                                    <button type="button" id="btn-guardar-acta-infraccion" class="btn-guardar-acta-hero">
-                                        <svg class="ui-icon" style="stroke:currentColor;" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 12 18 16 14"/></svg>
-                                        <span>GUARDAR Y EMITIR ACTA DE INFRACCIÓN</span>
-                                    </button>
-                                </div>
-                            </form>
-                        </div>
-
-                        <!-- Columna Derecha: Actas Emitidas en el Operativo -->
-                        <div class="fisc-historial-card">
-                            <div class="fisc-card-header">
-                                <h4>
-                                    <svg class="ui-icon" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
-                                    Actas Emitidas en el Operativo
-                                </h4>
-                                <span class="badge-fisc-count" id="lbl-total-actas-contador">0 Actas</span>
+                                    <div class="fisc-form-actions">
+                                        <button type="button" id="btn-guardar-acta-infraccion" class="btn-guardar-acta-hero">
+                                            <svg class="ui-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 12 18 16 14"/></svg>
+                                            <span class="btn-txt-desktop">Guardar y Emitir Acta de Infracción</span>
+                                            <span class="btn-txt-mobile">Guardar y Emitir Acta</span>
+                                        </button>
+                                    </div>
+                                </form>
                             </div>
 
-                            <div id="fisc-actas-lista" class="fisc-actas-timeline"></div>
-                            <div class="fisc-empty-state" id="fisc-actas-vacio">
-                                <svg class="ui-icon" style="width:36px;height:36px;stroke:#C5A15D;" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                                <p>No se han emitido actas de infracción en esta jornada.</p>
-                                <small>Toda acta registrada queda indexada automáticamente al expediente del comerciante.</small>
+                            <!-- Columna Derecha: Actas Emitidas en el Operativo -->
+                            <div class="fisc-historial-card" id="fisc-card-actas-emitidas">
+                                <div class="fisc-card-header">
+                                    <div class="fisc-card-title-wrap">
+                                        <svg class="ui-icon fisc-card-title-icon" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                                        <h4>Actas Emitidas en el Operativo</h4>
+                                    </div>
+                                    <div class="fisc-card-header-right">
+                                        <span class="badge-fisc-count" id="lbl-total-actas-contador">0 Actas</span>
+                                        <button type="button" class="fisc-mobile-collapse-btn" data-collapse-target="fisc-card-actas-emitidas" aria-expanded="true" aria-label="Contraer o expandir actas emitidas">
+                                            <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="fisc-historial-body">
+                                    <div id="fisc-actas-lista" class="fisc-actas-timeline"></div>
+                                    <div class="fisc-empty-state" id="fisc-actas-vacio">
+                                        <div class="fisc-empty-illustration" aria-hidden="true">
+                                            <svg viewBox="0 0 96 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                <path d="M20 56c-6 0-11-4.8-11-10.8 0-5.4 4-9.8 9.2-10.6C20.5 23.6 30.2 16 42 16c10.6 0 19.6 6.4 23.2 15.6 1-.2 2-.4 3.1-.4 8.2 0 14.7 6.5 14.7 14.4C83 51.3 78.2 56 72 56H20z" fill="#FEF3DF"/>
+                                                <rect x="28" y="18" width="34" height="44" rx="5" fill="#FFF7EB" stroke="#D97706" stroke-width="2.4"/>
+                                                <rect x="38" y="13" width="14" height="8" rx="2.5" fill="#FDE68A" stroke="#D97706" stroke-width="2"/>
+                                                <line x1="36" y1="31" x2="54" y2="31" stroke="#D97706" stroke-width="2.2" stroke-linecap="round"/>
+                                                <line x1="36" y1="39" x2="50" y2="39" stroke="#D97706" stroke-width="2.2" stroke-linecap="round"/>
+                                                <line x1="36" y1="47" x2="45" y2="47" stroke="#D97706" stroke-width="2.2" stroke-linecap="round"/>
+                                                <circle cx="62" cy="52" r="12" fill="#FFFFFF" stroke="#AD2626" stroke-width="2.4"/>
+                                                <line x1="62" y1="46.5" x2="62" y2="53" stroke="#AD2626" stroke-width="2.5" stroke-linecap="round"/>
+                                                <circle cx="62" cy="57.2" r="1.4" fill="#AD2626"/>
+                                                <line x1="66" y1="14" x2="70" y2="10" stroke="#F28C00" stroke-width="2" stroke-linecap="round"/>
+                                                <line x1="72" y1="20" x2="77" y2="18" stroke="#F28C00" stroke-width="2" stroke-linecap="round"/>
+                                            </svg>
+                                        </div>
+                                        <p class="fisc-empty-title">No se han emitido actas de infracción en esta jornada.</p>
+                                        <small class="fisc-empty-subtitle">Toda acta registrada queda indexada automáticamente al expediente del comerciante.</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ========================================================== -->
+                    <!-- VISTA 2: ESCÁNER QR Y VERIFICACIÓN DE COMERCIANTES         -->
+                    <!-- ========================================================== -->
+                    <div id="fisc-view-escaner" class="fisc-view-pane hidden">
+                        <div class="fisc-module-intro-card">
+                            <div class="fisc-intro-icon-box" aria-hidden="true">
+                                <svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                            </div>
+                            <div class="fisc-intro-content">
+                                <span class="fisc-intro-kicker">SUBGERENCIA DE SERENAZGO Y FISCALIZACIÓN</span>
+                                <h2 class="fisc-intro-title">Módulo Móvil de Fiscalización en Campo</h2>
+                                <p class="fisc-intro-desc">Escaneo óptico y verificación criptográfica HMAC-SHA256 de credenciales oficiales en vía pública.</p>
+                            </div>
+                            <div class="fiscalizacion-badge-inspector">
+                                <span class="inspector-label">Inspector Activo</span>
+                                <strong id="fiscalizacion-inspector-codigo">FIS-2026-05</strong>
+                            </div>
+                        </div>
+
+                        <!-- Panel de Escaneo Activo -->
+                        <div id="fiscalizacion-panel-escaneo" class="fiscalizacion-panel-escaneo">
+                            <!-- Contenedor del Visor de Cámara -->
+                            <div class="scanner-card">
+                                <div class="scanner-top-controls">
+                                    <span class="scanner-status-text" id="scanner-status-text">Cámara en espera. Presione "Iniciar Cámara QR".</span>
+                                    <div class="scanner-quick-buttons">
+                                        <button type="button" id="btn-cambiar-camara" class="btn-scanner-action btn-sm hidden" title="Alternar cámara frontal/trasera">
+                                            <svg class="ui-icon" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                                            <span>Girar</span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Visor del Lector QR -->
+                                <div id="qr-reader-container" class="qr-reader-container">
+                                    <div id="qr-reader" class="qr-reader-viewport"></div>
+                                    <!-- Retícula guía de encuadre óptico -->
+                                    <div id="qr-reticle" class="qr-reticle hidden">
+                                        <div class="reticle-corner top-left"></div>
+                                        <div class="reticle-corner top-right"></div>
+                                        <div class="reticle-corner bottom-left"></div>
+                                        <div class="reticle-corner bottom-right"></div>
+                                        <div class="reticle-scanline"></div>
+                                        <span class="reticle-hint">Encuadre el código QR municipal aquí</span>
+                                    </div>
+                                    <!-- Placeholder cuando la cámara no está activa -->
+                                    <div id="qr-placeholder" class="qr-placeholder">
+                                        <svg class="ui-icon qr-placeholder-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                                        <p>Cámara inactiva</p>
+                                        <small>Presione el botón inferior para activar la cámara del dispositivo móvil.</small>
+                                    </div>
+                                </div>
+
+                                <!-- Botones de Acción de Cámara -->
+                                <div class="scanner-main-actions">
+                                    <button type="button" id="btn-iniciar-camara" class="btn-fiscalizacion btn-iniciar">
+                                        <svg class="ui-icon" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                                        <span>Iniciar Cámara QR</span>
+                                    </button>
+                                    <button type="button" id="btn-detener-camara" class="btn-fiscalizacion btn-detener hidden">
+                                        <svg class="ui-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/></svg>
+                                        <span>Detener Escáner</span>
+                                    </button>
+                                </div>
+
+                                <!-- Indicador de Verificación en Curso -->
+                                <div id="fiscalizacion-loading" class="fiscalizacion-loading hidden">
+                                    <div class="spinner-circle"></div>
+                                    <span>Verificando autorización en el servidor municipal...</span>
+                                </div>
+                            </div>
+
+                            <!-- Verificación Alternativa por Imagen de Credencial o Código Criptográfico -->
+                            <div class="fiscalizacion-simulador-card">
+                                <div class="simulador-header">
+                                    <div class="simulador-titulo-box">
+                                        <svg class="ui-icon" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+                                        <h4>Verificación por Imagen o Código QR</h4>
+                                    </div>
+                                    <span class="badge-modo-pruebas">Lectura Alternativa</span>
+                                </div>
+                                <p class="simulador-desc">Si el dispositivo no dispone de cámara activa, suba una fotografía o captura del código QR de la Ficha Municipal para validar su firma digital.</p>
+
+                                <div class="fisc-qr-file-upload-box">
+                                    <input type="file" id="input-fisc-qr-archivo" accept="image/*" class="hidden">
+                                    <div id="qr-file-reader-temp" class="hidden"></div>
+                                    <button type="button" id="btn-subir-imagen-qr" class="btn-fiscalizacion btn-iniciar fisc-btn-full">
+                                        <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                        <span>Subir Imagen o Captura del QR</span>
+                                    </button>
+                                </div>
+
+                                <details class="simulador-manual-accordion">
+                                    <summary class="simulador-accordion-trigger">
+                                        <span>Verificar mediante cadena criptográfica del QR</span>
+                                        <svg class="ui-icon icon-chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+                                    </summary>
+                                    <div class="simulador-manual-content">
+                                        <textarea id="fiscalizacion-manual-input" class="textarea-simulador" rows="3" placeholder="Pegue el contenido firmado del código QR para validación directa..."></textarea>
+                                        <button type="button" id="btn-verificar-manual" class="btn-fiscalizacion btn-secundario fisc-btn-full" style="margin-top:10px;">
+                                            <svg class="ui-icon" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                                            <span>Validar Firma Criptográfica</span>
+                                        </button>
+                                    </div>
+                                </details>
+                            </div>
+                        </div>
+
+                        <!-- RESULTADO: CRITERIO 1 (COMERCIANTE CONFORME - VERDE) -->
+                        <div id="fiscalizacion-resultado-conforme" class="resultado-fiscalizacion resultado-conforme hidden">
+                            <div class="resultado-header-conforme">
+                                <div class="resultado-titulo-box">
+                                    <span class="badge-estado-conforme">AUTORIZADO</span>
+                                    <h3 class="resultado-titulo">Comerciante Autorizado Conforme</h3>
+                                    <span class="resultado-subtitulo">Credencial municipal oficial y firma digital HMAC-SHA256 validada en base de datos.</span>
+                                </div>
+                                <div class="resultado-icono-conforme">
+                                    <svg class="ui-icon icon-check-conforme" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                                </div>
+                            </div>
+
+                            <div class="resultado-body-conforme">
+                                <!-- Tarjeta de Identidad del Titular -->
+                                <div class="comerciante-ficha-card">
+                                    <div class="comerciante-foto-wrapper">
+                                        <img id="conforme-foto-titular" src="" alt="Fotografía del comerciante titular" class="comerciante-foto-img">
+                                        <span class="foto-caption">Titular Empadronado</span>
+                                    </div>
+                                    <div class="comerciante-datos-grid">
+                                        <div class="dato-fiscalizacion">
+                                            <span class="label">Titular Adjudicatario</span>
+                                            <strong id="conforme-titular-nombre" class="value-highlight">-</strong>
+                                        </div>
+                                        <div class="dato-fiscalizacion">
+                                            <span class="label">Documento de Identidad</span>
+                                            <strong id="conforme-titular-dni" class="value-destacado">-</strong>
+                                        </div>
+                                        <div class="dato-fiscalizacion">
+                                            <span class="label">Giro Comercial Autorizado</span>
+                                            <span id="conforme-giro-comercial">-</span>
+                                        </div>
+                                        <div class="dato-fiscalizacion">
+                                            <span class="label">Condición SISFOH</span>
+                                            <span id="conforme-sisfoh">-</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Ficha del Puesto Asignado -->
+                                <div class="puesto-ficha-card">
+                                    <div class="puesto-codigo-badge-wrapper">
+                                        <span class="puesto-label">Código de Puesto</span>
+                                        <strong id="conforme-codigo-puesto" class="puesto-codigo-text">-</strong>
+                                        <span class="puesto-dimension">2.00 m &times; 2.00 m (4.00 m&sup2;)</span>
+                                    </div>
+                                    <div class="puesto-detalles-grid">
+                                        <div class="dato-fiscalizacion">
+                                            <span class="label">Feria Municipal</span>
+                                            <span id="conforme-feria-nombre">-</span>
+                                        </div>
+                                        <div class="dato-fiscalizacion">
+                                            <span class="label">Ordenanza Reguladora</span>
+                                            <span id="conforme-ordenanza">-</span>
+                                        </div>
+                                        <div class="dato-fiscalizacion">
+                                            <span class="label">Sector y Ubicación</span>
+                                            <span id="conforme-ubicacion">-</span>
+                                        </div>
+                                        <div class="dato-fiscalizacion">
+                                            <span class="label">Período de Vigencia</span>
+                                            <span id="conforme-vigencia">-</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="resultado-footer-actions">
+                                <button type="button" id="btn-conforme-ir-acta" class="btn-fiscalizacion btn-secundario">
+                                    <svg class="ui-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                                    <span>Levantar Acta en este Puesto</span>
+                                </button>
+                                <button type="button" id="btn-conforme-nuevo-escaneo" class="btn-fiscalizacion btn-iniciar">
+                                    <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                                    <span>Escanear Otro Puesto</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- RESULTADO: CRITERIO 2 (CÓDIGO QR FALSO O ADULTERADO - ROJO) -->
+                        <div id="fiscalizacion-resultado-alerta" class="resultado-fiscalizacion resultado-no-valido hidden">
+                            <div class="resultado-header-alerta">
+                                <div class="resultado-icono-alerta">
+                                    <svg class="ui-icon icon-alerta-grande" viewBox="0 0 24 24">
+                                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                                        <line x1="12" y1="9" x2="12" y2="13"/>
+                                        <line x1="12" y1="17" x2="12.01" y2="17"/>
+                                    </svg>
+                                </div>
+                                <div class="resultado-titulo-box">
+                                    <h3 class="resultado-titulo-alerta">AUTORIZACIÓN NO VÁLIDA O INEXISTENTE</h3>
+                                    <span class="resultado-subtitulo-alerta">El código QR escaneado no cuenta con respaldo válido ni autorización activa en el sistema ferial municipal.</span>
+                                </div>
+                            </div>
+
+                            <div class="resultado-body-alerta">
+                                <div class="alerta-motivo-box">
+                                    <span class="alerta-motivo-label">Dictamen de Fiscalización:</span>
+                                    <p id="alerta-motivo-texto" class="alerta-motivo-texto">El código QR presentado carece de firma digital auténtica, pertenece a una postulación sin pago TUPA validado o no existe en los registros oficiales.</p>
+                                </div>
+
+                                <div class="alerta-instrucciones">
+                                    <h4>Protocolo de Intervención en Vía Pública:</h4>
+                                    <ul>
+                                        <li>Solicite al comerciante la exhibición de su DNI original y comprobante de caja municipal.</li>
+                                        <li>Verifique si el puesto corresponde a la numeración autorizada para este sector.</li>
+                                        <li>Si persiste la discrepancia, proceda conforme a la Ordenanza Municipal y levante el Acta de Infracción correspondiente.</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="resultado-footer-actions">
+                                <button type="button" id="btn-alerta-ir-acta" class="btn-fiscalizacion btn-reintentar">
+                                    <svg class="ui-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                                    <span>Levantar Acta de Infracción</span>
+                                </button>
+                                <button type="button" id="btn-alerta-reintentar" class="btn-fiscalizacion btn-secundario">
+                                    <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                                    <span>Escanear Nuevamente</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ========================================================== -->
+                    <!-- VISTA 3: BITÁCORA DE FISCALIZACIONES EN CAMPO              -->
+                    <!-- ========================================================== -->
+                    <div id="fisc-view-bitacora" class="fisc-view-pane hidden">
+                        <div class="fisc-module-intro-card">
+                            <div class="fisc-intro-icon-box" aria-hidden="true">
+                                <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+                            </div>
+                            <div class="fisc-intro-content">
+                                <span class="fisc-intro-kicker">CONTROL Y TRAZABILIDAD DE INSPECCIONES</span>
+                                <h2 class="fisc-intro-title">Bitácora de Fiscalización en Campo</h2>
+                                <p class="fisc-intro-desc">Registro cronológico de verificaciones QR e intervenciones sancionadoras efectuadas durante el operativo municipal.</p>
+                            </div>
+                        </div>
+
+                        <div class="fiscalizacion-historial-card">
+                            <div class="historial-header">
+                                <div class="fisc-card-title-wrap">
+                                    <svg class="ui-icon fisc-card-title-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                                    <h4>Historial de Intervenciones</h4>
+                                </div>
+                                <button type="button" id="btn-actualizar-historial-fisc" class="btn-link-clean">
+                                    <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                                    <span>Actualizar</span>
+                                </button>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table-historial-fiscalizacion">
+                                    <thead>
+                                        <tr>
+                                            <th>Hora</th>
+                                            <th>Acción</th>
+                                            <th>Detalle de Inspección</th>
+                                            <th>Estado</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="fiscalizacion-historial-tbody">
+                                        <tr><td colspan="4" class="text-center">Sin intervenciones registradas en la jornada actual.</td></tr>
+                                    </tbody>
+                                </table>
                             </div>
                         </div>
                     </div>

@@ -241,6 +241,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const headerGob = document.querySelector('.header-gob');
         const barraSa = document.getElementById('superadmin-barra-operativa');
 
+        document.body.classList.remove('role-fiscalizador-mode');
+        if (typeof cerrarDrawerFiscalizador === 'function') cerrarDrawerFiscalizador();
         if (intervalReloj24h) clearInterval(intervalReloj24h);
         detenerEscanerFiscalizacion();
         ocultarResultadosFiscalizacion();
@@ -279,6 +281,8 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         // Aislar contenedores antes de activar el módulo elegido
+        document.body.classList.remove('role-fiscalizador-mode');
+        if (typeof cerrarDrawerFiscalizador === 'function') cerrarDrawerFiscalizador();
         if (intervalReloj24h) clearInterval(intervalReloj24h);
         if (boxCatastroAdmin) boxCatastroAdmin.classList.add('hidden');
         if (boxReservaComerciante) boxReservaComerciante.classList.add('hidden');
@@ -746,6 +750,7 @@ async function procesarLogin(identificador, password) {
 function iniciarSesionEnUI(usuario, token, permisos) {
     sesionActiva = { usuario, token, permisos };
     document.body.classList.remove('auth-landing-mode');
+    document.body.classList.toggle('role-fiscalizador-mode', usuario.rol === 'FISCALIZADOR');
 
     // Barra de sesión
     sessionUserName.innerText = usuario.nombre_completo;
@@ -786,6 +791,8 @@ function cerrarSesion() {
     sesionActiva = null;
     matrizData = null;
     localStorage.removeItem('fsah_auth_session');
+    document.body.classList.remove('role-fiscalizador-mode');
+    if (typeof cerrarDrawerFiscalizador === 'function') cerrarDrawerFiscalizador();
 
     const mainContainer = document.getElementById('main-app-container');
     const headerGob = document.querySelector('.header-gob');
@@ -5053,11 +5060,18 @@ const btnActualizarHistorialFisc = document.getElementById('btn-actualizar-histo
 const fiscalizacionHistorialTbody = document.getElementById('fiscalizacion-historial-tbody');
 
 function inicializarModuloFiscalizacion(usuario) {
-    if (fiscalizacionInspectorCodigo && usuario) {
-        fiscalizacionInspectorCodigo.innerText = (usuario.funcionario && usuario.funcionario.codigo_institucional)
-            ? usuario.funcionario.codigo_institucional
-            : (usuario.identificador || 'FIS-2026-05');
+    const codigoInspector = (usuario && usuario.funcionario && usuario.funcionario.codigo_institucional)
+        ? usuario.funcionario.codigo_institucional
+        : ((usuario && usuario.identificador) || 'FIS-2026-05');
+
+    if (fiscalizacionInspectorCodigo) {
+        fiscalizacionInspectorCodigo.innerText = codigoInspector;
     }
+
+    const drawerUserName = document.getElementById('fisc-drawer-user-name');
+    const drawerUserCode = document.getElementById('fisc-drawer-user-code');
+    if (drawerUserName && usuario) drawerUserName.innerText = usuario.nombre_completo || '-';
+    if (drawerUserCode) drawerUserCode.innerText = codigoInspector;
 
     ocultarResultadosFiscalizacion();
 
@@ -5066,11 +5080,100 @@ function inicializarModuloFiscalizacion(usuario) {
         moduloFiscalizacionInicializado = true;
     }
 
+    cambiarVistaFiscalizador('actas');
     cargarHistorialFiscalizacion();
     inicializarModuloActasInfraccion(usuario);
 }
 
+function cambiarVistaFiscalizador(vista) {
+    const vistas = ['actas', 'escaner', 'bitacora'];
+    const vistaObjetivo = vistas.includes(vista) ? vista : 'actas';
+
+    if (vistaObjetivo !== 'escaner') {
+        detenerEscanerFiscalizacion();
+    }
+
+    vistas.forEach(v => {
+        const pane = document.getElementById(`fisc-view-${v}`);
+        if (pane) pane.classList.toggle('hidden', v !== vistaObjetivo);
+    });
+
+    document.querySelectorAll('.fisc-view-tab').forEach(tab => {
+        const activo = tab.dataset.fiscView === vistaObjetivo;
+        tab.classList.toggle('active', activo);
+        tab.setAttribute('aria-selected', activo ? 'true' : 'false');
+    });
+
+    document.querySelectorAll('.fisc-drawer-link').forEach(link => {
+        link.classList.toggle('active', link.dataset.fiscView === vistaObjetivo);
+    });
+
+    cerrarDrawerFiscalizador();
+}
+
+function abrirDrawerFiscalizador() {
+    const drawer = document.getElementById('fisc-mobile-drawer');
+    const backdrop = document.getElementById('fisc-mobile-backdrop');
+    const btnMenu = document.getElementById('btn-fisc-mobile-menu');
+    if (drawer) drawer.classList.remove('hidden');
+    if (backdrop) backdrop.classList.remove('hidden');
+    if (btnMenu) btnMenu.setAttribute('aria-expanded', 'true');
+}
+
+function cerrarDrawerFiscalizador() {
+    const drawer = document.getElementById('fisc-mobile-drawer');
+    const backdrop = document.getElementById('fisc-mobile-backdrop');
+    const btnMenu = document.getElementById('btn-fisc-mobile-menu');
+    if (drawer) drawer.classList.add('hidden');
+    if (backdrop) backdrop.classList.add('hidden');
+    if (btnMenu) btnMenu.setAttribute('aria-expanded', 'false');
+}
+
 function vincularEventosFiscalizacion() {
+    document.querySelectorAll('.fisc-view-tab, .fisc-drawer-link').forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (btn.dataset.fiscView) {
+                cambiarVistaFiscalizador(btn.dataset.fiscView);
+            }
+        });
+    });
+
+    const btnMobileMenu = document.getElementById('btn-fisc-mobile-menu');
+    const btnMobileProfile = document.getElementById('btn-fisc-mobile-profile');
+    const btnDrawerClose = document.getElementById('btn-fisc-drawer-close');
+    const drawerBackdrop = document.getElementById('fisc-mobile-backdrop');
+    const btnDrawerLogout = document.getElementById('btn-fisc-drawer-logout');
+
+    if (btnMobileMenu) btnMobileMenu.addEventListener('click', abrirDrawerFiscalizador);
+    if (btnMobileProfile) btnMobileProfile.addEventListener('click', abrirDrawerFiscalizador);
+    if (btnDrawerClose) btnDrawerClose.addEventListener('click', cerrarDrawerFiscalizador);
+    if (drawerBackdrop) drawerBackdrop.addEventListener('click', cerrarDrawerFiscalizador);
+    if (btnDrawerLogout) {
+        btnDrawerLogout.addEventListener('click', () => {
+            cerrarDrawerFiscalizador();
+            cerrarSesion();
+        });
+    }
+
+    document.querySelectorAll('.fisc-mobile-collapse-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const targetId = btn.dataset.collapseTarget;
+            const card = targetId ? document.getElementById(targetId) : null;
+            if (!card) return;
+            const collapsed = card.classList.toggle('is-mobile-collapsed');
+            btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        });
+    });
+
+    const btnConformeIrActa = document.getElementById('btn-conforme-ir-acta');
+    if (btnConformeIrActa) {
+        btnConformeIrActa.addEventListener('click', () => cambiarVistaFiscalizador('actas'));
+    }
+
+    const btnAlertaIrActa = document.getElementById('btn-alerta-ir-acta');
+    if (btnAlertaIrActa) {
+        btnAlertaIrActa.addEventListener('click', () => cambiarVistaFiscalizador('actas'));
+    }
     if (btnIniciarCamara) {
         btnIniciarCamara.addEventListener('click', iniciarCamaraFiscalizacion);
     }
@@ -5412,9 +5515,10 @@ function limpiarFormularioActaInfraccion() {
     const previewContainer = document.getElementById('photo-preview-container');
     const photoPrompt = document.getElementById('photo-prompt');
     const fileInput = document.getElementById('input-fisc-foto');
+    const fileInputArchivo = document.getElementById('input-fisc-foto-archivo');
 
-    if (selectPuesto) selectPuesto.value = '';
-    if (selectTip) selectTip.value = '';
+    if (selectPuesto) { selectPuesto.value = ''; selectPuesto.style.borderColor = ''; }
+    if (selectTip) { selectTip.value = ''; selectTip.style.borderColor = ''; }
     if (inputObs) inputObs.value = '';
     if (expBox) expBox.classList.add('hidden');
     if (tipInfoBox) tipInfoBox.classList.add('hidden');
@@ -5423,6 +5527,7 @@ function limpiarFormularioActaInfraccion() {
     if (previewContainer) previewContainer.classList.add('hidden');
     if (photoPrompt) photoPrompt.classList.remove('hidden');
     if (fileInput) fileInput.value = '';
+    if (fileInputArchivo) fileInputArchivo.value = '';
 }
 
 function cargarCatalogoInfracciones() {
@@ -5570,33 +5675,58 @@ function configurarEventosActasFiscalizacion() {
     // Manejo de Cámara y Evidencia Fotográfica
     const dropzone = document.getElementById('fisc-photo-dropzone');
     const fileInput = document.getElementById('input-fisc-foto');
+    const fileInputArchivo = document.getElementById('input-fisc-foto-archivo');
+    const btnCapturarFoto = document.getElementById('btn-fisc-capturar-foto');
+    const btnAdjuntarFoto = document.getElementById('btn-fisc-adjuntar-foto');
     const photoPrompt = document.getElementById('photo-prompt');
     const previewContainer = document.getElementById('photo-preview-container');
     const imgPreview = document.getElementById('img-fisc-preview');
     const btnRemoverFoto = document.getElementById('btn-remover-foto');
 
+    function procesarArchivoEvidencia(file) {
+        if (!file) return;
+        if (!file.type.startsWith('image/')) {
+            mostrarAlertaFisc('El archivo seleccionado debe ser una fotografía válida.', 'error');
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            fotoEvidenciaActual = e.target.result;
+            if (imgPreview) imgPreview.src = fotoEvidenciaActual;
+            if (photoPrompt) photoPrompt.classList.add('hidden');
+            if (previewContainer) previewContainer.classList.remove('hidden');
+        };
+        reader.readAsDataURL(file);
+    }
+
+    if (btnCapturarFoto && fileInput) {
+        btnCapturarFoto.addEventListener('click', (e) => {
+            e.stopPropagation();
+            fileInput.click();
+        });
+    }
+
+    if (btnAdjuntarFoto && fileInputArchivo) {
+        btnAdjuntarFoto.addEventListener('click', (e) => {
+            e.stopPropagation();
+            fileInputArchivo.click();
+        });
+    }
+
     if (dropzone && fileInput) {
         dropzone.addEventListener('click', (e) => {
-            if (e.target.closest('#btn-remover-foto')) return;
+            if (e.target.closest('#btn-remover-foto') || e.target.closest('#btn-fisc-capturar-foto') || e.target.closest('#btn-fisc-adjuntar-foto')) return;
             fileInput.click();
         });
 
         fileInput.addEventListener('change', () => {
-            const file = fileInput.files && fileInput.files[0];
-            if (!file) return;
-            if (!file.type.startsWith('image/')) {
-                mostrarAlertaFisc('El archivo seleccionado debe ser una fotografía válida.', 'error');
-                return;
-            }
+            procesarArchivoEvidencia(fileInput.files && fileInput.files[0]);
+        });
+    }
 
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                fotoEvidenciaActual = e.target.result;
-                if (imgPreview) imgPreview.src = fotoEvidenciaActual;
-                if (photoPrompt) photoPrompt.classList.add('hidden');
-                if (previewContainer) previewContainer.classList.remove('hidden');
-            };
-            reader.readAsDataURL(file);
+    if (fileInputArchivo) {
+        fileInputArchivo.addEventListener('change', () => {
+            procesarArchivoEvidencia(fileInputArchivo.files && fileInputArchivo.files[0]);
         });
     }
 
@@ -5605,6 +5735,7 @@ function configurarEventosActasFiscalizacion() {
             e.stopPropagation();
             fotoEvidenciaActual = null;
             if (fileInput) fileInput.value = '';
+            if (fileInputArchivo) fileInputArchivo.value = '';
             if (imgPreview) imgPreview.src = '';
             if (previewContainer) previewContainer.classList.add('hidden');
             if (photoPrompt) photoPrompt.classList.remove('hidden');
@@ -5686,7 +5817,7 @@ function ejecutarLevantamientoActa() {
         .then(res => {
             if (btnGuardar) {
                 btnGuardar.disabled = false;
-                btnGuardar.innerHTML = `<svg class="ui-icon" style="stroke:currentColor;" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 12 18 16 14"/></svg><span>GUARDAR Y EMITIR ACTA DE INFRACCIÓN</span>`;
+                btnGuardar.innerHTML = `<svg class="ui-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 12 18 16 14"/></svg><span class="btn-txt-desktop">Guardar y Emitir Acta de Infracción</span><span class="btn-txt-mobile">Guardar y Emitir Acta</span>`;
             }
 
             if (res.status === 201 && (res.data.ok || res.data.exito)) {
@@ -5695,7 +5826,7 @@ function ejecutarLevantamientoActa() {
                 mostrarNotificacion(`Acta ${acta.numero_acta} emitida y vinculada al expediente.`);
 
                 if (inputObs) inputObs.value = '';
-                if (selectTip) selectTip.value = '';
+                if (selectTip) { selectTip.value = ''; selectTip.style.borderColor = ''; }
                 const tipInfoBox = document.getElementById('fisc-tipificacion-info');
                 if (tipInfoBox) tipInfoBox.classList.add('hidden');
 
@@ -5703,9 +5834,11 @@ function ejecutarLevantamientoActa() {
                 const previewContainer = document.getElementById('photo-preview-container');
                 const photoPrompt = document.getElementById('photo-prompt');
                 const fileInput = document.getElementById('input-fisc-foto');
+                const fileInputArchivo = document.getElementById('input-fisc-foto-archivo');
                 if (previewContainer) previewContainer.classList.add('hidden');
                 if (photoPrompt) photoPrompt.classList.remove('hidden');
                 if (fileInput) fileInput.value = '';
+                if (fileInputArchivo) fileInputArchivo.value = '';
 
                 agregarActaATimeline(acta, true);
                 actualizarContadorActas();
@@ -5723,7 +5856,7 @@ function ejecutarLevantamientoActa() {
         .catch(err => {
             if (btnGuardar) {
                 btnGuardar.disabled = false;
-                btnGuardar.innerHTML = '<span>GUARDAR Y EMITIR ACTA DE INFRACCIÓN</span>';
+                btnGuardar.innerHTML = `<svg class="ui-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 12 18 16 14"/></svg><span class="btn-txt-desktop">Guardar y Emitir Acta de Infracción</span><span class="btn-txt-mobile">Guardar y Emitir Acta</span>`;
             }
             mostrarAlertaFisc('Error de red al conectar con el servidor: ' + err.message, 'error');
         });
