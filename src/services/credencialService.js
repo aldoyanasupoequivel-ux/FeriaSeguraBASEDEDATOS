@@ -22,8 +22,27 @@
  */
 
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 const QRCode = require('qrcode');
 const { PDFDocument, rgb, StandardFonts } = require('pdf-lib');
+
+const LOGO_FERIASEGURA_PATH = path.join(__dirname, '..', '..', 'public', 'assets', 'logocompleto.png');
+let logoFeriaSeguraCache = null;
+
+function obtenerBufferLogoFeriaSegura() {
+    if (logoFeriaSeguraCache !== null) return logoFeriaSeguraCache;
+    try {
+        if (fs.existsSync(LOGO_FERIASEGURA_PATH)) {
+            logoFeriaSeguraCache = fs.readFileSync(LOGO_FERIASEGURA_PATH);
+        } else {
+            logoFeriaSeguraCache = false;
+        }
+    } catch {
+        logoFeriaSeguraCache = false;
+    }
+    return logoFeriaSeguraCache;
+}
 
 const QR_SECRET_KEY = process.env.QR_HMAC_SECRET || 'MPH_HUAMANGA_FERIA_SEGURA_2026_SECRET_KEY';
 const MENSAJE_PAGO_REQUERIDO = 'La credencial municipal solo se emite una vez validado el pago de la tasa TUPA';
@@ -169,7 +188,7 @@ async function generarCredencialPDF(datos) {
         borderWidth: 0.75
     });
 
-    // Encabezado Institucional Sólido (Deep Teal #183B46)
+    // Encabezado Institucional Sólido (Azul Marino Huamanga #0B315E)
     const headerHeight = 84;
     const headerY = height - 30 - headerHeight;
     page.drawRectangle({
@@ -179,6 +198,23 @@ async function generarCredencialPDF(datos) {
         height: headerHeight,
         color: C_TEAL
     });
+
+    // Logo Oficial FeriaSegura arriba a la derecha en la franja azul
+    const logoBuffer = obtenerBufferLogoFeriaSegura();
+    if (logoBuffer) {
+        const logoImg = await pdfDoc.embedPng(logoBuffer);
+        const maxLogoH = 62;
+        const maxLogoW = 104;
+        const scale = Math.min(maxLogoW / logoImg.width, maxLogoH / logoImg.height);
+        const logoW = logoImg.width * scale;
+        const logoH = logoImg.height * scale;
+        page.drawImage(logoImg, {
+            x: width - 30 - 12 - logoW,
+            y: headerY + (headerHeight - logoH) / 2,
+            width: logoW,
+            height: logoH
+        });
+    }
 
     // Textos del Encabezado
     page.drawText('MUNICIPALIDAD PROVINCIAL DE HUAMANGA', {
