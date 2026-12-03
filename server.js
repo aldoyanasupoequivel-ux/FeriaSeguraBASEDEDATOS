@@ -22,15 +22,58 @@ const passwordService = require('./src/services/passwordService');
 const comerciantesRouter = require('./src/routes/comerciantes');
 const { db, inicializarMatrizACL } = require('./src/db');
 
+const {
+    crearRateLimiter,
+    securityHeadersMiddleware,
+    crearCorsOptions,
+    errorHandlerMiddleware
+} = require('./src/middleware/securityMiddleware');
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Middlewares globales
-app.use(cors());
-app.use(express.json({ limit: '15mb' }));
-app.use(express.urlencoded({ extended: true, limit: '15mb' }));
+app.disable('x-powered-by');
+
+// Middlewares globales de seguridad HTTP, CORS, límites de carga y estáticos (PATCH-005)
+app.use(securityHeadersMiddleware);
+app.use(cors(crearCorsOptions()));
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/imagenes', express.static(path.join(__dirname, 'imagenes')));
+
+const uploadJsonParser = express.json({ limit: '10mb' });
+const loginRateLimiter = crearRateLimiter({
+    windowMs: 60 * 1000,
+    max: Number(process.env.RATE_LIMIT_LOGIN_MAX) || 25,
+    keyPrefix: 'login',
+    mensaje: 'Demasiados intentos de inicio de sesión. Espere un minuto antes de reintentar.'
+});
+const sensitiveWriteLimiter = crearRateLimiter({
+    windowMs: 60 * 1000,
+    max: Number(process.env.RATE_LIMIT_WRITE_MAX) || 60,
+    keyPrefix: 'write',
+    mensaje: 'Límite de solicitudes de escritura excedido temporalmente.'
+});
+const apiGeneralLimiter = crearRateLimiter({
+    windowMs: 60 * 1000,
+    max: Number(process.env.RATE_LIMIT_API_MAX) || 300,
+    keyPrefix: 'api',
+    mensaje: 'Límite general de solicitudes a la API excedido.'
+});
+
+app.use('/api', apiGeneralLimiter);
+
+let ultimaVerificacionExpiracionMs = 0;
+const EXPIRACION_COOLDOWN_MS = 30 * 1000;
+function verificarExpiracionConCooldown(ipOrigen) {
+    const now = Date.now();
+    if (now - ultimaVerificacionExpiracionMs < EXPIRACION_COOLDOWN_MS) {
+        return;
+    }
+    ultimaVerificacionExpiracionMs = now;
+    pagoService.verificarExpiracionReservas({ ipOrigen: ipOrigen || '127.0.0.1' });
+}
 
 // ----------------------------------------------------------------------------
 // MIDDLEWARE CENTRALIZADO DE AUTENTICACIÓN Y AUTORIZACIÓN ACL (PATCH-003)
@@ -49,7 +92,7 @@ const {
 app.use('/api/comerciantes', comerciantesRouter);
 
 // 1. Login Unificado (DNI o Código Institucional)
-app.post('/api/auth/login', async (req, res) => {
+app.post('/api/auth/login', loginRateLimiter, async (req, res) => {
     try {
         const { identificador, password } = req.body;
         const resultado = await authService.login(identificador, password);
@@ -505,7 +548,7 @@ function resolverIdComercianteAutenticado(usuario) {
 
 // 8. HISTORIA FSAH-7: RESERVAS CONCURRENTES Y ANTI-ACAPARAMIENTO (Erik Ayala)
 // Ruta protegida por la Matriz Dinámica ACL (Clave: PUESTO_POSTULAR)
-app.post('/api/reservas', requerirPermiso('PUESTO_POSTULAR'), async (req, res) => {
+app.post('/api/reservas', sensitiveWriteLimiter, requerirPermiso('PUESTO_POSTULAR'), async (req, res) => {
     try {
         let { id_puesto, id_comerciante, artefactos } = req.body;
 
@@ -545,22 +588,27 @@ app.post('/api/reservas', requerirPermiso('PUESTO_POSTULAR'), async (req, res) =
                 excedente_kw: error.excedente_kw
             });
         }
-        // Si el puesto ya fue tomado concurrentemente milisegundos antes
-        if (error.message.includes('acaba de ser tomado')) {
-            return res.status(409).json({ error: error.message, codigo: 'CONFLICTO_CONCURRENCIA' });
+        // Si el puesto ya fue tomado concurrentemente milisegundos antes o no está disponible
+        if (error.message.includes('acaba de ser tomado') || error.message.includes('no está disponible') || error.message.includes('BLOQUEADO')) {
+            return res.status(409).json({ ok: false, error: error.message, codigo: 'CONFLICTO_CONCURRENCIA' });
         }
-        // Si viola la regla anti-acaparamiento (1 puesto por DNI)
-        if (error.message.includes('Límite alcanzado')) {
-            return res.status(400).json({ error: error.message, codigo: 'LIMITE_PUESTO_EXCEDIDO' });
+        // Si el puesto no existe
+        if (error.message.includes('no encontrado')) {
+            return res.status(404).json({ ok: false, error: error.message, codigo: 'RECURSO_NO_ENCONTRADO' });
         }
-        return res.status(500).json({ error: error.message });
+        // Si viola la regla anti-acaparamiento (1 puesto por DNI) o parámetros inválidos
+        if (error.message.includes('Límite alcanzado') || error.message.includes('requerido') || error.message.includes('inválido')) {
+            return res.status(400).json({ ok: false, error: error.message, codigo: 'LIMITE_PUESTO_EXCEDIDO' });
+        }
+        const safeMsg = process.env.NODE_ENV === 'production' ? 'Error interno al procesar la reserva.' : error.message;
+        return res.status(500).json({ ok: false, error: safeMsg });
     }
 });
 
 // 8.b Consultar si el comerciante actual tiene una reserva activa
 app.get('/api/reservas/mi-reserva', requerirPermiso('PUESTO_POSTULAR'), async (req, res) => {
     try {
-        pagoService.verificarExpiracionReservas({ ipOrigen: req.ip || '127.0.0.1' });
+        verificarExpiracionConCooldown(req.ip);
 
         const id_comerciante = resolverIdComercianteAutenticado(req.usuario);
         const reserva = await reservaService.obtenerMiReserva(id_comerciante);
@@ -611,7 +659,7 @@ app.delete('/api/reservas/mi-reserva', requerirPermiso('PUESTO_POSTULAR'), async
 // Endpoint de consulta de puestos para el selector y grilla del comerciante
 app.get('/api/puestos', (req, res) => {
     try {
-        pagoService.verificarExpiracionReservas({ ipOrigen: req.ip || '127.0.0.1' });
+        verificarExpiracionConCooldown(req.ip);
         return res.json({ ok: true, data: db.puestos || [] });
     } catch (error) {
         return res.status(500).json({ ok: false, error: error.message });
@@ -870,7 +918,7 @@ app.get('/api/reservas/mi-credencial/pdf', requerirAutenticacion(), async (req, 
 });
 
 // Endpoint de verificación criptográfica de QR (compatibilidad FSAH-10)
-app.post('/api/credenciales/verificar-qr', (req, res) => {
+app.post('/api/credenciales/verificar-qr', sensitiveWriteLimiter, (req, res) => {
     try {
         const { qrData } = req.body;
         if (!qrData) {
@@ -993,7 +1041,7 @@ app.post('/api/catastro/ferias/:id/plano', requerirPermiso('FERIAS_CONFIGURAR'),
 
 app.get('/api/catastro/ferias', (req, res) => {
     try {
-        pagoService.verificarExpiracionReservas({ ipOrigen: req.ip || '127.0.0.1' });
+        verificarExpiracionConCooldown(req.ip);
         const soloPublicadas = req.query.solo_publicadas === 'true' || (req.usuario && req.usuario.id_rol === 4);
         return res.json({ ok: true, data: catastroService.listarFerias(soloPublicadas) });
     } catch (err) {
@@ -1004,7 +1052,7 @@ app.get('/api/catastro/ferias', (req, res) => {
 // 9.b Obtener datos y plano detallado de una feria individual
 app.get('/api/catastro/ferias/:id', (req, res) => {
     try {
-        pagoService.verificarExpiracionReservas({ ipOrigen: req.ip || '127.0.0.1' });
+        verificarExpiracionConCooldown(req.ip);
         const feria = catastroService.obtenerFeria(req.params.id);
         if (!feria) {
             return res.status(404).json({ ok: false, error: `Feria con ID ${req.params.id} no encontrada.` });
@@ -1018,7 +1066,7 @@ app.get('/api/catastro/ferias/:id', (req, res) => {
 // 9.c Consultar reserva activa de un puesto para el Administrador Municipal
 app.get('/api/catastro/puestos/:id_puesto/reserva', requerirPermiso('FERIAS_CONFIGURAR'), (req, res) => {
     try {
-        pagoService.verificarExpiracionReservas({ ipOrigen: req.ip || '127.0.0.1' });
+        verificarExpiracionConCooldown(req.ip);
         const idPuesto = parseInt(req.params.id_puesto, 10);
         const reserva = (db.reservas || []).find(r =>
             r.id_puesto === idPuesto &&
@@ -1265,7 +1313,7 @@ app.delete('/api/catastro/puestos/:id', requerirPermiso('PUESTOS_GENERAR_MASIVO'
 // ============================================================================
 
 // 1. Registrar o adjuntar comprobante de pago TUPA (Criterio 1: pasa a PAGO_EN_REVISION)
-app.post('/api/pagos/voucher', requerirPermiso('PAGOS_SUBIR_VOUCHER'), async (req, res) => {
+app.post('/api/pagos/voucher', sensitiveWriteLimiter, uploadJsonParser, requerirPermiso('PAGOS_SUBIR_VOUCHER'), async (req, res) => {
     try {
         const { id_reserva, numero_recibo, voucher_foto_url, medio_pago, monto } = req.body;
         const idComerciante = req.usuario ? resolverIdComercianteAutenticado(req.usuario) : null;
@@ -1363,7 +1411,7 @@ app.get('/api/pagos/pendientes', requerirPermiso('PAGOS_VALIDAR'), async (req, r
         }));
 
         // Reservas activas sin voucher TUPA subido aún (PENDIENTE_PAGO)
-        pagoService.verificarExpiracionReservas({ ipOrigen: req.ip || '127.0.0.1' });
+        verificarExpiracionConCooldown(req.ip);
         const reservasSinVoucher = (db.reservas || [])
             .filter(r => r.estado_reserva === 'PENDIENTE_PAGO')
             .map(r => {
@@ -1424,6 +1472,8 @@ app.post('/api/pagos/:id_pago/conciliar', requerirPermiso('PAGOS_VALIDAR'), asyn
     }
 });
 
+app.use(errorHandlerMiddleware);
+
 // Iniciar servidor solo si es ejecutado directamente (permite importarlo en pruebas Jest)
 // ============================================================================
 // ENDPOINTS: REGISTRO MÓVIL DE ACTAS DE INFRACCIÓN (FSAH-12 / HU-09 - Erik Ayala)
@@ -1440,7 +1490,7 @@ app.get('/api/infracciones/catalogo', (req, res) => {
 });
 
 // 2. Registrar acta de infracción en vía pública con foto (Criterios 1 y 2 de HU-09)
-app.post('/api/infracciones/actas', requerirPermiso('ACTAS_LEVANTAR_SANCION'), (req, res) => {
+app.post('/api/infracciones/actas', sensitiveWriteLimiter, uploadJsonParser, requerirPermiso('ACTAS_LEVANTAR_SANCION'), (req, res) => {
     try {
         const { id_puesto, tipo_infraccion, observacion, foto_evidencia_url, foto_evidencia } = req.body;
         // Identidad tomada estrictamente del token autenticado (impide suplantación)
@@ -1562,7 +1612,7 @@ app.get('/api/reportes/filtros', requerirPermiso('DASHBOARD_CONSOLIDADO'), (req,
 
 app.get('/api/reportes/consolidado', requerirPermiso('DASHBOARD_CONSOLIDADO'), (req, res) => {
     try {
-        pagoService.verificarExpiracionReservas({ ipOrigen: req.ip || '127.0.0.1' });
+        verificarExpiracionConCooldown(req.ip);
 
         const { id_feria, id_via, id_sector } = req.query;
         const reporte = reporteService.generarReporteConsolidado({
@@ -1583,6 +1633,8 @@ app.get('/api/reportes/consolidado', requerirPermiso('DASHBOARD_CONSOLIDADO'), (
         });
     }
 });
+
+app.use(errorHandlerMiddleware);
 
 // Iniciar servidor solo si es ejecutado directamente (permite importarlo en pruebas Jest)
 if (require.main === module) {
