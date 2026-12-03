@@ -1751,13 +1751,13 @@ async function cargarBitacoraAuditoria(modulo = 'TODOS', busqueda = '') {
                         mod === 'RESERVAS' ? 'badge-mod-reservas' : 'badge-mod-empadronamiento';
 
             tr.innerHTML = `
-                <td><code style="font-size:0.76rem;">#${item.id_auditoria}</code></td>
-                <td><small style="font-size:0.78rem;">${fechaStr}</small></td>
-                <td><strong>${item.usuario_responsable}</strong></td>
-                <td><span class="badge-audit-modulo ${badgeCls}">${mod}</span></td>
-                <td><strong style="color:#183B46;">${item.accion}</strong></td>
-                <td style="font-size:0.82rem;">${item.detalle}</td>
-                <td><small style="font-family:monospace;">${item.ip_origen}</small></td>
+                <td><code style="font-size:0.76rem;">#${escaparHtmlSeguro(item.id_auditoria)}</code></td>
+                <td><small style="font-size:0.78rem;">${escaparHtmlSeguro(fechaStr)}</small></td>
+                <td><strong>${escaparHtmlSeguro(item.usuario_responsable)}</strong></td>
+                <td><span class="badge-audit-modulo ${badgeCls}">${escaparHtmlSeguro(mod)}</span></td>
+                <td><strong style="color:#183B46;">${escaparHtmlSeguro(item.accion)}</strong></td>
+                <td style="font-size:0.82rem;">${escaparHtmlSeguro(item.detalle)}</td>
+                <td><small style="font-family:monospace;">${escaparHtmlSeguro(item.ip_origen)}</small></td>
             `;
             cuerpoTablaAuditoria.appendChild(tr);
         });
@@ -5315,12 +5315,12 @@ function renderizarReservasSinVoucherAdmin() {
         const tr = document.createElement('tr');
         tr.innerHTML = `
             <td>
-                <strong>${item.comerciante_nombre}</strong><br>
-                <small style="color:var(--muni-gray);">DNI: ${item.comerciante_dni} &bull; Cel: ${item.comerciante_telefono}</small>
+                <strong>${escaparHtmlSeguro(item.comerciante_nombre)}</strong><br>
+                <small style="color:var(--muni-gray);">DNI: ${escaparHtmlSeguro(item.comerciante_dni)} &bull; Cel: ${escaparHtmlSeguro(item.comerciante_telefono)}</small>
             </td>
             <td>
-                <strong>${item.codigo_puesto}</strong><br>
-                <small style="color:var(--muni-gray);">${item.nombre_feria}</small>
+                <strong>${escaparHtmlSeguro(item.codigo_puesto)}</strong><br>
+                <small style="color:var(--muni-gray);">${escaparHtmlSeguro(item.nombre_feria)}</small>
             </td>
             <td><strong>S/ ${Number(item.precio_tupa || 45).toFixed(2)}</strong></td>
             <td><span class="badge-pago-revision">RESERVADO (Sin voucher)</span></td>
@@ -5409,14 +5409,14 @@ function renderizarFilasBandejaPagosAdmin() {
 
         tr.innerHTML = `
             <td>
-                <div class="tupa-col-puesto-code">${puestoStr}</div>
-                <small class="tupa-col-feria-sub">${feriaStr}${ordenanzaTag}</small>
+                <div class="tupa-col-puesto-code">${escaparHtmlSeguro(puestoStr)}</div>
+                <small class="tupa-col-feria-sub">${escaparHtmlSeguro(feriaStr)}${ordenanzaTag ? ` &bull; ${escaparHtmlSeguro(p.ordenanza_municipal)}` : ''}</small>
             </td>
             <td>
-                <div style="font-weight:600;">${titularStr}</div>
-                <small style="color:var(--muni-gray);">${dniStr}</small>
+                <div style="font-weight:600;">${escaparHtmlSeguro(titularStr)}</div>
+                <small style="color:var(--muni-gray);">${escaparHtmlSeguro(dniStr)}</small>
             </td>
-            <td><span class="canal-pago-pill">${canalTag}</span><code>${p.numero_recibo}</code></td>
+            <td><span class="canal-pago-pill">${escaparHtmlSeguro(canalTag)}</span><code>${escaparHtmlSeguro(p.numero_recibo)}</code></td>
             <td><strong style="color:#15803D;">S/ ${Number(p.monto || 45).toFixed(2)}</strong></td>
             <td>
                 <button type="button" class="btn-ver-voucher-mini" data-id-pago="${p.id_pago}">
@@ -5491,8 +5491,8 @@ function abrirVisorVoucherAdmin(pago, esPagoTupa = true) {
         if (esPagoTupa) {
             footerAdmin.classList.remove('hidden');
             if (metaInfo) {
-                const feriaFooter = pago.nombre_feria ? `<strong>Feria:</strong> ${pago.nombre_feria} &bull; ` : '';
-                metaInfo.innerHTML = `${feriaFooter}<strong>Operación:</strong> <code>${pago.numero_recibo}</code> &bull; <strong>Tasa TUPA:</strong> <span style="color:#15803D;font-weight:700;">S/ ${Number(pago.monto || 45).toFixed(2)}</span>`;
+                const feriaFooter = pago.nombre_feria ? `<strong>Feria:</strong> ${escaparHtmlSeguro(pago.nombre_feria)} &bull; ` : '';
+                metaInfo.innerHTML = `${feriaFooter}<strong>Operación:</strong> <code>${escaparHtmlSeguro(pago.numero_recibo)}</code> &bull; <strong>Tasa TUPA:</strong> <span style="color:#15803D;font-weight:700;">S/ ${Number(pago.monto || 45).toFixed(2)}</span>`;
             }
         } else {
             footerAdmin.classList.add('hidden');
@@ -5504,7 +5504,7 @@ function abrirVisorVoucherAdmin(pago, esPagoTupa = true) {
     visorPanY = 0;
     visorRotacionDeg = 0;
     renderizarTransformacionVisor(false);
-    imgVisor.src = pago.voucher_foto_url || '';
+    imgVisor.src = sanitizarUrlImagenSegura(pago.voucher_foto_url) || '';
     modalVisor.classList.remove('hidden');
 }
 
@@ -5838,11 +5838,25 @@ function renderizarReporteConsolidadoUI(reporte) {
 let timerToast = null;
 
 function escaparHtmlSeguro(str) {
-    return String(str || '')
+    return String(str ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function sanitizarUrlImagenSegura(url) {
+    if (typeof url !== 'string') return '';
+    const limpio = url.trim();
+    if (!limpio) return '';
+    if (/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=\s.]+$/i.test(limpio)) {
+        return limpio;
+    }
+    if (/^(\/imagenes\/|https:\/\/)[^\s"'<>]+$/i.test(limpio) && !limpio.includes('..')) {
+        return limpio;
+    }
+    return '';
 }
 
 function mostrarNotificacion(mensaje, esError = false) {
@@ -6360,10 +6374,10 @@ function renderizarResultadoConforme(datos) {
             artefactos.forEach(item => {
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
-                    <td><strong>${item.nombre_equipo}</strong></td>
-                    <td class="text-center">${item.cantidad}</td>
-                    <td class="text-right">${item.potencia_nominal_w} W</td>
-                    <td class="text-right"><strong>${item.potencia_subtotal_w} W</strong></td>
+                    <td><strong>${escaparHtmlSeguro(item.nombre_equipo)}</strong></td>
+                    <td class="text-center">${escaparHtmlSeguro(item.cantidad)}</td>
+                    <td class="text-right">${escaparHtmlSeguro(item.potencia_nominal_w)} W</td>
+                    <td class="text-right"><strong>${escaparHtmlSeguro(item.potencia_subtotal_w)} W</strong></td>
                 `;
                 conformeArtefactosTbody.appendChild(tr);
             });
@@ -6421,9 +6435,9 @@ async function cargarHistorialFiscalizacion() {
             const esConforme = item.accion.includes('CONFORME');
 
             tr.innerHTML = `
-                <td><code>${hora}</code></td>
-                <td><strong>${item.accion}</strong></td>
-                <td>${item.detalle}</td>
+                <td><code>${escaparHtmlSeguro(hora)}</code></td>
+                <td><strong>${escaparHtmlSeguro(item.accion)}</strong></td>
+                <td>${escaparHtmlSeguro(item.detalle)}</td>
                 <td>
                     <span class="${esConforme ? 'badge-hist-conforme' : 'badge-hist-alerta'}">
                         ${esConforme ? 'CONFORME' : 'ALERTA'}
@@ -6966,28 +6980,29 @@ function agregarActaATimeline(acta, alInicio = true) {
     const fechaStr = new Date(acta.fecha_hora).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' }) + ' - ' + new Date(acta.fecha_hora).toLocaleDateString('es-PE');
 
     let fotoHtml = '';
-    if (acta.foto_evidencia_url) {
+    const fotoSegura = sanitizarUrlImagenSegura(acta.foto_evidencia_url);
+    if (fotoSegura) {
         fotoHtml = `
             <div class="acta-foto-thumb-box">
-                <img src="${acta.foto_evidencia_url}" alt="Evidencia Acta ${acta.numero_acta}" class="acta-foto-thumb">
+                <img src="${escaparHtmlSeguro(fotoSegura)}" alt="Evidencia Acta ${escaparHtmlSeguro(acta.numero_acta)}" class="acta-foto-thumb">
             </div>
         `;
     }
 
     card.innerHTML = `
         <div class="acta-card-top">
-            <span class="acta-numero-tag">${acta.numero_acta}</span>
-            <span class="acta-fecha-tag">${fechaStr}</span>
+            <span class="acta-numero-tag">${escaparHtmlSeguro(acta.numero_acta)}</span>
+            <span class="acta-fecha-tag">${escaparHtmlSeguro(fechaStr)}</span>
         </div>
         <div class="acta-falta-badge ${acta.gravedad === 'GRAVE' ? 'falta-grave' : ''}">
-            [${acta.gravedad.replace('_', ' ')}] ${acta.infraccion_nombre || acta.tipo_infraccion}
+            [${escaparHtmlSeguro(String(acta.gravedad || '').replace('_', ' '))}] ${escaparHtmlSeguro(acta.infraccion_nombre || acta.tipo_infraccion)}
         </div>
         <div class="acta-puesto-info">
-            <strong>Puesto:</strong> ${acta.codigo_puesto || `P-${acta.id_puesto}`} &bull;
-            <strong>Titular:</strong> ${acta.comerciante_nombre || 'No registrado'}
-            ${acta.comerciante_dni ? `(DNI: ${acta.comerciante_dni})` : ''}
+            <strong>Puesto:</strong> ${escaparHtmlSeguro(acta.codigo_puesto || `P-${acta.id_puesto}`)} &bull;
+            <strong>Titular:</strong> ${escaparHtmlSeguro(acta.comerciante_nombre || 'No registrado')}
+            ${acta.comerciante_dni ? `(DNI: ${escaparHtmlSeguro(acta.comerciante_dni)})` : ''}
         </div>
-        <p class="acta-obs-text">"${acta.observacion}"</p>
+        <p class="acta-obs-text">"${escaparHtmlSeguro(acta.observacion)}"</p>
         ${fotoHtml}
     `;
 

@@ -21,6 +21,7 @@
 
 const { db, pool } = require('../db');
 const auditoriaService = require('./auditoriaService');
+const { validarImagenEvidencia } = require('../utils/uploadValidator');
 
 // Monto oficial estándar fijado por TUPA Municipal para ocupación temporal de vía
 const MONTO_TUPA_ESTANDAR = 45.00;
@@ -133,12 +134,13 @@ async function registrarComprobanteTupa(idReserva, {
         throw error;
     }
 
-    // 7. Validar evidencia fotográfica del voucher
+    // 7. Validar evidencia fotográfica del voucher (MIME, contenido binario y tamaño)
     if (!voucher_foto_url || typeof voucher_foto_url !== 'string' || !voucher_foto_url.trim()) {
         const error = new Error('Debe adjuntar la captura o fotografía legible del voucher de caja municipal.');
         error.status = 422;
         throw error;
     }
+    validarImagenEvidencia(voucher_foto_url, { obligatorio: true });
 
     // 8. Determinar monto a pagar
     const puestoAsociado = (db.puestos || []).find(p => p.id_puesto === reserva.id_puesto);

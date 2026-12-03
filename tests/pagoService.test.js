@@ -41,7 +41,7 @@ const {
 
 describe('HU-06 / FSAH-9: Carga y Validación de Pagos TUPA (Edson Huaman)', () => {
 
-    const voucherValidoBase64 = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg"><text>Voucher Caja Municipal S/ 45.00</text></svg>';
+    const voucherValidoBase64 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
 
     beforeEach(() => {
         reiniciarCatastro();

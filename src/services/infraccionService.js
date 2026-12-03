@@ -8,6 +8,7 @@
 
 const { db } = require('../db');
 const { registrarEvento } = require('./auditoriaService');
+const { validarImagenEvidencia } = require('../utils/uploadValidator');
 
 /**
  * Retorna el catálogo municipal de infracciones tipificadas según ordenanza
@@ -106,6 +107,9 @@ const registrarActaInfraccion = ({
         throw new Error('Debe ingresar una observación detallada del hecho constatado en campo (mínimo 5 caracteres).');
     }
 
+    // Validación estricta de evidencia fotográfica (si se adjunta)
+    const fotoValidada = validarImagenEvidencia(foto_evidencia_url, { obligatorio: false });
+
     // ------------------------------------------------------------------------
     // CRITERIO 1: VINCULACIÓN AL EXPEDIENTE DEL COMERCIANTE TITULAR
     // ------------------------------------------------------------------------
@@ -144,7 +148,7 @@ const registrarActaInfraccion = ({
         gravedad: infraccion.gravedad,
         base_legal: infraccion.base_legal,
         observacion: observacion.trim(),
-        foto_evidencia_url: foto_evidencia_url ? String(foto_evidencia_url) : null,
+        foto_evidencia_url: fotoValidada,
         // Datos del expediente del comerciante
         id_reserva: reservaActiva ? reservaActiva.id_reserva : null,
         id_comerciante: comerciante ? comerciante.id_comerciante : null,

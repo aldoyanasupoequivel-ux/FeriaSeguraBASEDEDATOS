@@ -613,7 +613,7 @@ async function correrSuite() {
     console.log('🧪 EJECUTANDO PRUEBAS UNITARIAS - HISTORIA FSAH-9 (PAGOS TUPA & 24H)');
     console.log('================================================================');
 
-    const voucherDemo = 'data:image/svg+xml;utf8,<svg><text>Voucher S/ 45.00</text></svg>';
+    const voucherDemo = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
 
     // ----------------------------------------------------------------------------
     // CRITERIO 1: Registro de Voucher y Transición a PAGO_EN_REVISION
@@ -777,7 +777,7 @@ async function correrSuite() {
             total_potencia_w: 1200
         });
 
-        const fotoEvidencia = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD_foto_evidencia_movil';
+        const fotoEvidencia = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAA==';
         const res = infraccionService.registrarActaInfraccion({
             id_puesto: 1,
             id_fiscalizador: 3,
