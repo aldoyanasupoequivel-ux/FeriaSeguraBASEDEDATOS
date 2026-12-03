@@ -90,7 +90,7 @@ function drawTopRoundedTab(page, x, y, w, h, r, color) {
     page.drawSvgPath(d, { x, y: y + h, color });
 }
 
-const QR_SECRET_KEY = process.env.QR_HMAC_SECRET || 'MPH_HUAMANGA_FERIA_SEGURA_2026_SECRET_KEY';
+const securityConfig = require('../config/securityConfig');
 const MENSAJE_PAGO_REQUERIDO = 'La credencial municipal solo se emite una vez validado el pago de la tasa TUPA';
 
 /**
@@ -111,7 +111,7 @@ function firmarPayloadQR(datos) {
     };
 
     const dataString = `${canonicalPayload.id_reserva}|${canonicalPayload.dni}|${canonicalPayload.codigo_puesto}|${canonicalPayload.estado}|${canonicalPayload.ordenanza}`;
-    const firmaDigital = crypto.createHmac('sha256', QR_SECRET_KEY).update(dataString).digest('hex');
+    const firmaDigital = crypto.createHmac('sha256', securityConfig.getQrHmacSecret()).update(dataString).digest('hex');
 
     return {
         ...canonicalPayload,
@@ -128,7 +128,7 @@ function firmarPayloadQR(datos) {
 function verificarFirmaQR(qrData) {
     if (!qrData || !qrData.firma_digital) return false;
     const dataString = `${qrData.id_reserva}|${qrData.dni}|${qrData.codigo_puesto}|${qrData.estado}|${qrData.ordenanza}`;
-    const firmaEsperada = crypto.createHmac('sha256', QR_SECRET_KEY).update(dataString).digest('hex');
+    const firmaEsperada = crypto.createHmac('sha256', securityConfig.getQrHmacSecret()).update(dataString).digest('hex');
     try {
         return crypto.timingSafeEqual(Buffer.from(qrData.firma_digital, 'hex'), Buffer.from(firmaEsperada, 'hex'));
     } catch {

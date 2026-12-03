@@ -9,6 +9,7 @@ const { db } = require('../db');
 const aclService = require('./aclService');
 const connection = require('../db/connection');
 const { verificarPassword } = require('./passwordService');
+const securityConfig = require('../config/securityConfig');
 
 // Cuentas semilla conocidas y autorizadas exclusivamente para demostración
 const CUENTAS_SEMILLA_DEMO = Object.freeze([
@@ -84,14 +85,16 @@ class AuthService {
         } catch (dbErr) {
             // Compatibilidad para pruebas offline, desarrollo y modo demostración:
             // Permite continuar hacia el fallback de cuentas semilla en memoria ante indisponibilidad de BD local
-            const esModoPruebasODemo = process.env.NODE_ENV === 'test' ||
-                                     process.env.NODE_ENV === 'development' ||
-                                     process.env.MODO_OFFLINE === 'true' ||
-                                     process.env.MODO_DEMO === 'true' ||
-                                     Boolean(process.env.JEST_WORKER_ID) ||
-                                     CUENTAS_SEMILLA_DEMO.includes(idLower) ||
-                                     /^ADM-/i.test(idLower) ||
-                                     /^FIS-/i.test(idLower);
+            const esModoPruebasODemo = !securityConfig.isProduction() && (
+                process.env.NODE_ENV === 'test' ||
+                process.env.NODE_ENV === 'development' ||
+                process.env.MODO_OFFLINE === 'true' ||
+                process.env.MODO_DEMO === 'true' ||
+                Boolean(process.env.JEST_WORKER_ID) ||
+                CUENTAS_SEMILLA_DEMO.includes(idLower) ||
+                /^ADM-/i.test(idLower) ||
+                /^FIS-/i.test(idLower)
+            );
 
             if (esModoPruebasODemo) {
                 usuario = null;
@@ -102,8 +105,8 @@ class AuthService {
             }
         }
 
-        // 2. Si no se encontró en PostgreSQL, verificar si es una cuenta semilla demo o funcionario de pruebas en memoria
-        if (!usuario) {
+        // 2. Si no se encontró en PostgreSQL, verificar si es una cuenta semilla demo o funcionario de pruebas en memoria (solo fuera de producción)
+        if (!usuario && securityConfig.allowDemoSeedPlaintext()) {
             const esSemillaAutorizada = CUENTAS_SEMILLA_DEMO.includes(idLower);
             const esFuncionarioPruebasMemoria = db.usuarios && db.usuarios.some(
                 u => u.identificador.toLowerCase() === idLower && u.tipo_identificador === 'CODIGO_INSTITUCIONAL'
@@ -137,11 +140,11 @@ class AuthService {
         if (storedHash.startsWith('scrypt$')) {
             // Hash oficial scrypt según lineamientos OWASP
             passwordValido = await verificarPassword(passLimpio, storedHash);
-        } else if (CUENTAS_SEMILLA_DEMO.includes(idLower) || (usuario.tipo_identificador === 'CODIGO_INSTITUCIONAL' && !origenPostgreSQL)) {
-            // Compatibilidad autorizada por Aldo EXCLUSIVAMENTE para cuentas semilla y funcionarios de pruebas en memoria
+        } else if (securityConfig.allowDemoSeedPlaintext() && (CUENTAS_SEMILLA_DEMO.includes(idLower) || (usuario.tipo_identificador === 'CODIGO_INSTITUCIONAL' && !origenPostgreSQL))) {
+            // Compatibilidad EXCLUSIVAMENTE fuera de producción para cuentas semilla y funcionarios de pruebas en memoria
             passwordValido = (storedHash === passLimpio);
         } else {
-            // Los usuarios normales en PostgreSQL JAMÁS pueden validar con texto plano
+            // En producción o para usuarios reales en PostgreSQL JAMÁS se valida con texto plano
             passwordValido = false;
         }
 

@@ -1602,6 +1602,8 @@ app.get('/api/reportes/consolidado', requerirPermiso('DASHBOARD_CONSOLIDADO'), (
 
 // Iniciar servidor solo si es ejecutado directamente (permite importarlo en pruebas Jest)
 if (require.main === module) {
+    const { validateSecurityConfig } = require('./src/config/securityConfig');
+    validateSecurityConfig();
     app.listen(PORT, () => {
         console.log(`================================================================`);
         console.log(`SISTEMA FERIASEGURA AYACUCHO HUAMANGA (FSAH)`);
