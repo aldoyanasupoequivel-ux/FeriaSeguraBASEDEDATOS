@@ -14009,15 +14009,21 @@ body.role-fiscalizador-mode .header-gob .btn-logout:hover {
     }
 
     body.role-fiscalizador-mode .header-gob .header-flex {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 8px !important;
+    }
+
+    body.role-fiscalizador-mode .header-gob .brand-box {
+        flex: 0 1 auto !important;
+        width: auto !important;
     }
 
     body.role-fiscalizador-mode .fisc-mobile-menu-btn,
     body.role-fiscalizador-mode .fisc-mobile-profile-btn {
-        display: inline-flex;
+        display: inline-flex !important;
         align-items: center;
         justify-content: center;
         width: 38px;
@@ -14203,9 +14209,31 @@ body.role-fiscalizador-mode .header-gob .btn-logout:hover {
         cursor: pointer;
     }
 
-    /* En móvil el drawer reemplaza la barra de tabs */
+    /* En móvil mantener visibles las 3 opciones del Fiscalizador a 1 toque */
     #box-fiscalizacion-movil .fisc-view-nav {
-        display: none;
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        width: 100%;
+        gap: 6px;
+        padding: 5px;
+    }
+
+    #box-fiscalizacion-movil .fisc-view-tab {
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        gap: 4px;
+        padding: 8px 6px;
+        min-height: 48px;
+        font-size: 0.72rem;
+        line-height: 1.2;
+        white-space: normal;
+    }
+
+    #box-fiscalizacion-movil .fisc-view-tab .ui-icon {
+        width: 17px;
+        height: 17px;
     }
 
     body.role-fiscalizador-mode .page-body {
