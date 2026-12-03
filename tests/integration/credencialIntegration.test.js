@@ -16,6 +16,7 @@ describe('FSAH-10: Integración HTTP de Emisión de Credencial y Validación TUP
     let server;
     let baseUrl;
     let tokenComerciante;
+    let tokenAdmin;
 
     beforeAll(async () => {
         // Iniciar servidor en puerto efímero
@@ -27,12 +28,18 @@ describe('FSAH-10: Integración HTTP de Emisión de Credencial y Validación TUP
             });
         });
 
-        // Generar token para comerciante de prueba
+        // Generar token para comerciante de prueba y admin municipal
         tokenComerciante = authService.generarToken({
             id_usuario: 4,
             identificador: '45871234',
             id_rol: 4,
             rol: 'COMERCIANTE'
+        });
+        tokenAdmin = authService.generarToken({
+            id_usuario: 2,
+            identificador: 'ADM-2026-01',
+            id_rol: 2,
+            rol: 'ADMIN_MUNICIPAL'
         });
 
         // Sembrar puestos y ferias de prueba si no existen
@@ -72,7 +79,9 @@ describe('FSAH-10: Integración HTTP de Emisión de Credencial y Validación TUP
             };
             db.reservas.push(reservaPendiente);
 
-            const res = await fetch(`${baseUrl}/api/reservas/901/credencial.pdf`);
+            const res = await fetch(`${baseUrl}/api/reservas/901/credencial.pdf`, {
+                headers: { 'Authorization': `Bearer ${tokenComerciante}` }
+            });
             expect(res.status).toBe(403);
 
             const body = await res.json();
@@ -91,7 +100,9 @@ describe('FSAH-10: Integración HTTP de Emisión de Credencial y Validación TUP
             };
             db.reservas.push(reservaRevision);
 
-            const res = await fetch(`${baseUrl}/api/reservas/902/credencial.pdf`);
+            const res = await fetch(`${baseUrl}/api/reservas/902/credencial.pdf`, {
+                headers: { 'Authorization': `Bearer ${tokenAdmin}` }
+            });
             expect(res.status).toBe(403);
 
             const body = await res.json();
@@ -125,7 +136,9 @@ describe('FSAH-10: Integración HTTP de Emisión de Credencial y Validación TUP
             };
             db.reservas.push(reservaAutorizada);
 
-            const res = await fetch(`${baseUrl}/api/reservas/903/credencial.pdf`);
+            const res = await fetch(`${baseUrl}/api/reservas/903/credencial.pdf`, {
+                headers: { 'Authorization': `Bearer ${tokenComerciante}` }
+            });
             expect(res.status).toBe(200);
 
             // Verificar cabeceras HTTP de PDF

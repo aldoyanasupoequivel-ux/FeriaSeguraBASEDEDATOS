@@ -107,7 +107,7 @@ app.put('/api/acl/toggle', requerirPermiso('ACL_GESTIONAR_MATRIZ'), (req, res) =
 });
 
 // 4. Simulador interactivo: Probar si un rol puede ejecutar una acción según la ACL
-app.post('/api/acl/probar-permiso', (req, res) => {
+app.post('/api/acl/probar-permiso', requerirPermiso('ACL_GESTIONAR_MATRIZ'), (req, res) => {
     try {
         const { id_rol, clave_permiso } = req.body;
         const autorizado = aclService.verificarPermiso(id_rol, clave_permiso);
@@ -661,13 +661,41 @@ app.post('/api/electricidad/declarar', requerirPermiso('CARGA_ELECTRICA_DECLARAR
         }
 
         if (!id_reserva) {
-            return res.status(400).json({ 
-                ok: false, 
-                error: 'No se especificó la reserva y el usuario no cuenta con una reserva activa.' 
+            return res.status(400).json({
+                ok: false,
+                error: 'No se especificó la reserva y el usuario no cuenta con una reserva activa.'
             });
         }
 
-        const resultado = controlElectricoService.declararCargaElectrica(id_reserva, artefactos || []);
+        const idReservaNum = parseInt(id_reserva, 10);
+        const reservaObjetivo = (db.reservas || []).find(r => Number(r.id_reserva) === idReservaNum);
+        if (!reservaObjetivo) {
+            return res.status(404).json({
+                ok: false,
+                error: 'Reserva no encontrada.'
+            });
+        }
+
+        const esGestorMunicipal =
+            aclService.verificarPermiso(req.usuario.id_rol, 'ACL_GESTIONAR_MATRIZ') ||
+            aclService.verificarPermiso(req.usuario.id_rol, 'FERIAS_CONFIGURAR');
+        const idComercianteUsuario = resolverIdComercianteAutenticado(req.usuario);
+        if (!esGestorMunicipal && Number(reservaObjetivo.id_comerciante) !== Number(idComercianteUsuario)) {
+            db.auditoria_seguridad.push({
+                id_auditoria: db.auditoria_seguridad.length + 1,
+                usuario_responsable: req.usuario.identificador,
+                accion: 'ACCESO_DENEGADO_IDOR',
+                detalle: `Intento indebido de declarar carga eléctrica sobre reserva ${idReservaNum} de otro comerciante.`,
+                ip_origen: req.ip || '127.0.0.1',
+                fecha_hora: new Date()
+            });
+            return res.status(403).json({
+                ok: false,
+                error: 'No tiene autorización para declarar artefactos eléctricos en la reserva de otro comerciante.'
+            });
+        }
+
+        const resultado = controlElectricoService.declararCargaElectrica(idReservaNum, artefactos || []);
         return res.json({
             ok: true,
             mensaje: resultado.mensaje,
@@ -729,14 +757,42 @@ function construirDatosCredencial(reserva) {
     };
 }
 
-// Descargar credencial oficial en PDF por ID de reserva
-app.get('/api/reservas/:id/credencial.pdf', async (req, res) => {
+// Descargar credencial oficial en PDF por ID de reserva (requiere sesión y pertenencia o rol autorizado)
+app.get('/api/reservas/:id/credencial.pdf', requerirAutenticacion(), async (req, res) => {
     try {
         const idReserva = parseInt(req.params.id, 10);
-        const reserva = (db.reservas || []).find(r => r.id_reserva === idReserva);
+        if (!Number.isInteger(idReserva) || idReserva <= 0) {
+            return res.status(400).json({ ok: false, error: 'Identificador de reserva inválido.' });
+        }
+
+        const reserva = (db.reservas || []).find(r => Number(r.id_reserva) === idReserva);
 
         if (!reserva) {
             return res.status(404).json({ ok: false, error: 'Reserva no encontrada en el sistema.' });
+        }
+
+        const idComercianteAuth = resolverIdComercianteAutenticado(req.usuario);
+        const esPropietario = idComercianteAuth && Number(reserva.id_comerciante) === Number(idComercianteAuth);
+        const esPersonalAutorizado =
+            aclService.verificarPermiso(req.usuario.id_rol, 'PAGOS_VALIDAR') ||
+            aclService.verificarPermiso(req.usuario.id_rol, 'AUDITORIA_CONSULTAR') ||
+            aclService.verificarPermiso(req.usuario.id_rol, 'QR_ESCANEAR_MOVIL') ||
+            aclService.verificarPermiso(req.usuario.id_rol, 'FERIAS_CONFIGURAR') ||
+            aclService.verificarPermiso(req.usuario.id_rol, 'ACL_GESTIONAR_MATRIZ');
+
+        if (!esPropietario && !esPersonalAutorizado) {
+            db.auditoria_seguridad.push({
+                id_auditoria: db.auditoria_seguridad.length + 1,
+                usuario_responsable: req.usuario.identificador,
+                accion: 'ACCESO_DENEGADO_IDOR',
+                detalle: `Intento de descarga no autorizada de credencial PDF para reserva ${idReserva}.`,
+                ip_origen: req.ip || '127.0.0.1',
+                fecha_hora: new Date()
+            });
+            return res.status(403).json({
+                ok: false,
+                error: 'No tiene autorización para descargar la credencial de otro comerciante.'
+            });
         }
 
         const estado = reserva.estado_reserva || reserva.estado;
@@ -1215,6 +1271,23 @@ app.post('/api/pagos/voucher', requerirPermiso('PAGOS_SUBIR_VOUCHER'), async (re
         const idComerciante = req.usuario ? resolverIdComercianteAutenticado(req.usuario) : null;
         const ipOrigen = req.ip || req.connection.remoteAddress;
 
+        const reservaObj = (db.reservas || []).find(r => Number(r.id_reserva) === Number(id_reserva));
+        if (!reservaObj) {
+            return res.status(404).json({
+                ok: false,
+                error: 'Reserva no encontrada.',
+                codigo: 'RESERVA_NO_ENCONTRADA'
+            });
+        }
+        const esValidador = aclService.verificarPermiso(req.usuario.id_rol, 'PAGOS_VALIDAR') || aclService.verificarPermiso(req.usuario.id_rol, 'ACL_GESTIONAR_MATRIZ');
+        if (!esValidador && Number(reservaObj.id_comerciante) !== Number(idComerciante)) {
+            return res.status(403).json({
+                ok: false,
+                error: 'No tiene autorización para adjuntar comprobantes a la reserva de otro comerciante.',
+                codigo: 'ACCESO_DENEGADO_IDOR'
+            });
+        }
+
         const resultado = await pagoService.registrarComprobanteTupa(id_reserva, {
             numero_recibo,
             voucher_foto_url,
@@ -1266,7 +1339,7 @@ app.get('/api/pagos/reserva/:id_reserva', requerirAutenticacion(), async (req, r
 });
 
 // 3. Evaluar y ejecutar expiración de reservas de 24 horas (Criterio 2: cancela y libera puesto a DISPONIBLE)
-app.post('/api/pagos/verificar-expiracion', async (req, res) => {
+app.post('/api/pagos/verificar-expiracion', requerirPermiso('PAGOS_VALIDAR'), async (req, res) => {
     try {
         const ipOrigen = req.ip || req.connection.remoteAddress;
         const resultado = pagoService.verificarExpiracionReservas({ ipOrigen });
