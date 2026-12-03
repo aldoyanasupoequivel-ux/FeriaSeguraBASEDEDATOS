@@ -12689,3 +12689,446 @@ input:checked + .slider-toggle {
         justify-content: center;
     }
 }
+
+/* ============================================================================
+   10. BARRA CONTEXTUAL RICA, MODAL EMERGENTE DE CONFIRMACIÓN Y TOAST FERIASEGURA
+   ============================================================================ */
+
+/* 10.1 Barra Contextual Ámbar Sin Huecos Vacíos */
+#admin-view-editor .banner-instruccion-mapa {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-wrap: wrap;
+    gap: 10px 16px !important;
+    background: linear-gradient(90deg, #FFF3D4 0%, #FEF6E2 100%) !important;
+    border: 1px solid #F2CB78 !important;
+    border-left: 4px solid #EA5E00 !important;
+    border-radius: 13px !important;
+    padding: 10px 16px !important;
+    margin-bottom: 14px !important;
+    color: #6B3804 !important;
+    box-shadow: 0 2px 8px rgba(180, 83, 9, 0.06);
+}
+
+.banner-instruccion-left {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    min-width: 0;
+    flex: 1 1 420px;
+}
+
+#admin-view-editor .banner-instruccion-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    background: #FDE2AC;
+    border: 1px solid #F3C36B;
+    color: #B45309;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+#admin-view-editor .banner-instruccion-icon svg {
+    width: 16px;
+    height: 16px;
+}
+
+.banner-modo-pill {
+    display: inline-flex;
+    align-items: center;
+    background: #EA5E00;
+    color: #FFFFFF;
+    font-family: var(--inst-font-display);
+    font-size: 0.69rem;
+    font-weight: 800;
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(234, 94, 0, 0.22);
+}
+
+#admin-view-editor #editor-texto-instruccion {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: #5C3104;
+    line-height: 1.38;
+}
+
+#admin-view-editor #editor-texto-instruccion strong {
+    color: #082344;
+    font-weight: 800;
+}
+
+.banner-instruccion-right {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.banner-step-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--inst-font-display);
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid #EBD096;
+    color: #854D0E;
+    white-space: nowrap;
+}
+
+.banner-step-chip.is-current {
+    background: #0B315E;
+    border-color: #0B315E;
+    color: #FFFFFF;
+    box-shadow: 0 2px 6px rgba(11, 49, 94, 0.20);
+}
+
+.banner-step-chip.is-done {
+    background: #DCFCE7;
+    border-color: #86EFAC;
+    color: #166534;
+}
+
+.banner-step-chip.is-hint {
+    background: #FFFFFF;
+    border-color: #E5C98B;
+    color: #0B315E;
+}
+
+.banner-step-arrow {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #B45309;
+}
+
+/* 10.2 Modal Emergente de Confirmación Institucional (#modal-confirmacion-fs) */
+.modal-confirm-fs-backdrop {
+    backdrop-filter: blur(4px);
+    background: rgba(8, 25, 48, 0.52) !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+}
+
+.modal-confirm-fs-backdrop.hidden {
+    display: none !important;
+}
+
+.confirm-fs-dialog {
+    position: relative;
+    width: 100%;
+    max-width: 430px;
+    background: #FFFFFF;
+    border-radius: 22px;
+    border: 1px solid #DCE5F2;
+    border-top: 4px solid #EA5E00;
+    box-shadow: 0 24px 60px rgba(6, 20, 42, 0.34);
+    overflow: hidden;
+    animation: confirmFsPop 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes confirmFsPop {
+    from {
+        opacity: 0;
+        transform: scale(0.94) translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+.confirm-fs-close {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    border: none;
+    background: #F1F5F9;
+    color: #475569;
+    font-size: 1.25rem;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.confirm-fs-close:hover {
+    background: #E2E8F0;
+    color: #0F172A;
+}
+
+.confirm-fs-body {
+    padding: 28px 26px 20px 26px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+
+.confirm-fs-icon-ring {
+    width: 60px;
+    height: 60px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 14px;
+}
+
+.confirm-fs-icon-ring svg {
+    width: 28px;
+    height: 28px;
+}
+
+.confirm-fs-icon-ring.is-danger {
+    background: #FEE2E2;
+    border: 2px solid #FECACA;
+    color: #DC2626;
+    box-shadow: 0 6px 18px rgba(220, 38, 38, 0.15);
+}
+
+.confirm-fs-icon-ring.is-warning {
+    background: #FEF3C7;
+    border: 2px solid #FDE68A;
+    color: #D97706;
+    box-shadow: 0 6px 18px rgba(217, 119, 6, 0.15);
+}
+
+.confirm-fs-chip {
+    display: inline-flex;
+    align-items: center;
+    background: #F1F5FB;
+    border: 1px solid #D5E0EE;
+    color: #0B315E;
+    font-family: var(--inst-font-mono);
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+}
+
+.confirm-fs-title {
+    margin: 0 0 8px 0;
+    font-family: var(--inst-font-display) !important;
+    font-size: 1.24rem !important;
+    font-weight: 800 !important;
+    color: #082344 !important;
+    line-height: 1.25 !important;
+}
+
+.confirm-fs-desc {
+    margin: 0;
+    font-size: 0.86rem;
+    color: #47586B;
+    line-height: 1.48;
+}
+
+.confirm-fs-footer {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 22px 20px 22px;
+    background: #F8FAFC;
+    border-top: 1px solid #ECF1F7;
+}
+
+.confirm-fs-btn-cancel {
+    flex: 1;
+    height: 44px;
+    border-radius: 999px;
+    border: 1.5px solid #CBD5E1;
+    background: #FFFFFF;
+    color: #1E293B;
+    font-family: var(--inst-font-display);
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.confirm-fs-btn-cancel:hover {
+    background: #F1F5F9;
+    border-color: #94A3B8;
+}
+
+.confirm-fs-btn-accept {
+    flex: 1.25;
+    height: 44px;
+    border-radius: 999px;
+    border: none;
+    color: #FFFFFF;
+    font-family: var(--inst-font-display);
+    font-size: 0.86rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+}
+
+.confirm-fs-btn-accept svg {
+    width: 17px;
+    height: 17px;
+}
+
+.confirm-fs-btn-accept.is-danger {
+    background: linear-gradient(180deg, #EF4444 0%, #DC2626 100%);
+    box-shadow: 0 5px 14px rgba(220, 38, 38, 0.28);
+}
+
+.confirm-fs-btn-accept.is-warning {
+    background: linear-gradient(180deg, #F5730A 0%, #EA5E00 100%);
+    box-shadow: 0 5px 14px rgba(234, 94, 0, 0.28);
+}
+
+.confirm-fs-btn-accept:hover {
+    filter: brightness(1.05);
+    transform: translateY(-1px);
+}
+
+/* 10.3 Notificación Flotante con Diseño FeriaSegura (.toast-fs-card) */
+#toast-notificacion.toast-fs-card {
+    position: fixed;
+    bottom: 22px;
+    right: 22px;
+    z-index: 12000;
+    min-width: 300px;
+    max-width: 430px;
+    background: #FFFFFF !important;
+    color: #082344 !important;
+    border: 1px solid #DCE5F2;
+    border-left: 4px solid #16A34A;
+    border-radius: 16px !important;
+    padding: 13px 16px !important;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    box-shadow: 0 14px 36px rgba(8, 28, 56, 0.20) !important;
+    animation: toastFsSlideIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+#toast-notificacion.toast-fs-card.hidden {
+    display: none !important;
+}
+
+#toast-notificacion.toast-fs-card.toast-is-error {
+    border-left-color: #DC2626;
+}
+
+@keyframes toastFsSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.toast-fs-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: #DCFCE7;
+    color: #15803D;
+}
+
+.toast-is-error .toast-fs-icon {
+    background: #FEE2E2;
+    color: #DC2626;
+}
+
+.toast-fs-icon svg {
+    width: 19px;
+    height: 19px;
+}
+
+.toast-fs-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.toast-fs-title {
+    font-family: var(--inst-font-display);
+    font-size: 0.83rem;
+    font-weight: 800;
+    color: #082344;
+    line-height: 1.25;
+}
+
+.toast-is-error .toast-fs-title {
+    color: #991B1B;
+}
+
+.toast-fs-msg {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: #465668;
+    line-height: 1.38;
+}
+
+.toast-fs-close {
+    border: none;
+    background: transparent;
+    color: #94A3B8;
+    font-size: 1.15rem;
+    line-height: 1;
+    padding: 2px 4px;
+    cursor: pointer;
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+
+.toast-fs-close:hover {
+    background: #F1F5F9;
+    color: #0F172A;
+}
+
+@media (max-width: 640px) {
+    #toast-notificacion.toast-fs-card {
+        left: 14px;
+        right: 14px;
+        bottom: 14px;
+        min-width: 0;
+        max-width: none;
+    }
+
+    .confirm-fs-footer {
+        flex-direction: column-reverse;
+    }
+
+    .confirm-fs-btn-cancel,
+    .confirm-fs-btn-accept {
+        width: 100%;
+    }
+}

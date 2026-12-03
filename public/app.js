@@ -1543,7 +1543,13 @@ async function cargarTableroFeriasAdmin() {
                 const feria = feriasCache.find(f => f.id_feria === id);
                 if (!feria) return;
 
-                const conf = confirm(`¿Confirma eliminar formalmente la feria '${feria.nombre}'?`);
+                const conf = await solicitarConfirmacionUI({
+                    titulo: '¿Eliminar esta feria municipal?',
+                    chip: `${feria.nombre} • ${feria.ordenanza_municipal || 'Catastro'}`,
+                    mensaje: 'Se retirará formalmente la feria y toda su delimitación cartográfica del padrón municipal activo.',
+                    textoConfirmar: 'Sí, Eliminar Feria',
+                    variante: 'danger'
+                });
                 if (!conf) return;
 
                 try {
@@ -1680,6 +1686,9 @@ function activarModoEditor(nuevoModo) {
     }
     if (toolbarEstamparAviso) toolbarEstamparAviso.classList.add('hidden');
 
+    const elModoPill = document.getElementById('editor-modo-pill');
+    const elGuiaAtajos = document.getElementById('editor-guia-atajos');
+
     if (modoEditorActual === 'TRAZAR_CALLE') {
         if (btnTrazarNuevaLinea) btnTrazarNuevaLinea.classList.add('active');
         if (btnModoEstamparPuesto) btnModoEstamparPuesto.classList.remove('active');
@@ -1687,19 +1696,48 @@ function activarModoEditor(nuevoModo) {
             adminMap.getContainer().classList.add('mapa-tracing-mode');
         }
         if (trazadoTemporal.length === 0) {
-            editorTextoInstruccion.innerHTML = '<strong>Paso 1:</strong> Haga clic en el mapa sobre el <strong>INICIO (Punto A)</strong> de la línea.';
+            if (elModoPill) elModoPill.innerHTML = 'TRAZADO VIAL &bull; PASO 1 DE 2';
+            editorTextoInstruccion.innerHTML = 'Haga clic en el mapa sobre el <strong>INICIO (Punto A)</strong> de la calle donde comenzará la hilera de puestos.';
+            if (elGuiaAtajos) {
+                elGuiaAtajos.innerHTML = `
+                    <span class="banner-step-chip is-current">1. Marcar Inicio (A)</span>
+                    <span class="banner-step-arrow">&rarr;</span>
+                    <span class="banner-step-chip">2. Marcar Fin (B)</span>
+                `;
+            }
         } else if (trazadoTemporal.length === 1) {
-            editorTextoInstruccion.innerHTML = '<strong>Paso 2:</strong> Mueva el cursor y haga clic sobre el <strong>FIN (Punto B)</strong> de la línea.';
+            if (elModoPill) elModoPill.innerHTML = 'TRAZADO VIAL &bull; PASO 2 DE 2';
+            editorTextoInstruccion.innerHTML = 'Desplace el cursor por la vía y haga clic en el <strong>FIN (Punto B)</strong> para proyectar los casilleros.';
+            if (elGuiaAtajos) {
+                elGuiaAtajos.innerHTML = `
+                    <span class="banner-step-chip is-done">1. Punto A fijado</span>
+                    <span class="banner-step-arrow">&rarr;</span>
+                    <span class="banner-step-chip is-current">2. Clic en Fin (B)</span>
+                `;
+            }
         }
     } else if (modoEditorActual === 'EDITAR_LINEA') {
         if (btnTrazarNuevaLinea) btnTrazarNuevaLinea.classList.remove('active');
         if (btnModoEstamparPuesto) btnModoEstamparPuesto.classList.remove('active');
-        editorTextoInstruccion.innerHTML = '<strong>Línea Activa:</strong> Puede arrastrar los pines <strong>A y B</strong> para estirar/orientar, o <strong>Mover Fila</strong> para desplazarla en bloque (tipo Word). Ajuste la cantidad con los botones <strong>[+]</strong> y <strong>[-]</strong>.';
+        if (elModoPill) elModoPill.innerHTML = 'EDICIÓN DE LÍNEA ACTIVA';
+        editorTextoInstruccion.innerHTML = 'Arrastre los pines <strong>A y B</strong> para orientar el tramo, o haga clic en cualquier casillero para editar su ficha.';
+        if (elGuiaAtajos) {
+            elGuiaAtajos.innerHTML = `
+                <span class="banner-step-chip is-hint">Pines A / B: Estirar</span>
+                <span class="banner-step-chip is-hint">Botones [+] [&minus;]: Cantidad</span>
+            `;
+        }
     } else if (modoEditorActual === 'ESTAMPAR_PUESTO') {
         if (btnTrazarNuevaLinea) btnTrazarNuevaLinea.classList.remove('active');
         if (btnModoEstamparPuesto) btnModoEstamparPuesto.classList.add('active');
         if (toolbarEstamparAviso) toolbarEstamparAviso.classList.remove('hidden');
-        editorTextoInstruccion.innerHTML = '<strong>Modo Puesto Individual:</strong> Mueva el cursor para ubicar el casillero (se alinea magnéticamente a las calles). Haga clic para fijar.';
+        if (elModoPill) elModoPill.innerHTML = 'MODO ESTAMPADO INDIVIDUAL';
+        editorTextoInstruccion.innerHTML = 'Mueva el cursor sobre la vía (alineación magnética 2.00 &times; 2.00 m) y haga clic para fijar el puesto.';
+        if (elGuiaAtajos) {
+            elGuiaAtajos.innerHTML = `
+                <span class="banner-step-chip is-current">Clic en mapa: Fijar 2&times;2m</span>
+            `;
+        }
     }
 }
 
@@ -1717,8 +1755,8 @@ function configurarEventosMapaAdmin() {
             if (trazadoTemporal.length === 0) {
                 // Clic 1: Punto A
                 trazadoTemporal = [e.latlng];
-                editorTextoInstruccion.innerHTML = '<strong>Paso 2:</strong> Mueva el cursor y haga clic para marcar el <strong>FIN (Punto B)</strong> de la línea.';
-                mostrarNotificacion('Punto A (Inicio) marcado. Haga clic en el Punto B.');
+                activarModoEditor('TRAZAR_CALLE');
+                mostrarNotificacion('Punto A (Inicio) fijado. Ahora marque el Punto B en el mapa.');
 
                 // Dibujar pin temporal
                 L.circleMarker(e.latlng, {
@@ -2675,12 +2713,18 @@ function configurarBotonesEditorPlano() {
 
     // Eliminar Línea Activa
     if (btnEliminarLineaActiva) {
-        btnEliminarLineaActiva.onclick = () => {
+        btnEliminarLineaActiva.onclick = async () => {
             const idx = lineasFeria.findIndex(l => l.id_linea === idLineaSeleccionada);
             if (idx === -1) return;
             const linea = lineasFeria[idx];
 
-            const conf = confirm(`¿Desea eliminar ${linea.nombre} y todos sus casilleros?`);
+            const conf = await solicitarConfirmacionUI({
+                titulo: `¿Eliminar ${linea.nombre} del plano?`,
+                chip: `${linea.nombre} • ${linea.cantidadPuestos || 0} casilleros (${(linea.longitudMetros || 0).toFixed(1)} m)`,
+                mensaje: 'Se retirarán del mapa este tramo y todos los casilleros proyectados sobre él. Las demás líneas de la feria no se verán afectadas.',
+                textoConfirmar: 'Sí, Eliminar Línea',
+                variante: 'danger'
+            });
             if (!conf) return;
 
             // Eliminar puestos asociados
@@ -3400,7 +3444,13 @@ function configurarModalReservaComerciante() {
     const btnCancelarMiReserva = document.getElementById('btn-cancelar-mi-reserva');
     if (btnCancelarMiReserva) {
         btnCancelarMiReserva.onclick = async () => {
-            const conf = confirm('¿Desea cancelar su reserva actual para liberar el puesto y postular a otro?');
+            const conf = await solicitarConfirmacionUI({
+                titulo: '¿Cancelar su reserva actual?',
+                chip: 'Liberación inmediata de puesto',
+                mensaje: 'El casillero volverá al estado DISPONIBLE en el plano y usted quedará habilitado para seleccionar otro puesto.',
+                textoConfirmar: 'Sí, Cancelar Reserva',
+                variante: 'warning'
+            });
             if (!conf) return;
 
             btnCancelarMiReserva.disabled = true;
@@ -4798,18 +4848,124 @@ function renderizarReporteConsolidadoUI(reporte) {
 }
 
 // ============================================================================
-// TOAST NOTIFICACIONES
+// SISTEMA DE NOTIFICACIONES FLOTANTES Y MODAL DE CONFIRMACIÓN FERIASEGURA
 // ============================================================================
 let timerToast = null;
+
+function escaparHtmlSeguro(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
 function mostrarNotificacion(mensaje, esError = false) {
+    if (!toastNotificacion) return;
     if (timerToast) clearTimeout(timerToast);
-    toastNotificacion.innerText = mensaje;
-    toastNotificacion.style.backgroundColor = esError ? '#B91C1C' : '#0F172A';
+
+    toastNotificacion.style.backgroundColor = '';
+    toastNotificacion.classList.remove('toast-is-error', 'toast-is-success');
+    toastNotificacion.classList.add(esError ? 'toast-is-error' : 'toast-is-success');
+
+    const titulo = esError ? 'Atención requerida' : 'Notificación del sistema';
+    const iconoSvg = esError
+        ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`
+        : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`;
+
+    toastNotificacion.innerHTML = `
+        <span class="toast-fs-icon" aria-hidden="true">${iconoSvg}</span>
+        <div class="toast-fs-content">
+            <strong class="toast-fs-title">${titulo}</strong>
+            <span class="toast-fs-msg">${escaparHtmlSeguro(mensaje)}</span>
+        </div>
+        <button type="button" class="toast-fs-close" aria-label="Cerrar aviso">&times;</button>
+    `;
+
+    const btnCerrarToast = toastNotificacion.querySelector('.toast-fs-close');
+    if (btnCerrarToast) {
+        btnCerrarToast.onclick = () => {
+            if (timerToast) clearTimeout(timerToast);
+            toastNotificacion.classList.add('hidden');
+        };
+    }
+
     toastNotificacion.classList.remove('hidden');
 
     timerToast = setTimeout(() => {
         toastNotificacion.classList.add('hidden');
-    }, 3200);
+    }, 3600);
+}
+
+let resolverConfirmacionActiva = null;
+
+function solicitarConfirmacionUI({
+    titulo = '¿Confirmar esta acción?',
+    chip = 'Confirmación municipal',
+    mensaje = 'Verifique los datos antes de continuar.',
+    textoConfirmar = 'Sí, Confirmar',
+    textoCancelar = 'Cancelar',
+    variante = 'danger'
+} = {}) {
+    const modal = document.getElementById('modal-confirmacion-fs');
+    const elTitulo = document.getElementById('confirm-fs-titulo');
+    const elChip = document.getElementById('confirm-fs-chip');
+    const elMensaje = document.getElementById('confirm-fs-mensaje');
+    const elRing = document.getElementById('confirm-fs-icon-ring');
+    const btnAceptar = document.getElementById('btn-confirm-fs-aceptar');
+    const lblAceptar = document.getElementById('confirm-fs-btn-label');
+    const btnCancelar = document.getElementById('btn-confirm-fs-cancelar');
+    const btnCerrar = document.getElementById('btn-cerrar-confirm-fs');
+
+    if (!modal || !btnAceptar || !btnCancelar) {
+        return Promise.resolve(true);
+    }
+
+    if (resolverConfirmacionActiva) {
+        resolverConfirmacionActiva(false);
+        resolverConfirmacionActiva = null;
+    }
+
+    if (elTitulo) elTitulo.innerText = titulo;
+    if (elChip) elChip.innerText = chip;
+    if (elMensaje) elMensaje.innerText = mensaje;
+    if (lblAceptar) lblAceptar.innerText = textoConfirmar;
+    btnCancelar.innerText = textoCancelar;
+
+    const esWarning = variante === 'warning';
+    if (elRing) {
+        elRing.className = `confirm-fs-icon-ring ${esWarning ? 'is-warning' : 'is-danger'}`;
+        elRing.innerHTML = esWarning
+            ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`
+            : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>`;
+    }
+
+    btnAceptar.className = `confirm-fs-btn-accept ${esWarning ? 'is-warning' : 'is-danger'}`;
+    modal.classList.remove('hidden');
+
+    return new Promise((resolve) => {
+        resolverConfirmacionActiva = resolve;
+
+        const finalizar = (resultado) => {
+            modal.classList.add('hidden');
+            document.removeEventListener('keydown', onKeyDown);
+            resolverConfirmacionActiva = null;
+            resolve(resultado);
+        };
+
+        const onKeyDown = (ev) => {
+            if (ev.key === 'Escape') finalizar(false);
+        };
+
+        btnAceptar.onclick = () => finalizar(true);
+        btnCancelar.onclick = () => finalizar(false);
+        if (btnCerrar) btnCerrar.onclick = () => finalizar(false);
+        modal.onclick = (ev) => {
+            if (ev.target === modal) finalizar(false);
+        };
+        document.addEventListener('keydown', onKeyDown);
+        setTimeout(() => btnAceptar.focus(), 40);
+    });
 }
 
 // ============================================================================
