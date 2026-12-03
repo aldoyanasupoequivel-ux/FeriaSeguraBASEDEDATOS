@@ -33,57 +33,13 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use('/imagenes', express.static(path.join(__dirname, 'imagenes')));
 
 // ----------------------------------------------------------------------------
-// MIDDLEWARE DE AUTORIZACIÓN DINÁMICA ACL
-// Verifica que la solicitud contenga un token y que el rol tenga el permiso activo
+// MIDDLEWARE CENTRALIZADO DE AUTENTICACIÓN Y AUTORIZACIÓN ACL (PATCH-003)
 // ----------------------------------------------------------------------------
-function requerirPermiso(clavePermiso) {
-    return (req, res, next) => {
-        const authHeader = req.headers['authorization'];
-        if (!authHeader) {
-            return res.status(401).json({
-                error: 'No autorizado',
-                mensaje: 'Debe iniciar sesión para acceder a este recurso.'
-            });
-        }
-
-        try {
-            const token = authHeader.replace('Bearer ', '');
-            const payload = JSON.parse(Buffer.from(token, 'base64').toString('utf8'));
-
-            // Verificar si el token sigue vigente
-            if (payload.exp && Date.now() > payload.exp) {
-                return res.status(401).json({ error: 'Sesión expirada', mensaje: 'Su sesión ha vencido. Vuelva a ingresar.' });
-            }
-
-            // Consultar la Matriz ACL en tiempo real (Base de Datos)
-            const tienePermiso = aclService.verificarPermiso(payload.id_rol, clavePermiso);
-
-            if (!tienePermiso) {
-                // Registrar intento en auditoría
-                db.auditoria_seguridad.push({
-                    id_auditoria: db.auditoria_seguridad.length + 1,
-                    usuario_responsable: payload.identificador,
-                    accion: 'ACCESO_DENEGADO_ACL',
-                    detalle: `El usuario intentó ejecutar '${clavePermiso}' pero el permiso está REVOCADO en la Matriz ACL.`,
-                    ip_origen: req.ip || '127.0.0.1',
-                    fecha_hora: new Date()
-                });
-
-                return res.status(403).json({
-                    error: 'Acceso Denegado (403 Forbidden)',
-                    mensaje: `Su rol no cuenta con el permiso activo '${clavePermiso}' en la Matriz ACL. Consulte al Superadministrador.`,
-                    permiso_requerido: clavePermiso,
-                    id_rol: payload.id_rol
-                });
-            }
-
-            req.usuario = payload;
-            next();
-        } catch (err) {
-            return res.status(401).json({ error: 'Token inválido', mensaje: 'El token de autenticación no es válido.' });
-        }
-    };
-}
+const {
+    requerirAutenticacion,
+    requerirPermiso,
+    requerirAccesoFiscalizacion
+} = require('./src/middleware/authMiddleware');
 
 // ============================================================================
 // RUTAS DE LA API (ENDPOINTS)
@@ -108,6 +64,15 @@ app.post('/api/auth/login', async (req, res) => {
             error: err.message
         });
     }
+});
+
+// 1b. Cierre de sesión con revocación criptográfica de token en servidor
+app.post('/api/auth/logout', requerirAutenticacion(), (req, res) => {
+    authService.revocarToken(req.authToken);
+    return res.json({
+        ok: true,
+        mensaje: 'Sesión cerrada y token revocado correctamente.'
+    });
 });
 
 // 2. Obtener la Matriz Dinámica ACL completa (Filas: Roles / Columnas: Permisos)
@@ -806,24 +771,12 @@ app.get('/api/reservas/:id/credencial.pdf', async (req, res) => {
     }
 });
 
-// Descargar credencial activa en PDF del comerciante autenticado
-app.get('/api/reservas/mi-credencial/pdf', async (req, res) => {
+// Descargar credencial activa en PDF del comerciante autenticado (solo cabecera Bearer)
+app.get('/api/reservas/mi-credencial/pdf', requerirAutenticacion(), async (req, res) => {
     try {
-        // Soporte para token por query param (descarga directa) o cabecera Authorization
-        let token = req.query.token;
-        if (!token && req.headers.authorization && req.headers.authorization.startsWith('Bearer ')) {
-            token = req.headers.authorization.split(' ')[1];
-        }
-
-        let id_comerciante = null;
-        if (token) {
-            const dec = authService.verificarToken(token);
-            if (dec && dec.id_usuario) {
-                id_comerciante = resolverIdComercianteAutenticado(dec);
-            }
-        }
+        const id_comerciante = resolverIdComercianteAutenticado(req.usuario);
         if (!id_comerciante) {
-            return res.status(401).json({ ok: false, error: 'Debe iniciar sesión con una cuenta válida para descargar su credencial.' });
+            return res.status(401).json({ ok: false, error: 'Debe iniciar sesión con una cuenta de comerciante válida para descargar su credencial.' });
         }
 
         const reserva = (db.reservas || []).find(r =>
@@ -1283,21 +1236,9 @@ app.post('/api/pagos/voucher', requerirPermiso('PAGOS_SUBIR_VOUCHER'), async (re
 });
 
 // 2. Consultar comprobante y tiempo restante de una reserva (Protegido por sesión: titular o validador)
-app.get('/api/pagos/reserva/:id_reserva', async (req, res) => {
+app.get('/api/pagos/reserva/:id_reserva', requerirAutenticacion(), async (req, res) => {
     try {
-        const authHeader = req.headers['authorization'];
-        if (!authHeader) {
-            return res.status(401).json({ ok: false, error: 'No autorizado. Debe iniciar sesión.' });
-        }
-        let payload;
-        try {
-            payload = JSON.parse(Buffer.from(authHeader.replace('Bearer ', ''), 'base64').toString('utf8'));
-            if (payload.exp && Date.now() > payload.exp) {
-                return res.status(401).json({ ok: false, error: 'Sesión expirada.' });
-            }
-        } catch (_) {
-            return res.status(401).json({ ok: false, error: 'Token de autenticación inválido.' });
-        }
+        const payload = req.usuario;
 
         const idReserva = parseInt(req.params.id_reserva, 10);
         const reserva = (db.reservas || []).find(r => r.id_reserva === idReserva);
@@ -1414,36 +1355,6 @@ app.post('/api/pagos/:id_pago/conciliar', requerirPermiso('PAGOS_VALIDAR'), asyn
 // ============================================================================
 // ENDPOINTS: REGISTRO MÓVIL DE ACTAS DE INFRACCIÓN (FSAH-12 / HU-09 - Erik Ayala)
 // ============================================================================
-
-function requerirAccesoFiscalizacion(req, res, next) {
-    const authHeader = req.headers['authorization'];
-    if (!authHeader) {
-        return res.status(401).json({ ok: false, error: 'No autorizado. Debe iniciar sesión.' });
-    }
-    try {
-        const token = authHeader.replace('Bearer ', '');
-        const payload = JSON.parse(Buffer.from(token, 'base64').toString('utf8'));
-        if (payload.exp && Date.now() > payload.exp) {
-            return res.status(401).json({ ok: false, error: 'Sesión expirada.' });
-        }
-        const permitido =
-            aclService.verificarPermiso(payload.id_rol, 'ACTAS_LEVANTAR_SANCION') ||
-            aclService.verificarPermiso(payload.id_rol, 'QR_ESCANEAR_MOVIL') ||
-            aclService.verificarPermiso(payload.id_rol, 'AUDITORIA_CONSULTAR');
-
-        if (!permitido) {
-            return res.status(403).json({
-                ok: false,
-                error: 'Acceso Denegado (403 Forbidden)',
-                mensaje: 'Su rol no cuenta con permisos de fiscalización o auditoría en la Matriz ACL.'
-            });
-        }
-        req.usuario = payload;
-        next();
-    } catch (_) {
-        return res.status(401).json({ ok: false, error: 'Token inválido.' });
-    }
-}
 
 // 1. Catálogo oficial de infracciones tipificadas
 app.get('/api/infracciones/catalogo', (req, res) => {

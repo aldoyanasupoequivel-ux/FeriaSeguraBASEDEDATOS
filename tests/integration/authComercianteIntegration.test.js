@@ -181,9 +181,11 @@ describe('FSAH-15: Integracion de Autenticacion y Rol COMERCIANTE en PostgreSQL'
         expect(data.data.permisos).toContain('PUESTO_POSTULAR');
         expect(data.data.permisos).toContain('COMERCIANTE_REGISTRAR');
 
-        // Token decodificado contiene id_comerciante
+        // Token firmado (header.payload.signature) contiene id_comerciante
         tokenComerciante = data.data.token;
-        const payloadToken = JSON.parse(Buffer.from(tokenComerciante, 'base64').toString('utf8'));
+        const partesToken = tokenComerciante.split('.');
+        expect(partesToken.length).toBe(3);
+        const payloadToken = JSON.parse(Buffer.from(partesToken[1], 'base64url').toString('utf8'));
         expect(payloadToken.id_rol).toBe(4);
         expect(payloadToken.id_comerciante).toBe(idComercianteCreado);
     });

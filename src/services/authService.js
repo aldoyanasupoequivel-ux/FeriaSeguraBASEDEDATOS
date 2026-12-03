@@ -5,11 +5,29 @@
 // Con compatibilidad estricta para cuentas semilla demo autorizadas por Aldo
 // ============================================================================
 
+const crypto = require('crypto');
 const { db } = require('../db');
 const aclService = require('./aclService');
 const connection = require('../db/connection');
 const { verificarPassword } = require('./passwordService');
 const securityConfig = require('../config/securityConfig');
+
+const TOKEN_TTL_MS = 8 * 60 * 60 * 1000;
+const revokedJtis = new Map();
+
+function base64UrlEncode(input) {
+    const buf = Buffer.isBuffer(input) ? input : Buffer.from(String(input), 'utf8');
+    return buf.toString('base64').replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+}
+
+function base64UrlDecode(str) {
+    if (typeof str !== 'string' || !/^[A-Za-z0-9_-]+$/.test(str)) {
+        throw new Error('Formato base64url inválido');
+    }
+    const pad = str.length % 4 === 0 ? '' : '='.repeat(4 - (str.length % 4));
+    const b64 = str.replace(/-/g, '+').replace(/_/g, '/') + pad;
+    return Buffer.from(b64, 'base64');
+}
 
 // Cuentas semilla conocidas y autorizadas exclusivamente para demostración
 const CUENTAS_SEMILLA_DEMO = Object.freeze([
@@ -251,15 +269,14 @@ class AuthService {
         // 8. Auditoría de inicio de sesión exitoso
         this._registrarAuditoria(usuario.identificador, 'LOGIN_EXITOSO', `Inicio de sesión exitoso como ${nombreRol} (${usuario.tipo_identificador}).`);
 
-        // 9. Token de sesión con id_comerciante único y aislado por ciudadano
+        // 9. Token de sesión firmado criptográficamente (HMAC-SHA256)
         const idComerciante = perfilComerciante ? perfilComerciante.id_comerciante : undefined;
-        const token = Buffer.from(JSON.stringify({
+        const token = this.generarToken({
             id_usuario: usuario.id_usuario,
             identificador: usuario.identificador,
             id_rol: usuario.id_rol,
-            id_comerciante: idComerciante,
-            exp: Date.now() + 8 * 60 * 60 * 1000 // 8 horas
-        })).toString('base64');
+            id_comerciante: idComerciante
+        });
 
         return {
             token,
@@ -303,27 +320,149 @@ class AuthService {
     }
 
     /**
-     * Genera un token base64 para sesiones y pruebas
+     * Genera un token firmado criptográficamente con HMAC-SHA256 (header.payload.signature)
      */
-    generarToken(payload) {
-        return Buffer.from(JSON.stringify({
-            ...payload,
-            exp: payload.exp || Date.now() + 8 * 60 * 60 * 1000
-        })).toString('base64');
+    generarToken(payload = {}) {
+        const now = Date.now();
+        const header = { alg: 'HS256', typ: 'FS_AUTH' };
+        const claims = {
+            id_usuario: payload.id_usuario,
+            identificador: payload.identificador,
+            id_rol: payload.id_rol,
+            jti: payload.jti || crypto.randomBytes(12).toString('hex'),
+            iat: payload.iat || now,
+            exp: payload.exp || (now + TOKEN_TTL_MS)
+        };
+        if (payload.id_comerciante !== undefined) {
+            claims.id_comerciante = payload.id_comerciante;
+        }
+
+        const headerB64 = base64UrlEncode(JSON.stringify(header));
+        const payloadB64 = base64UrlEncode(JSON.stringify(claims));
+        const signingInput = `${headerB64}.${payloadB64}`;
+        const signature = crypto
+            .createHmac('sha256', securityConfig.getAuthTokenSecret())
+            .update(signingInput)
+            .digest();
+        const sigB64 = base64UrlEncode(signature);
+        return `${signingInput}.${sigB64}`;
     }
 
     /**
-     * Verifica y decodifica un token
+     * Verifica firma HMAC-SHA256, estructura, expiración y revocación del token
      */
     verificarToken(token) {
         try {
-            if (!token) return null;
-            const payload = JSON.parse(Buffer.from(token, 'base64').toString('utf8'));
-            if (payload.exp && Date.now() > payload.exp) return null;
+            if (typeof token !== 'string' || !token.trim()) return null;
+            const parts = token.trim().split('.');
+            if (parts.length !== 3 || parts.some(p => !p)) return null;
+
+            const [headerB64, payloadB64, sigB64] = parts;
+            const header = JSON.parse(base64UrlDecode(headerB64).toString('utf8'));
+            if (!header || header.alg !== 'HS256' || header.typ !== 'FS_AUTH') {
+                return null;
+            }
+
+            const signingInput = `${headerB64}.${payloadB64}`;
+            const expectedSig = crypto
+                .createHmac('sha256', securityConfig.getAuthTokenSecret())
+                .update(signingInput)
+                .digest();
+            const providedSig = base64UrlDecode(sigB64);
+
+            if (providedSig.length !== expectedSig.length) return null;
+            if (!crypto.timingSafeEqual(providedSig, expectedSig)) return null;
+
+            const payload = JSON.parse(base64UrlDecode(payloadB64).toString('utf8'));
+            if (!payload || typeof payload !== 'object') return null;
+            if (!payload.id_usuario || !payload.identificador || !payload.id_rol) return null;
+            if (typeof payload.exp !== 'number' || !Number.isFinite(payload.exp) || Date.now() > payload.exp) {
+                return null;
+            }
+
+            if (payload.jti && revokedJtis.has(payload.jti)) {
+                return null;
+            }
+
             return payload;
         } catch {
             return null;
         }
+    }
+
+    /**
+     * Revoca un token en servidor (cierre de sesión)
+     */
+    revocarToken(token) {
+        const payload = this.verificarToken(token);
+        if (!payload) return false;
+        if (payload.jti) {
+            const now = Date.now();
+            if (revokedJtis.size > 1000) {
+                for (const [jti, exp] of revokedJtis.entries()) {
+                    if (exp <= now) revokedJtis.delete(jti);
+                }
+            }
+            revokedJtis.set(payload.jti, payload.exp);
+        }
+        this._registrarAuditoria(payload.identificador, 'LOGOUT_EXITOSO', `Cierre de sesión para ${payload.identificador}.`);
+        return true;
+    }
+
+    /**
+     * Verifica desde el servidor que el usuario siga activo y obtiene su rol vigente
+     */
+    async resolverUsuarioActivo(payload) {
+        if (!payload || !payload.id_usuario) {
+            return { activo: false, motivo: 'Identidad de token incompleta.' };
+        }
+
+        const idUsuario = Number(payload.id_usuario);
+        try {
+            const res = await connection.query(
+                'SELECT id_usuario, identificador, id_rol, activo, tipo_identificador FROM usuarios WHERE id_usuario = $1 LIMIT 1',
+                [idUsuario]
+            );
+            if (res && res.rowCount > 0) {
+                const row = res.rows[0];
+                if (!row.activo) {
+                    return { activo: false, motivo: 'Cuenta inhabilitada por la administración municipal.' };
+                }
+                return {
+                    activo: true,
+                    id_usuario: row.id_usuario,
+                    identificador: row.identificador,
+                    id_rol: Number(row.id_rol),
+                    tipo_identificador: row.tipo_identificador
+                };
+            }
+        } catch (_) {
+            if (securityConfig.isProduction()) {
+                return { activo: false, motivo: 'No se pudo validar el estado de la cuenta.' };
+            }
+        }
+
+        // Respaldo en memoria para cuentas semilla / pruebas unitarias sin registro en PG
+        if (!securityConfig.isProduction() && Array.isArray(db.usuarios)) {
+            const userMem = db.usuarios.find(u =>
+                Number(u.id_usuario) === idUsuario &&
+                String(u.identificador).toLowerCase() === String(payload.identificador).toLowerCase()
+            );
+            if (userMem) {
+                if (userMem.activo === false) {
+                    return { activo: false, motivo: 'Cuenta inhabilitada.' };
+                }
+                return {
+                    activo: true,
+                    id_usuario: userMem.id_usuario,
+                    identificador: userMem.identificador,
+                    id_rol: Number(userMem.id_rol),
+                    tipo_identificador: userMem.tipo_identificador
+                };
+            }
+        }
+
+        return { activo: false, motivo: 'Usuario no registrado o sesión revocada.' };
     }
 
     /**
