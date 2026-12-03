@@ -5,10 +5,12 @@
 // Criterio 2: Denegación formal con mensaje exacto si no está AUTORIZADO
 // ============================================================================
 
-const app = require('../server');
-const { db } = require('../src/db');
-const authService = require('../src/services/authService');
-const credencialService = require('../src/services/credencialService');
+const app = require('../../server');
+const { db } = require('../../src/db');
+const authService = require('../../src/services/authService');
+const credencialService = require('../../src/services/credencialService');
+const auditoriaService = require('../../src/services/auditoriaService');
+const { closePool } = require('../../src/db/connection');
 
 describe('FSAH-10: Integración HTTP de Emisión de Credencial y Validación TUPA', () => {
     let server;
@@ -53,6 +55,8 @@ describe('FSAH-10: Integración HTTP de Emisión de Credencial y Validación TUP
         if (server) {
             await new Promise((resolve) => server.close(resolve));
         }
+        await auditoriaService.esperarSincronizacionesPendientes();
+        await closePool();
     });
 
     describe('Criterio 2: Caso Borde - Intento de Descarga sin Pago Validado', () => {

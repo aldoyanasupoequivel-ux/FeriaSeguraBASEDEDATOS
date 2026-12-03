@@ -20,7 +20,15 @@
  * ============================================================================
  */
 
+jest.mock('../src/db/connection', () => ({
+    query: jest.fn().mockResolvedValue({ rows: [] }),
+    getClient: jest.fn(),
+    getPool: jest.fn(),
+    closePool: jest.fn().mockResolvedValue()
+}));
+
 const { db, reiniciarCatastro } = require('../src/db');
+const auditoriaService = require('../src/services/auditoriaService');
 const {
     MONTO_TUPA_ESTANDAR,
     registrarComprobanteTupa,
@@ -38,6 +46,10 @@ describe('HU-06 / FSAH-9: Carga y Validación de Pagos TUPA (Edson Huaman)', () 
     beforeEach(() => {
         reiniciarCatastro();
         if (!db.auditoria_seguridad) db.auditoria_seguridad = [];
+    });
+
+    afterAll(async () => {
+        await auditoriaService.esperarSincronizacionesPendientes();
     });
 
     // ========================================================================

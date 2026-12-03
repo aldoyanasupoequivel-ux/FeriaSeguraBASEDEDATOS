@@ -6,7 +6,15 @@
 //   - Criterio 2 (Validación de Tipificación): Impide envío sin infracción tipificada
 // ============================================================================
 
+jest.mock('../src/db/connection', () => ({
+    query: jest.fn().mockResolvedValue({ rows: [] }),
+    getClient: jest.fn(),
+    getPool: jest.fn(),
+    closePool: jest.fn().mockResolvedValue()
+}));
+
 const { db, reiniciarCatastro } = require('../src/db');
+const auditoriaService = require('../src/services/auditoriaService');
 const {
     listarCatalogoInfracciones,
     obtenerInfraccionPorTipo,
@@ -23,6 +31,10 @@ describe('HU-09 / FSAH-12: Registro móvil de actas de infracción con evidencia
     beforeEach(() => {
         reiniciarCatastro();
         db.actas_infraccion = [];
+    });
+
+    afterAll(async () => {
+        await auditoriaService.esperarSincronizacionesPendientes();
     });
 
     describe('1. Catálogo Oficial de Infracciones Tipificadas (Ordenanza Municipal MPH)', () => {

@@ -19,6 +19,13 @@
  * ============================================================================
  */
 
+jest.mock('../src/db/connection', () => ({
+    query: jest.fn().mockResolvedValue({ rows: [] }),
+    getClient: jest.fn(),
+    getPool: jest.fn(),
+    closePool: jest.fn().mockResolvedValue()
+}));
+
 const {
     parsearPayloadQR,
     obtenerArtefactosPorReserva,
@@ -31,8 +38,12 @@ const {
 } = require('../src/services/credencialService');
 
 const { db, reiniciarCatastro } = require('../src/db');
+const auditoriaService = require('../src/services/auditoriaService');
 
 describe('FSAH-11: Módulo Móvil de Fiscalización en Campo con Lector QR', () => {
+    afterAll(async () => {
+        await auditoriaService.esperarSincronizacionesPendientes();
+    });
 
     const inspectorTest = {
         id_usuario: 3,

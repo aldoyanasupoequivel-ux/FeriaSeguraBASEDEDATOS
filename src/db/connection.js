@@ -68,13 +68,29 @@ const poolConfig = {
     connectionTimeoutMillis: 5000
 };
 
-// Instancia singleton del pool de conexiones
-let pool = new Pool(poolConfig);
+// Instancia singleton del pool de conexiones (inicialización perezosa para aislar pruebas unitarias)
+let pool = null;
+let closingPromise = null;
 
-pool.on('error', (err) => {
-    // Registro de errores inesperados de conexion sin exponer credenciales
-    console.error('[ERROR] Error inesperado en el cliente inactivo del pool PostgreSQL:', err.message);
-});
+/**
+ * Obtiene (o inicializa si no existe) la instancia singleton del pool PostgreSQL.
+ * Rechaza nuevas operaciones mientras el pool está en proceso de cierre.
+ *
+ * @returns {import('pg').Pool} Pool de conexiones
+ */
+function getPool() {
+    if (closingPromise) {
+        throw new Error('El pool de conexiones PostgreSQL se encuentra en proceso de cierre.');
+    }
+    if (!pool) {
+        pool = new Pool(poolConfig);
+        pool.on('error', (err) => {
+            // Registro de errores inesperados de conexion sin exponer credenciales
+            console.error('[ERROR] Error inesperado en el cliente inactivo del pool PostgreSQL:', err.message);
+        });
+    }
+    return pool;
+}
 
 /**
  * Ejecuta una consulta parametrizada a traves del pool.
@@ -86,7 +102,7 @@ pool.on('error', (err) => {
 async function query(text, params) {
     const start = Date.now();
     try {
-        const res = await pool.query(text, params);
+        const res = await getPool().query(text, params);
         return res;
     } catch (err) {
         // Envolver el error manteniendo detalles SQLSTATE sin revelar contraseñas
@@ -102,16 +118,7 @@ async function query(text, params) {
  * @returns {Promise<import('pg').PoolClient>} Cliente de conexion PostgreSQL
  */
 async function getClient() {
-    return await pool.connect();
-}
-
-/**
- * Obtiene la referencia directa al pool actual.
- *
- * @returns {import('pg').Pool} Pool de conexiones
- */
-function getPool() {
-    return pool;
+    return await getPool().connect();
 }
 
 /**
@@ -121,8 +128,23 @@ function getPool() {
  * @returns {Promise<void>}
  */
 async function closePool() {
+    if (closingPromise) {
+        await closingPromise;
+        return;
+    }
     if (pool && !pool.ending) {
-        await pool.end();
+        const poolActual = pool;
+        closingPromise = (async () => {
+            try {
+                await poolActual.end();
+            } finally {
+                if (pool === poolActual) {
+                    pool = null;
+                }
+                closingPromise = null;
+            }
+        })();
+        await closingPromise;
     }
 }
 

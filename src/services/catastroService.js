@@ -5,6 +5,53 @@
 // ============================================================================
 
 const { db } = require('../db');
+const defaultConnection = require('../db/connection');
+
+let connectionAdapter = defaultConnection;
+const sincronizacionesPendientes = new Set();
+
+/**
+ * Permite inyectar un adaptador de conexión (mock en pruebas unitarias).
+ * @param {Object|null} adapter
+ */
+function setConnectionAdapter(adapter) {
+    connectionAdapter = adapter || defaultConnection;
+}
+
+/**
+ * Espera a que todas las sincronizaciones en segundo plano de catastro finalicen.
+ * @returns {Promise<void>}
+ */
+async function esperarSincronizacionesPendientes() {
+    while (sincronizacionesPendientes.size > 0) {
+        await Promise.allSettled([...sincronizacionesPendientes]);
+    }
+}
+
+/**
+ * Sincroniza una operación de catastro con PostgreSQL manejando errores explícitamente.
+ * @param {string} sql
+ * @param {Array<any>} params
+ * @returns {Promise<void>}
+ */
+function sincronizarCatastroPg(sql, params) {
+    if (!connectionAdapter || typeof connectionAdapter.query !== 'function') {
+        return Promise.resolve();
+    }
+    const syncPromise = Promise.resolve()
+        .then(() => connectionAdapter.query(sql, params))
+        .catch((err) => {
+            const esTestSinPg = process.env.NODE_ENV === 'test' && err && err.code === 'ECONNREFUSED';
+            if (!esTestSinPg) {
+                console.error('[CATASTRO-PG] Error al sincronizar catastro:', err ? (err.code || err.message) : 'Error desconocido');
+            }
+        })
+        .finally(() => {
+            sincronizacionesPendientes.delete(syncPromise);
+        });
+    sincronizacionesPendientes.add(syncPromise);
+    return syncPromise;
+}
 
 /**
  * Validar y registrar una nueva feria municipal autorizada por ordenanza.
@@ -65,15 +112,12 @@ function crearFeria(datos) {
     };
     db.sectores.push(sectorDefecto);
 
-    try {
-        const connection = require('../db/connection');
-        connection.query(
-            `INSERT INTO ferias (id_feria, nombre, ordenanza_municipal, fecha_inicio, fecha_fin, activa)
-             VALUES ($1, $2, $3, $4, $5, $6)
-             ON CONFLICT (id_feria) DO NOTHING`,
-            [nuevaFeria.id_feria, nuevaFeria.nombre, nuevaFeria.ordenanza_municipal, nuevaFeria.fecha_inicio, nuevaFeria.fecha_fin, nuevaFeria.activa]
-        ).catch(() => {});
-    } catch (_) {}
+    sincronizarCatastroPg(
+        `INSERT INTO ferias (id_feria, nombre, ordenanza_municipal, fecha_inicio, fecha_fin, activa)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         ON CONFLICT (id_feria) DO NOTHING`,
+        [nuevaFeria.id_feria, nuevaFeria.nombre, nuevaFeria.ordenanza_municipal, nuevaFeria.fecha_inicio, nuevaFeria.fecha_fin, nuevaFeria.activa]
+    );
 
     return nuevaFeria;
 }
@@ -128,10 +172,7 @@ function eliminarFeria(idFeria) {
     // Eliminar feria
     const feriaEliminada = db.ferias.splice(idx, 1)[0];
 
-    try {
-        const connection = require('../db/connection');
-        connection.query('DELETE FROM ferias WHERE id_feria = $1', [id]).catch(() => {});
-    } catch (_) {}
+    sincronizarCatastroPg('DELETE FROM ferias WHERE id_feria = $1', [id]);
 
     return { exito: true, mensaje: `Feria '${feriaEliminada.nombre}' eliminada correctamente.` };
 }
@@ -425,15 +466,12 @@ function generarPuestosMasivos(parametros) {
         puestosCreados.push(nuevoPuesto);
 
         // Si PostgreSQL está activo, insertar también en PostgreSQL
-        try {
-            const connection = require('../db/connection');
-            connection.query(
-                `INSERT INTO puestos (id_puesto, id_sector, codigo_puesto, ancho_m, largo_m, area_m2, precio_tupa, descripcion, latitud, longitud, estado)
-                 VALUES ($1, $2, $3, 2.00, 2.00, 4.00, $4, $5, $6, $7, 'DISPONIBLE')
-                 ON CONFLICT (codigo_puesto) DO NOTHING`,
-                [nuevoPuesto.id_puesto, nuevoPuesto.id_sector, nuevoPuesto.codigo_puesto, nuevoPuesto.precio_tupa, nuevoPuesto.descripcion, nuevoPuesto.latitud, nuevoPuesto.longitud]
-            ).catch(() => {});
-        } catch (_) {}
+        sincronizarCatastroPg(
+            `INSERT INTO puestos (id_puesto, id_sector, codigo_puesto, ancho_m, largo_m, area_m2, precio_tupa, descripcion, latitud, longitud, estado)
+             VALUES ($1, $2, $3, 2.00, 2.00, 4.00, $4, $5, $6, $7, 'DISPONIBLE')
+             ON CONFLICT (codigo_puesto) DO NOTHING`,
+            [nuevoPuesto.id_puesto, nuevoPuesto.id_sector, nuevoPuesto.codigo_puesto, nuevoPuesto.precio_tupa, nuevoPuesto.descripcion, nuevoPuesto.latitud, nuevoPuesto.longitud]
+        );
     }
 
     return {
@@ -608,11 +646,8 @@ async function eliminarPuesto(idPuesto, usuarioResponsable = 'ADMIN_MUNICIPAL') 
         throw new Error(`No se puede eliminar el puesto ${puesto.codigo_puesto} porque tiene una reserva activa o autorización.`);
     }
 
-    // Intentar borrar en PostgreSQL
-    try {
-        const connection = require('../db/connection');
-        await connection.query('DELETE FROM puestos WHERE id_puesto = $1', [id]);
-    } catch (_) {}
+    // Sincronizar eliminación en PostgreSQL
+    await sincronizarCatastroPg('DELETE FROM puestos WHERE id_puesto = $1', [id]);
 
     const idx = db.puestos.findIndex(p => p.id_puesto === id);
     if (idx !== -1) {
@@ -661,14 +696,11 @@ async function actualizarPuesto(idPuesto, datos, usuarioResponsable = 'ADMIN_MUN
     if (latitud !== undefined) puesto.latitud = Number(latitud);
     if (longitud !== undefined) puesto.longitud = Number(longitud);
 
-    // Intentar actualizar en PostgreSQL
-    try {
-        const connection = require('../db/connection');
-        await connection.query(
-            'UPDATE puestos SET precio_tupa = $1, descripcion = $2, latitud = $3, longitud = $4 WHERE id_puesto = $5',
-            [puesto.precio_tupa || 45.00, puesto.descripcion || '', puesto.latitud || null, puesto.longitud || null, id]
-        );
-    } catch (_) {}
+    // Sincronizar actualización en PostgreSQL
+    await sincronizarCatastroPg(
+        'UPDATE puestos SET precio_tupa = $1, descripcion = $2, latitud = $3, longitud = $4 WHERE id_puesto = $5',
+        [puesto.precio_tupa || 45.00, puesto.descripcion || '', puesto.latitud || null, puesto.longitud || null, id]
+    );
 
     // Auditoría
     if (!db.auditoria_seguridad) db.auditoria_seguridad = [];
@@ -718,15 +750,12 @@ function crearPuesto(datos, usuarioResponsable = 'ADMIN_MUNICIPAL') {
 
     db.puestos.push(nuevoPuesto);
 
-    try {
-        const connection = require('../db/connection');
-        connection.query(
-            `INSERT INTO puestos (id_puesto, id_sector, codigo_puesto, ancho_m, largo_m, area_m2, precio_tupa, descripcion, latitud, longitud, estado)
-             VALUES ($1, $2, $3, 2.00, 2.00, 4.00, $4, $5, $6, $7, 'DISPONIBLE')
-             ON CONFLICT (codigo_puesto) DO NOTHING`,
-            [nuevoPuesto.id_puesto, nuevoPuesto.id_sector, nuevoPuesto.codigo_puesto, nuevoPuesto.precio_tupa, nuevoPuesto.descripcion, nuevoPuesto.latitud, nuevoPuesto.longitud]
-        ).catch(() => {});
-    } catch (_) {}
+    sincronizarCatastroPg(
+        `INSERT INTO puestos (id_puesto, id_sector, codigo_puesto, ancho_m, largo_m, area_m2, precio_tupa, descripcion, latitud, longitud, estado)
+         VALUES ($1, $2, $3, 2.00, 2.00, 4.00, $4, $5, $6, $7, 'DISPONIBLE')
+         ON CONFLICT (codigo_puesto) DO NOTHING`,
+        [nuevoPuesto.id_puesto, nuevoPuesto.id_sector, nuevoPuesto.codigo_puesto, nuevoPuesto.precio_tupa, nuevoPuesto.descripcion, nuevoPuesto.latitud, nuevoPuesto.longitud]
+    );
 
     return nuevoPuesto;
 }
@@ -748,5 +777,7 @@ module.exports = {
     listarSectores,
     listarVias,
     listarFerias,
-    obtenerFeria
+    obtenerFeria,
+    setConnectionAdapter,
+    esperarSincronizacionesPendientes
 };
