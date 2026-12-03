@@ -28,20 +28,66 @@ const QRCode = require('qrcode');
 const { PDFDocument, rgb, StandardFonts } = require('pdf-lib');
 
 const LOGO_FERIASEGURA_PATH = path.join(__dirname, '..', '..', 'public', 'assets', 'logocompleto.png');
-let logoFeriaSeguraCache = null;
+const LOGO_MUNI_PATH = path.join(__dirname, '..', '..', 'public', 'assets', 'logomuni.png');
+const WATERMARK_PATH = path.join(__dirname, '..', '..', 'public', 'assets', 'fondo_watermark.png');
 
-function obtenerBufferLogoFeriaSegura() {
-    if (logoFeriaSeguraCache !== null) return logoFeriaSeguraCache;
+const assetBufferCache = new Map();
+
+function cargarAssetPng(filePath) {
+    if (assetBufferCache.has(filePath)) return assetBufferCache.get(filePath);
     try {
-        if (fs.existsSync(LOGO_FERIASEGURA_PATH)) {
-            logoFeriaSeguraCache = fs.readFileSync(LOGO_FERIASEGURA_PATH);
-        } else {
-            logoFeriaSeguraCache = false;
+        if (fs.existsSync(filePath)) {
+            const buf = fs.readFileSync(filePath);
+            assetBufferCache.set(filePath, buf);
+            return buf;
         }
     } catch {
-        logoFeriaSeguraCache = false;
+        // fallback silencioso si el archivo no existe en entornos de prueba aislados
     }
-    return logoFeriaSeguraCache;
+    assetBufferCache.set(filePath, false);
+    return false;
+}
+
+/**
+ * Dibuja un rectángulo con esquinas redondeadas usando SVG path en pdf-lib.
+ */
+function drawRoundedRect(page, x, y, w, h, r, { color, borderColor, borderWidth = 0 } = {}) {
+    const rad = Math.min(r, w / 2, h / 2);
+    const d = [
+        `M ${rad} 0`,
+        `L ${w - rad} 0`,
+        `Q ${w} 0 ${w} ${rad}`,
+        `L ${w} ${h - rad}`,
+        `Q ${w} ${h} ${w - rad} ${h}`,
+        `L ${rad} ${h}`,
+        `Q 0 ${h} 0 ${h - rad}`,
+        `L 0 ${rad}`,
+        `Q 0 0 ${rad} 0`,
+        'Z'
+    ].join(' ');
+
+    page.drawSvgPath(d, {
+        x,
+        y: y + h,
+        color,
+        borderColor,
+        borderWidth
+    });
+}
+
+function drawTopRoundedTab(page, x, y, w, h, r, color) {
+    const rad = Math.min(r, w / 2, h);
+    const d = [
+        `M ${rad} 0`,
+        `L ${w - rad} 0`,
+        `Q ${w} 0 ${w} ${rad}`,
+        `L ${w} ${h}`,
+        `L 0 ${h}`,
+        `L 0 ${rad}`,
+        `Q 0 0 ${rad} 0`,
+        'Z'
+    ].join(' ');
+    page.drawSvgPath(d, { x, y: y + h, color });
 }
 
 const QR_SECRET_KEY = process.env.QR_HMAC_SECRET || 'MPH_HUAMANGA_FERIA_SEGURA_2026_SECRET_KEY';
@@ -168,315 +214,444 @@ async function generarCredencialPDF(datos) {
     const page = pdfDoc.addPage([595.28, 841.89]);
     const { width, height } = page.getSize();
 
-    // Marco exterior de alta seguridad en oro heráldico Antique Gold
-    page.drawRectangle({
-        x: 25,
-        y: 25,
-        width: width - 50,
-        height: height - 50,
-        borderColor: C_GOLD,
-        borderWidth: 2
+    // Colores adicionales del diseño institucional moderno
+    const C_NAVY_DEEP = rgb(10 / 255, 42 / 255, 84 / 255);      // #0A2A54
+    const C_ORANGE_BRIGHT = rgb(245 / 255, 130 / 255, 32 / 255); // #F58220
+    const C_CREAM_SOFT = rgb(253 / 255, 248 / 255, 241 / 255);   // #FDF8F1
+    const C_CREAM_BORDER = rgb(244 / 255, 223 / 255, 198 / 255); // #F4DFC6
+    const C_ROW_TINT = rgb(242 / 255, 246 / 255, 251 / 255);     // #F2F6FB
+    const C_GREEN_BG = rgb(233 / 255, 247 / 255, 237 / 255);     // #E9F7ED
+    const C_GREEN_BORDER = rgb(187 / 255, 232 / 255, 200 / 255); // #BBE8C8
+    const C_GREEN_CHECK = rgb(62 / 255, 166 / 255, 75 / 255);    // #3EA64B
+    const C_PILL_CREAM = rgb(252 / 255, 240 / 255, 227 / 255);   // #FCF0E3
+    const C_DIVIDER = rgb(216 / 255, 224 / 255, 234 / 255);      // #D8E0EA
+    const C_SUBTITLE = rgb(100 / 255, 116 / 255, 139 / 255);     // #64748B
+
+    // =========================================================================
+    // 1. ENCABEZADO CURVO AZUL MARINO + ONDA NARANJA
+    // =========================================================================
+    const orangeWave = `M 0 0 L ${width} 0 L ${width} 86 Q ${width * 0.85} 102 ${width * 0.65} 88 Q ${width * 0.35} 68 0 88 Z`;
+    page.drawSvgPath(orangeWave, { x: 0, y: height, color: C_ORANGE_BRIGHT });
+
+    const navyWave = `M 0 0 L ${width} 0 L ${width} 76 Q ${width * 0.82} 90 ${width * 0.56} 76 Q ${width * 0.25} 62 0 82 Z`;
+    page.drawSvgPath(navyWave, { x: 0, y: height, color: C_NAVY_DEEP });
+
+    // Escudo Municipalidad Provincial de Huamanga (Izquierda)
+    const muniBuf = cargarAssetPng(LOGO_MUNI_PATH);
+    if (muniBuf) {
+        const muniImg = await pdfDoc.embedPng(muniBuf);
+        const s = Math.min(48 / muniImg.width, 52 / muniImg.height);
+        page.drawImage(muniImg, {
+            x: 24,
+            y: height - 66,
+            width: muniImg.width * s,
+            height: muniImg.height * s
+        });
+    }
+
+    page.drawText('MUNICIPALIDAD PROVINCIAL DE', {
+        x: 78,
+        y: height - 34,
+        size: 8.5,
+        font: fontRegular,
+        color: rgb(226 / 255, 232 / 255, 240 / 255)
+    });
+    page.drawText('HUAMANGA', {
+        x: 78,
+        y: height - 54,
+        size: 18,
+        font: fontBold,
+        color: C_WHITE
     });
 
-    // Marco interior fino en Deep Teal
-    page.drawRectangle({
-        x: 29,
-        y: 29,
-        width: width - 58,
-        height: height - 58,
-        borderColor: C_TEAL,
-        borderWidth: 0.75
+    page.drawLine({
+        start: { x: 230, y: height - 22 },
+        end: { x: 230, y: height - 58 },
+        color: rgb(148 / 255, 163 / 255, 184 / 255),
+        thickness: 0.8
     });
 
-    // Encabezado Institucional Sólido (Azul Marino Huamanga #0B315E)
-    const headerHeight = 84;
-    const headerY = height - 30 - headerHeight;
-    page.drawRectangle({
-        x: 30,
-        y: headerY,
-        width: width - 60,
-        height: headerHeight,
-        color: C_TEAL
+    page.drawText('SUBGERENCIA DE COMERCIO Y MERCADOS', {
+        x: 242,
+        y: height - 35,
+        size: 8.2,
+        font: fontRegular,
+        color: rgb(226 / 255, 232 / 255, 240 / 255)
+    });
+    page.drawText('SUBGERENCIA DE FISCALIZACIÓN', {
+        x: 242,
+        y: height - 50,
+        size: 8.2,
+        font: fontRegular,
+        color: rgb(226 / 255, 232 / 255, 240 / 255)
     });
 
-    // Logo Oficial FeriaSegura arriba a la derecha en la franja azul
-    const logoBuffer = obtenerBufferLogoFeriaSegura();
+    // Logo Oficial FeriaSegura (Derecha)
+    const logoBuffer = cargarAssetPng(LOGO_FERIASEGURA_PATH);
     if (logoBuffer) {
         const logoImg = await pdfDoc.embedPng(logoBuffer);
-        const maxLogoH = 62;
-        const maxLogoW = 104;
-        const scale = Math.min(maxLogoW / logoImg.width, maxLogoH / logoImg.height);
+        const scale = Math.min(106 / logoImg.width, 58 / logoImg.height);
         const logoW = logoImg.width * scale;
         const logoH = logoImg.height * scale;
         page.drawImage(logoImg, {
-            x: width - 30 - 12 - logoW,
-            y: headerY + (headerHeight - logoH) / 2,
+            x: width - 22 - logoW,
+            y: height - 14 - logoH,
             width: logoW,
             height: logoH
         });
     }
 
-    // Textos del Encabezado
-    page.drawText('MUNICIPALIDAD PROVINCIAL DE HUAMANGA', {
-        x: 35,
-        y: headerY + 62,
-        size: 10,
-        font: fontBold,
-        color: C_WHITE
+    // =========================================================================
+    // 2. TÍTULO DEL DOCUMENTO CON ÍCONO
+    // =========================================================================
+    const titleBlockY = height - 142;
+    drawRoundedRect(page, 34, titleBlockY, 36, 36, 9, {
+        color: C_PILL_CREAM,
+        borderColor: C_CREAM_BORDER,
+        borderWidth: 0.8
     });
-
-    page.drawText('SUBGERENCIA DE COMERCIO Y MERCADOS • SUBGERENCIA DE FISCALIZACIÓN', {
-        x: 35,
-        y: headerY + 48,
-        size: 8,
-        font: fontRegular,
-        color: rgb(217 / 255, 212 / 255, 199 / 255)
-    });
-
-    page.drawText('FICHA MUNICIPAL DE AUTORIZACIÓN TEMPORAL DE PUESTO', {
-        x: 35,
-        y: headerY + 30,
-        size: 13,
-        font: fontBold,
-        color: C_GOLD
-    });
-
-    page.drawText('CONFORME A LA LEY ORGÁNICA DE MUNICIPALIDADES N° 27972 Y NORMAS DE SEGURIDAD CENEPRED', {
-        x: 35,
-        y: headerY + 14,
-        size: 7.5,
-        font: fontRegular,
-        color: C_WHITE
-    });
-
-    // Banner Central del Código de Puesto
-    const bannerHeight = 60;
-    const bannerY = headerY - 14 - bannerHeight;
     page.drawRectangle({
         x: 45,
-        y: bannerY,
-        width: width - 90,
-        height: bannerHeight,
-        color: C_IVORY,
+        y: titleBlockY + 9,
+        width: 14,
+        height: 18,
         borderColor: C_GOLD,
+        borderWidth: 1.3
+    });
+    page.drawLine({ start: { x: 48, y: titleBlockY + 21 }, end: { x: 56, y: titleBlockY + 21 }, color: C_GOLD, thickness: 1.1 });
+    page.drawLine({ start: { x: 48, y: titleBlockY + 17 }, end: { x: 56, y: titleBlockY + 17 }, color: C_GOLD, thickness: 1.1 });
+    page.drawLine({ start: { x: 48, y: titleBlockY + 13 }, end: { x: 53, y: titleBlockY + 13 }, color: C_GOLD, thickness: 1.1 });
+
+    page.drawText('Ficha Municipal de Autorización Temporal de Puesto', {
+        x: 82,
+        y: titleBlockY + 19,
+        size: 16.5,
+        font: fontBold,
+        color: C_DARK
+    });
+    page.drawText('Conforme a la Ley Orgánica de Municipalidades N.° 27972 y normas de seguridad CENEPRED', {
+        x: 82,
+        y: titleBlockY + 4,
+        size: 8.8,
+        font: fontRegular,
+        color: C_SUBTITLE
+    });
+
+    // =========================================================================
+    // 3. TARJETA CREMA DEL CÓDIGO DE PUESTO Y ESTADO AUTORIZADO
+    // =========================================================================
+    const bannerH = 58;
+    const bannerY = titleBlockY - 18 - bannerH;
+    drawRoundedRect(page, 26, bannerY, width - 52, bannerH, 12, {
+        color: C_CREAM_SOFT,
+        borderColor: C_CREAM_BORDER,
         borderWidth: 1
     });
 
-    page.drawText('CODIGO OFICIAL DEL PUESTO REGULADO (2.00 m x 2.00 m)', {
-        x: 55,
-        y: bannerY + 44,
-        size: 8.5,
+    page.drawText('CÓDIGO OFICIAL DEL PUESTO REGULADO', {
+        x: 42,
+        y: bannerY + 33,
+        size: 9.2,
         font: fontBold,
+        color: C_NAVY_DEEP
+    });
+    page.drawText('(2.00 m x 2.00 m)', {
+        x: 42,
+        y: bannerY + 17,
+        size: 9.5,
+        font: fontRegular,
         color: C_GRAY
     });
 
-    page.drawText(String(datos.codigo_puesto || 'P-01'), {
-        x: 55,
-        y: bannerY + 22,
-        size: 20,
-        font: fontBold,
-        color: C_TEAL
+    page.drawLine({
+        start: { x: 256, y: bannerY + 12 },
+        end: { x: 256, y: bannerY + bannerH - 12 },
+        color: C_CREAM_BORDER,
+        thickness: 1.2
     });
 
-    page.drawText('[VALIDADO] ESTADO: AUTORIZADO (TASA TUPA CANCELADA Y VERIFICADA)', {
-        x: 55,
-        y: bannerY + 8,
-        size: 8,
+    page.drawText(String(datos.codigo_puesto || 'P-01'), {
+        x: 272,
+        y: bannerY + 18,
+        size: 25,
+        font: fontBold,
+        color: C_NAVY_DEEP
+    });
+
+    const badgeW = 166;
+    const badgeH = 40;
+    const badgeX = width - 26 - 14 - badgeW;
+    const badgeY = bannerY + (bannerH - badgeH) / 2;
+    drawRoundedRect(page, badgeX, badgeY, badgeW, badgeH, 9, {
+        color: C_GREEN_BG,
+        borderColor: C_GREEN_BORDER,
+        borderWidth: 0.9
+    });
+    page.drawCircle({ x: badgeX + 32, y: badgeY + 26, size: 7.5, color: C_GREEN_CHECK });
+    page.drawLine({ start: { x: badgeX + 28.5, y: badgeY + 26 }, end: { x: badgeX + 31.2, y: badgeY + 23.2 }, color: C_WHITE, thickness: 1.5 });
+    page.drawLine({ start: { x: badgeX + 31.2, y: badgeY + 23.2 }, end: { x: badgeX + 35.8, y: badgeY + 28.5 }, color: C_WHITE, thickness: 1.5 });
+
+    page.drawText('AUTORIZADO', {
+        x: badgeX + 46,
+        y: badgeY + 22,
+        size: 11.5,
         font: fontBold,
         color: C_GREEN
     });
+    page.drawText('Tasa TUPA cancelada y verificada', {
+        x: badgeX + 18,
+        y: badgeY + 7,
+        size: 7.4,
+        font: fontRegular,
+        color: C_GREEN
+    });
 
-    // Título de Sección de Datos
-    let curY = bannerY - 26;
-    page.drawText('DATOS DE LA ADJUDICACIÓN TEMPORAL', {
-        x: 45,
-        y: curY,
+    // =========================================================================
+    // 4. TARJETA "DATOS DE LA ADJUDICACIÓN TEMPORAL" (2 COLUMNAS CON FILAS)
+    // =========================================================================
+    const dataCardH = 190;
+    const dataCardY = bannerY - 38 - dataCardH;
+
+    drawTopRoundedTab(page, 26, dataCardY + dataCardH - 1, 286, 26, 10, C_NAVY_DEEP);
+    page.drawCircle({ x: 46, y: dataCardY + dataCardH + 14, size: 4, borderColor: C_WHITE, borderWidth: 1.1 });
+    page.drawLine({ start: { x: 40, y: dataCardY + dataCardH + 7 }, end: { x: 52, y: dataCardY + dataCardH + 7 }, color: C_WHITE, thickness: 1.1 });
+    page.drawText('Datos de la Adjudicación Temporal', {
+        x: 60,
+        y: dataCardY + dataCardH + 8,
         size: 11,
         font: fontBold,
-        color: C_TEAL
+        color: C_WHITE
     });
 
-    curY -= 6;
-    page.drawLine({
-        start: { x: 45, y: curY },
-        end: { x: width - 45, y: curY },
-        color: C_GOLD,
-        thickness: 1
+    drawRoundedRect(page, 26, dataCardY, width - 52, dataCardH, 11, {
+        color: C_WHITE,
+        borderColor: C_DIVIDER,
+        borderWidth: 1
     });
 
-    // Función auxiliar para renderizar campos
-    function drawField(label, value, x, y) {
-        page.drawText(label.toUpperCase(), {
-            x,
-            y,
-            size: 7.5,
-            font: fontBold,
-            color: C_GRAY
-        });
-        page.drawText(String(value || '-'), {
-            x,
-            y: y - 12,
-            size: 9.5,
+    const rowsLeft = [
+        { label: 'Titular Adjudicatario:', val: datos.titular || '-' },
+        { label: 'Feria Municipal:', val: datos.feria || '-' },
+        { label: 'Giro Comercial Autorizado:', val: datos.giro_comercial || 'GENERAL' },
+        { label: 'Vigencia de la Autorización:', val: `${datos.fecha_inicio || '-'} al ${datos.fecha_fin || '-'}` },
+        { label: 'Corredor de Evacuación:', val: 'Mínimo 3.00 m libre (CENEPRED)' }
+    ];
+    const rowsRight = [
+        { label: 'Documento de Identidad (DNI):', val: datos.dni || '-' },
+        { label: 'Ordenanza Municipal:', val: datos.ordenanza || '-' },
+        { label: 'Ubicación de Vía / Calle:', val: datos.ubicacion_calle || 'Vía Pública Autorizada' },
+        { label: 'Dimensión Reglamentaria:', val: '2.00 m x 2.00 m (Área: 4.00 m2)' },
+        { label: 'Nro. Recibo / Operación TUPA:', val: datos.nro_operacion_tupa || 'OP-2026-TUPA' }
+    ];
+
+    const rowH = 31;
+    const rowStartY = dataCardY + dataCardH - 12 - rowH;
+    const colW = (width - 52 - 32) / 2;
+
+    for (let i = 0; i < 5; i++) {
+        const ry = rowStartY - i * (rowH + 4);
+        const bg = i % 2 === 0 ? C_ROW_TINT : C_WHITE;
+
+        const lx = 36;
+        drawRoundedRect(page, lx, ry, colW, rowH, 6, { color: bg });
+        page.drawCircle({ x: lx + 12, y: ry + rowH / 2, size: 3.2, color: C_NAVY_DEEP });
+        page.drawText(rowsLeft[i].label, {
+            x: lx + 22,
+            y: ry + 18,
+            size: 7.4,
             font: fontRegular,
+            color: C_SUBTITLE
+        });
+        const leftVal = String(rowsLeft[i].val).slice(0, 38);
+        page.drawText(leftVal, {
+            x: lx + 22,
+            y: ry + 6,
+            size: 8.8,
+            font: fontBold,
+            color: C_DARK
+        });
+
+        const rx = 36 + colW + 12;
+        drawRoundedRect(page, rx, ry, colW, rowH, 6, { color: bg });
+        page.drawCircle({ x: rx + 12, y: ry + rowH / 2, size: 3.2, color: C_GOLD });
+        page.drawText(rowsRight[i].label, {
+            x: rx + 22,
+            y: ry + 18,
+            size: 7.4,
+            font: fontRegular,
+            color: C_SUBTITLE
+        });
+        const rightVal = String(rowsRight[i].val).slice(0, 38);
+        page.drawText(rightVal, {
+            x: rx + 22,
+            y: ry + 6,
+            size: 8.8,
+            font: fontBold,
             color: C_DARK
         });
     }
 
-    const col1X = 45;
-    const col2X = 310;
-    curY -= 20;
+    // =========================================================================
+    // 5. TARJETA DE CONTROL Y FISCALIZACIÓN + CÓDIGO QR HMAC-SHA256
+    // =========================================================================
+    const qrBoxH = 186;
+    const qrBoxY = dataCardY - 18 - qrBoxH;
 
-    drawField('Titular Adjudicatario:', datos.titular, col1X, curY);
-    drawField('Documento de Identidad (DNI):', datos.dni, col2X, curY);
-
-    curY -= 32;
-    drawField('Feria Municipal:', datos.feria, col1X, curY);
-    drawField('Ordenanza Municipal:', datos.ordenanza, col2X, curY);
-
-    curY -= 32;
-    drawField('Giro Comercial Autorizado:', datos.giro_comercial || 'GENERAL', col1X, curY);
-    drawField('Ubicación de Vía / Calle:', datos.ubicacion_calle || 'Vía Pública Autorizada', col2X, curY);
-
-    curY -= 32;
-    drawField('Vigencia de la Autorización:', `${datos.fecha_inicio || '-'} al ${datos.fecha_fin || '-'}`, col1X, curY);
-    drawField('Dimensión Reglamentaria:', '2.00 m x 2.00 m (Área: 4.00 m2)', col2X, curY);
-
-    curY -= 32;
-    drawField('Corredor de Evacuación:', 'Mínimo 3.00 m libre (Norma CENEPRED)', col1X, curY);
-    drawField('Nro. Recibo / Operación TUPA:', datos.nro_operacion_tupa || 'OP-2026-TUPA', col2X, curY);
-
-    // Bloque del Código QR Criptográfico y Fiscalización
-    const qrBoxHeight = 185;
-    const qrBoxY = curY - 30 - qrBoxHeight;
-
-    page.drawRectangle({
-        x: 45,
-        y: qrBoxY,
-        width: width - 90,
-        height: qrBoxHeight,
+    drawRoundedRect(page, 26, qrBoxY, width - 52, qrBoxH, 12, {
         color: C_WHITE,
-        borderColor: C_BORDER,
+        borderColor: C_DIVIDER,
         borderWidth: 1
     });
 
-    // Dibujar el código QR generado
     page.drawImage(qrImage, {
-        x: 55,
-        y: qrBoxY + 12,
+        x: 42,
+        y: qrBoxY + 13,
         width: 160,
         height: 160
     });
 
-    // Texto explicativo del QR
-    const qrTextX = 230;
-    page.drawText('CONTROL Y FISCALIZACIÓN EN VÍA PÚBLICA', {
-        x: qrTextX,
-        y: qrBoxY + 160,
-        size: 10,
+    page.drawLine({
+        start: { x: 216, y: qrBoxY + 18 },
+        end: { x: 216, y: qrBoxY + qrBoxH - 18 },
+        color: C_DIVIDER,
+        thickness: 0.9
+    });
+
+    const qrTextX = 232;
+    page.drawCircle({ x: qrTextX + 9, y: qrBoxY + 158, size: 9, borderColor: C_NAVY_DEEP, borderWidth: 1.2 });
+    page.drawLine({ start: { x: qrTextX + 5.5, y: qrBoxY + 158 }, end: { x: qrTextX + 8.2, y: qrBoxY + 155.3 }, color: C_NAVY_DEEP, thickness: 1.3 });
+    page.drawLine({ start: { x: qrTextX + 8.2, y: qrBoxY + 155.3 }, end: { x: qrTextX + 12.8, y: qrBoxY + 160.5 }, color: C_NAVY_DEEP, thickness: 1.3 });
+
+    page.drawText('Control y Fiscalización en Vía Pública', {
+        x: qrTextX + 25,
+        y: qrBoxY + 153,
+        size: 12.2,
         font: fontBold,
-        color: C_TEAL
+        color: C_NAVY_DEEP
     });
 
     page.drawText('Este documento contiene un código QR firmado con tecnología', {
         x: qrTextX,
-        y: qrBoxY + 144,
-        size: 8.2,
+        y: qrBoxY + 132,
+        size: 8.6,
         font: fontRegular,
         color: C_DARK
     });
     page.drawText('criptográfica HMAC-SHA256 para validación por inspectores.', {
         x: qrTextX,
-        y: qrBoxY + 132,
-        size: 8.2,
+        y: qrBoxY + 119,
+        size: 8.6,
         font: fontRegular,
         color: C_DARK
     });
 
-    page.drawText('1. Exhiba esta ficha en un lugar visible de su casillero.', {
-        x: qrTextX,
-        y: qrBoxY + 104,
-        size: 8,
-        font: fontRegular,
-        color: C_GRAY
-    });
-    page.drawText('2. DNI intransferible (Prohibido traspaso o subarriendo).', {
-        x: qrTextX,
-        y: qrBoxY + 88,
-        size: 8,
-        font: fontRegular,
-        color: C_GRAY
-    });
-    page.drawText('3. Respete el pasaje peatonal libre de 3.00 m (Defensa Civil).', {
-        x: qrTextX,
-        y: qrBoxY + 72,
-        size: 8,
-        font: fontRegular,
-        color: C_GRAY
+    const reglasQr = [
+        'Exhiba esta ficha en un lugar visible de su casillero.',
+        'DNI intransferible (Prohibido traspaso o subarriendo).',
+        'Respete el pasaje peatonal libre de 3.00 m (Defensa Civil).'
+    ];
+    reglasQr.forEach((texto, idx) => {
+        const yItem = qrBoxY + 95 - idx * 17;
+        page.drawCircle({ x: qrTextX + 6, y: yItem + 3, size: 5.5, color: C_GREEN_CHECK });
+        page.drawLine({ start: { x: qrTextX + 3.5, y: yItem + 3 }, end: { x: qrTextX + 5.5, y: yItem + 1 }, color: C_WHITE, thickness: 1.2 });
+        page.drawLine({ start: { x: qrTextX + 5.5, y: yItem + 1 }, end: { x: qrTextX + 8.8, y: yItem + 5 }, color: C_WHITE, thickness: 1.2 });
+        page.drawText(texto, {
+            x: qrTextX + 18,
+            y: yItem,
+            size: 8.4,
+            font: fontRegular,
+            color: C_GRAY
+        });
     });
 
-    const firmaCorta = payloadFirmado.firma_digital ? payloadFirmado.firma_digital.substring(0, 36) : '';
-    page.drawText(`FIRMA DIGITAL: ${firmaCorta}...`, {
-        x: qrTextX,
-        y: qrBoxY + 36,
-        size: 7.5,
+    const firmaCorta = payloadFirmado.firma_digital
+        ? `${payloadFirmado.firma_digital.substring(0, 18)}...${payloadFirmado.firma_digital.slice(-8)}`
+        : '';
+    drawRoundedRect(page, qrTextX, qrBoxY + 18, width - 26 - 16 - qrTextX, 26, 7, {
+        color: C_PILL_CREAM,
+        borderColor: C_CREAM_BORDER,
+        borderWidth: 0.7
+    });
+    page.drawText(`Firma digital:  ${firmaCorta}`, {
+        x: qrTextX + 12,
+        y: qrBoxY + 27,
+        size: 8.6,
         font: fontBold,
-        color: C_GOLD
+        color: rgb(180 / 255, 83 / 255, 9 / 255)
     });
 
-    // Firmas y Sellos Institucionales
-    const sellosY = qrBoxY - 50;
+    // =========================================================================
+    // 6. MARCA DE AGUA DE AYACUCHO + FIRMAS INSTITUCIONALES
+    // =========================================================================
+    const wmBuf = cargarAssetPng(WATERMARK_PATH);
+    if (wmBuf) {
+        const wmImg = await pdfDoc.embedPng(wmBuf);
+        const wmW = width;
+        const wmH = Math.min(125, (wmImg.height / wmImg.width) * wmW);
+        page.drawImage(wmImg, {
+            x: 0,
+            y: 34,
+            width: wmW,
+            height: wmH
+        });
+    }
 
-    // Sello 1: Comercio y Mercados
-    page.drawLine({
-        start: { x: 75, y: sellosY },
-        end: { x: 235, y: sellosY },
-        color: C_GRAY,
-        thickness: 1
-    });
+    const sellosY = qrBoxY - 62;
+    page.drawLine({ start: { x: 52, y: sellosY }, end: { x: 256, y: sellosY }, color: C_NAVY_DEEP, thickness: 1 });
     page.drawText('SUBGERENCIA DE COMERCIO Y MERCADOS', {
-        x: 75,
-        y: sellosY - 14,
-        size: 7.5,
+        x: 68,
+        y: sellosY - 15,
+        size: 8.4,
         font: fontBold,
         color: C_DARK
     });
-    page.drawText('Vo. Bo. Administración Ferial', {
-        x: 105,
-        y: sellosY - 26,
-        size: 7,
+    page.drawText('V° B°. Administración Ferial', {
+        x: 108,
+        y: sellosY - 28,
+        size: 7.8,
         font: fontRegular,
-        color: C_GRAY
+        color: C_SUBTITLE
     });
 
-    // Sello 2: Fiscalización
-    page.drawLine({
-        start: { x: 335, y: sellosY },
-        end: { x: 495, y: sellosY },
-        color: C_GRAY,
-        thickness: 1
-    });
+    page.drawLine({ start: { x: 339, y: sellosY }, end: { x: 543, y: sellosY }, color: C_NAVY_DEEP, thickness: 1 });
     page.drawText('SUBGERENCIA DE FISCALIZACIÓN', {
-        x: 350,
-        y: sellosY - 14,
-        size: 7.5,
+        x: 372,
+        y: sellosY - 15,
+        size: 8.4,
         font: fontBold,
         color: C_DARK
     });
     page.drawText('Control y Seguridad Ciudadana', {
-        x: 355,
-        y: sellosY - 26,
-        size: 7,
+        x: 386,
+        y: sellosY - 28,
+        size: 7.8,
         font: fontRegular,
-        color: C_GRAY
+        color: C_SUBTITLE
     });
 
-    // Pie de página oficial
-    page.drawText(`FeriaSegura Ayacucho Huamanga (C) 2026 - Emisión: ${new Date().toLocaleDateString('es-PE')} - ID: FSAH-${datos.id_reserva || '01'}`, {
-        x: 45,
-        y: 35,
-        size: 7,
+    // =========================================================================
+    // 7. PIE DE PÁGINA DIAGONAL AZUL MARINO + NARANJA
+    // =========================================================================
+    const footerH = 34;
+    page.drawRectangle({ x: 0, y: 0, width, height: footerH, color: C_NAVY_DEEP });
+    const orangeDiag = `M 340 0 L ${width} 0 L ${width} ${footerH} L 308 ${footerH} Z`;
+    page.drawSvgPath(orangeDiag, { x: 0, y: footerH, color: C_ORANGE_BRIGHT });
+
+    page.drawText('FeriaSegura Ayacucho - Huamanga  |  © 2026', {
+        x: 26,
+        y: 12,
+        size: 8.8,
         font: fontRegular,
-        color: C_GRAY
+        color: C_WHITE
+    });
+
+    const fechaEmision = new Date().toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    page.drawText(`Emisión: ${fechaEmision}   |   ID: FSAH-${datos.id_reserva || '01'}`, {
+        x: 372,
+        y: 12,
+        size: 8.8,
+        font: fontBold,
+        color: C_WHITE
     });
 
     const pdfBytes = await pdfDoc.save();
