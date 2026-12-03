@@ -25,6 +25,8 @@ const { validarImagenEvidencia } = require('../utils/uploadValidator');
 
 // Monto oficial estándar fijado por TUPA Municipal para ocupación temporal de vía
 const MONTO_TUPA_ESTANDAR = 45.00;
+const recibosEnProceso = new Set();
+const reservasPagoEnProceso = new Set();
 
 /**
  * Registra formalmente el comprobante de pago de la tasa TUPA para una reserva activa
@@ -122,7 +124,17 @@ async function registrarComprobanteTupa(idReserva, {
         throw error;
     }
 
-    // 6. Control de unicidad de comprobante (Evitar reutilización o doble uso de un mismo voucher)
+    // 6. Control atómico de unicidad de comprobante y exclusión mutua en proceso (PATCH-007)
+    if (recibosEnProceso.has(numReciboLimpio) || reservasPagoEnProceso.has(idReservaNum)) {
+        const error = new Error('Ya existe un registro de comprobante en curso para esta reserva o número de recibo.');
+        error.status = 409;
+        error.codigo = 'CONFLICTO_CONCURRENCIA_PAGO';
+        throw error;
+    }
+
+    recibosEnProceso.add(numReciboLimpio);
+    reservasPagoEnProceso.add(idReservaNum);
+    try {
     const comprobanteExistente = (db.pagos_tupa || []).find(p => 
         p.numero_recibo === numReciboLimpio && p.id_reserva !== idReservaNum
     );
@@ -216,6 +228,10 @@ async function registrarComprobanteTupa(idReserva, {
             estado_reserva: reserva.estado_reserva
         }
     };
+    } finally {
+        recibosEnProceso.delete(numReciboLimpio);
+        reservasPagoEnProceso.delete(idReservaNum);
+    }
 }
 
 /**
@@ -366,6 +382,20 @@ function conciliarPago(idPago, {
     }
 
     const accionUpper = String(accion).toUpperCase();
+
+    // Control de transición de estado (PATCH-007): impedir doble conciliación o reversión de pago ya conciliado
+    if (pago.estado_pago === 'CONCILIADO') {
+        const error = new Error(`El pago TUPA #${id} ya fue conciliado anteriormente y no puede modificarse.`);
+        error.status = 409;
+        error.codigo = 'PAGO_YA_CONCILIADO';
+        throw error;
+    }
+    if (pago.estado_pago !== 'PENDIENTE') {
+        const error = new Error(`El pago TUPA #${id} se encuentra en estado ${pago.estado_pago} y requiere un nuevo comprobante antes de conciliarse.`);
+        error.status = 409;
+        error.codigo = 'ESTADO_PAGO_INVALIDO';
+        throw error;
+    }
 
     if (accionUpper === 'APROBAR' || accionUpper === 'CONCILIAR') {
         pago.estado_pago = 'CONCILIADO';
