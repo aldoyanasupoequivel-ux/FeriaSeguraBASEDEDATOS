@@ -188,17 +188,32 @@ app.get('/api/auditoria', requerirPermiso('AUDITORIA_CONSULTAR'), (req, res) => 
     }
 });
 
-// 6.b Métricas Consolidadas para el Dashboard Superadmin (Estilo AdminLTE 4)
+// 6.b Métricas Consolidadas para el Dashboard Superadmin (Datos reales de la plataforma web)
 app.get('/api/superadmin/dashboard-metricas', requerirPermiso('AUDITORIA_CONSULTAR'), (req, res) => {
     try {
-        const totalUsuarios = (db.usuarios || []).length;
-        const totalFuncionarios = (db.funcionarios_perfil || []).length;
-        const totalComerciantes = (db.comerciantes || []).length;
+        const usuarios = db.usuarios || [];
+        const totalUsuarios = usuarios.length;
+        const totalSuperadmins = usuarios.filter(u => u.id_rol === 1).length;
+        const totalAdmins = usuarios.filter(u => u.id_rol === 2).length;
+        const totalFiscalizadores = usuarios.filter(u => u.id_rol === 3).length;
+        const totalFuncionarios = totalAdmins + totalFiscalizadores;
+        const totalComerciantes = usuarios.filter(u => u.id_rol === 4).length;
+
         const totalFerias = (db.ferias || []).length;
         const totalPuestos = (db.puestos || []).length;
         const puestosDisponibles = (db.puestos || []).filter(p => p.estado === 'DISPONIBLE').length;
-        const puestosReservados = (db.puestos || []).filter(p => p.estado === 'RESERVADO').length;
+        const puestosReservados = (db.puestos || []).filter(p => p.estado === 'RESERVADO' || p.estado === 'AUTORIZADO').length;
         const puestosBloqueados = (db.puestos || []).filter(p => p.estado === 'BLOQUEADO').length;
+
+        const reservasActivas = (db.reservas || []).filter(r => r.estado_reserva !== 'CANCELADO' && r.estado_reserva !== 'EXPIRADO').length;
+        const pagos = db.pagos_tupa || [];
+        const pagosConciliados = pagos.filter(p => p.estado_pago === 'CONCILIADO').length;
+        const pagosEnRevision = pagos.filter(p => p.estado_pago === 'PENDIENTE').length;
+        const recaudacionTotal = pagos
+            .filter(p => p.estado_pago === 'CONCILIADO')
+            .reduce((acc, p) => acc + Number(p.monto || 0), 0);
+        const totalActas = (db.actas_infraccion || []).length;
+
         const totalPermisosActivos = (db.matriz_acl_rol || []).filter(m => m.estado_switch === true).length;
         const totalEventosAuditoria = (db.auditoria_seguridad || []).length;
         const eventosRecientes = (db.auditoria_seguridad || []).slice(-6).reverse();
@@ -209,7 +224,10 @@ app.get('/api/superadmin/dashboard-metricas', requerirPermiso('AUDITORIA_CONSULT
                 usuarios: {
                     total: totalUsuarios,
                     funcionarios: totalFuncionarios,
-                    comerciantes: totalComerciantes
+                    comerciantes: totalComerciantes,
+                    superadmins: totalSuperadmins,
+                    administradores: totalAdmins,
+                    fiscalizadores: totalFiscalizadores
                 },
                 catastro: {
                     ferias: totalFerias,
@@ -218,12 +236,86 @@ app.get('/api/superadmin/dashboard-metricas', requerirPermiso('AUDITORIA_CONSULT
                     reservados: puestosReservados,
                     bloqueados: puestosBloqueados
                 },
+                operacion: {
+                    feriasActivas: totalFerias,
+                    reservasActivas,
+                    pagosConciliados,
+                    pagosEnRevision,
+                    recaudacionTotal: Number(recaudacionTotal.toFixed(2)),
+                    actasInfraccion: totalActas
+                },
+                plataforma: {
+                    estadoApi: 'OPERATIVO',
+                    motorDatos: process.env.DATABASE_URL ? 'PostgreSQL' : 'Memoria Local + ACL',
+                    uptimeSegundos: Math.floor(process.uptime())
+                },
                 seguridad: {
                     permisosActivos: totalPermisosActivos,
                     totalEventosAuditoria: totalEventosAuditoria
                 },
                 eventosRecientes
             }
+        });
+    } catch (err) {
+        return res.status(500).json({ ok: false, error: err.message });
+    }
+});
+
+// 6.c Directorio Unificado de Usuarios y Servidores (Búsqueda por DNI, Código Institucional o Nombre)
+app.get('/api/superadmin/usuarios', requerirPermiso('AUDITORIA_CONSULTAR'), (req, res) => {
+    try {
+        const q = (req.query.q || '').trim().toLowerCase();
+        const rolFiltro = (req.query.rol || 'TODOS').trim().toUpperCase();
+
+        const rolesMap = new Map((db.roles || []).map(r => [r.id_rol, r.nombre]));
+        let lista = (db.usuarios || []).map(u => {
+            const rolNombre = rolesMap.get(u.id_rol) || 'USUARIO';
+            const func = (db.funcionarios_perfil || []).find(f => f.id_usuario === u.id_usuario);
+            const com = (db.comerciantes || []).find(c => c.id_usuario === u.id_usuario || c.dni === u.identificador);
+
+            let areaOGiro = 'Oficina de Tecnologías de la Información';
+            let cargoOTelefono = 'Administrador de Seguridad';
+            if (func) {
+                areaOGiro = func.area_municipal || 'Municipalidad Provincial de Huamanga';
+                cargoOTelefono = func.cargo || 'Servidor Municipal';
+            } else if (com) {
+                areaOGiro = com.giro_comercial || 'Comercio Ferial';
+                cargoOTelefono = com.telefono ? `Tel: ${com.telefono}` : 'Comerciante Empadronado';
+            }
+
+            return {
+                id_usuario: u.id_usuario,
+                identificador: u.identificador,
+                tipo_identificador: u.tipo_identificador,
+                nombres: u.nombres,
+                apellidos: u.apellidos,
+                nombre_completo: `${u.nombres || ''} ${u.apellidos || ''}`.trim(),
+                email: u.email || '',
+                rol: rolNombre,
+                area_o_giro: areaOGiro,
+                cargo_o_telefono: cargoOTelefono,
+                activo: u.activo !== false
+            };
+        });
+
+        if (rolFiltro && rolFiltro !== 'TODOS') {
+            lista = lista.filter(u => u.rol === rolFiltro);
+        }
+
+        if (q) {
+            lista = lista.filter(u =>
+                String(u.identificador || '').toLowerCase().includes(q) ||
+                String(u.nombre_completo || '').toLowerCase().includes(q) ||
+                String(u.area_o_giro || '').toLowerCase().includes(q) ||
+                String(u.cargo_o_telefono || '').toLowerCase().includes(q) ||
+                String(u.rol || '').toLowerCase().includes(q)
+            );
+        }
+
+        return res.json({
+            ok: true,
+            total: lista.length,
+            data: lista
         });
     } catch (err) {
         return res.status(500).json({ ok: false, error: err.message });

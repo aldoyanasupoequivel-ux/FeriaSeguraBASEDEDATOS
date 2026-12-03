@@ -7,7 +7,7 @@
     <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
     <link rel="alternate icon" type="image/webp" href="/assets/logocompleto.webp">
     <link rel="preload" as="image" href="/assets/fondo.webp">
-    <link rel="stylesheet" href="styles.css?v=35">
+    <link rel="stylesheet" href="styles.css?v=36">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -715,27 +715,48 @@
 
                         <!-- Sección de Gráfica / Resumen y Flujo Reciente -->
                         <div class="lte-dashboard-split">
-                            <!-- Tarjeta Izquierda: Estado de Ocupación Ferial y Seguridad -->
+                            <!-- Tarjeta Izquierda: Estado General de la Plataforma Web -->
                             <div class="lte-card">
                                 <div class="lte-card-header">
-                                    <h4 class="lte-card-title"><svg class="ui-icon" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> Monitoreo de Seguridad y Control Territorial</h4>
-                                    <span class="lte-badge lte-badge-info">En Vivo</span>
+                                    <h4 class="lte-card-title"><svg class="ui-icon" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg> Estado General de la Plataforma Web</h4>
+                                    <span id="badge-salud-plataforma" class="lte-badge lte-badge-success">API Operativa</span>
                                 </div>
                                 <div class="lte-card-body">
-                                    <div class="lte-metric-bars">
+                                    <!-- 4 Mini-Métricas Reales de Uso de la App Web -->
+                                    <div class="sa-web-stats-grid">
+                                        <div class="sa-web-stat-item">
+                                            <span class="sa-web-stat-label">Ferias Activas</span>
+                                            <strong id="sa-stat-ferias" class="sa-web-stat-val">0</strong>
+                                        </div>
+                                        <div class="sa-web-stat-item">
+                                            <span class="sa-web-stat-label">Reservas Activas</span>
+                                            <strong id="sa-stat-reservas" class="sa-web-stat-val">0</strong>
+                                        </div>
+                                        <div class="sa-web-stat-item">
+                                            <span class="sa-web-stat-label">Recaudación TUPA</span>
+                                            <strong id="sa-stat-recaudacion" class="sa-web-stat-val sa-val-green">S/ 0.00</strong>
+                                        </div>
+                                        <div class="sa-web-stat-item">
+                                            <span class="sa-web-stat-label">Actas Emitidas</span>
+                                            <strong id="sa-stat-actas" class="sa-web-stat-val">0</strong>
+                                        </div>
+                                    </div>
+
+                                    <!-- Distribución Real de Cuentas en el Sistema -->
+                                    <div class="lte-metric-bars" style="margin-top:16px;">
                                         <div class="lte-metric-bar-item">
                                             <div class="lte-metric-bar-label">
-                                                <span>Disponibilidad de Puestos Feriales (2x2m)</span>
-                                                <strong id="bar-puestos-disp-txt">100%</strong>
+                                                <span>Comerciantes Empadronados (DNI)</span>
+                                                <strong id="bar-puestos-disp-txt">0% (0 cuentas)</strong>
                                             </div>
                                             <div class="lte-progress-track">
-                                                <div id="bar-puestos-disp" class="lte-progress-fill lte-fill-green" style="width: 100%;"></div>
+                                                <div id="bar-puestos-disp" class="lte-progress-fill lte-fill-green" style="width: 0%;"></div>
                                             </div>
                                         </div>
                                         <div class="lte-metric-bar-item">
                                             <div class="lte-metric-bar-label">
-                                                <span>Ocupación por Reservas Ciudadanas</span>
-                                                <strong id="bar-puestos-res-txt">0%</strong>
+                                                <span>Funcionarios Municipales (ADM / FIS)</span>
+                                                <strong id="bar-puestos-res-txt">0% (0 cuentas)</strong>
                                             </div>
                                             <div class="lte-progress-track">
                                                 <div id="bar-puestos-res" class="lte-progress-fill lte-fill-yellow" style="width: 0%;"></div>
@@ -743,16 +764,16 @@
                                         </div>
                                         <div class="lte-metric-bar-item">
                                             <div class="lte-metric-bar-label">
-                                                <span>Aislamiento de Seguridad CENEPRED / Hidrantes</span>
-                                                <strong id="bar-puestos-bloq-txt">0%</strong>
+                                                <span>Superadministración y Gobernanza</span>
+                                                <strong id="bar-puestos-bloq-txt">0% (0 cuentas)</strong>
                                             </div>
                                             <div class="lte-progress-track">
                                                 <div id="bar-puestos-bloq" class="lte-progress-fill lte-fill-red" style="width: 0%;"></div>
                                             </div>
                                         </div>
                                     </div>
-                                    <div class="lte-compliance-notice">
-                                        <span><svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Cumplimiento CENEPRED:</span> Vías con corredor libre mínimo de 3.00 m y puestos reglamentarios de 2.00 &times; 2.00 m.
+                                    <div class="lte-compliance-notice" id="sa-plataforma-footer-info">
+                                        <span><svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Servicio Web Activo:</span> Motor de datos en línea y trazabilidad ACL verificada.
                                     </div>
                                 </div>
                             </div>
@@ -810,16 +831,34 @@
                     </div>
 
                     <!-- ============================================================== -->
-                    <!-- VISTA 2: DIRECTORIO DE SERVIDORES PÚBLICOS                     -->
+                    <!-- VISTA 2: DIRECTORIO UNIFICADO DE USUARIOS Y SERVIDORES         -->
                     <!-- ============================================================== -->
                     <div id="tab-servidores" class="tab-pane hidden">
                         <div class="lte-card">
-                            <div class="lte-card-header">
-                                <div>
-                                    <h4 class="lte-card-title">Directorio Oficial de Servidores Municipales</h4>
-                                    <p class="lte-card-sub">Gestión de funcionarios con código institucional asignado (ADM / FIS).</p>
+                            <div class="lte-card-header lte-header-stack">
+                                <div style="display:flex; justify-content:space-between; align-items:center; width:100%; gap:12px; flex-wrap:wrap;">
+                                    <div>
+                                        <h4 class="lte-card-title">Directorio Unificado de Usuarios y Servidores</h4>
+                                        <p class="lte-card-sub">Busque cualquier ciudadano o funcionario por DNI, código institucional o nombre completo.</p>
+                                    </div>
+                                    <button id="btn-mostrar-modal-funcionario" class="lte-btn-primary">+ Registrar Servidor</button>
                                 </div>
-                                <button id="btn-mostrar-modal-funcionario" class="lte-btn-primary">+ Registrar Servidor</button>
+
+                                <!-- Buscador en tiempo real por DNI, Código o Nombre -->
+                                <div class="lte-audit-toolbar" style="margin-top:6px;">
+                                    <div class="lte-search-box">
+                                        <span class="lte-search-icon"><svg class="ui-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+                                        <input type="text" id="input-buscar-usuarios-sa" class="lte-input-search" placeholder="Buscar por DNI, código (ADM / FIS), nombre, apellido o giro...">
+                                    </div>
+                                    <select id="select-filtro-rol-usuarios-sa" class="lte-select-clean">
+                                        <option value="TODOS">Todos los Roles</option>
+                                        <option value="COMERCIANTE">Comerciantes (DNI)</option>
+                                        <option value="ADMIN_MUNICIPAL">Administradores Municipales</option>
+                                        <option value="FISCALIZADOR">Fiscalizadores</option>
+                                        <option value="SUPERADMIN">Superadministradores</option>
+                                    </select>
+                                    <span id="lbl-conteo-usuarios-sa" class="lte-badge lte-badge-info" style="white-space:nowrap;">0 usuarios</span>
+                                </div>
                             </div>
 
                             <!-- Formulario de Alta -->
@@ -864,11 +903,11 @@
                                 <table class="data-table lte-table">
                                     <thead>
                                         <tr>
-                                            <th>Código Institucional</th>
+                                            <th>DNI / Código</th>
                                             <th>Nombres y Apellidos</th>
                                             <th>Rol Asignado</th>
-                                            <th>Área de Adscripción</th>
-                                            <th>Cargo</th>
+                                            <th>Área / Giro Comercial</th>
+                                            <th>Cargo / Contacto</th>
                                             <th>Estado</th>
                                         </tr>
                                     </thead>
@@ -932,6 +971,11 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- ============================================================== -->
+                    <!-- VISTA 4: MÓDULOS OPERATIVOS EMBEBIDOS (CON SIDEBAR SIEMPRE FIJO) -->
+                    <!-- ============================================================== -->
+                    <div id="tab-operativo-embed" class="tab-pane sa-operativo-embed hidden"></div>
                 </div>
             </main>
         </section>
@@ -2860,6 +2904,6 @@
     <!-- Notificación Flotante con Diseño FeriaSegura -->
     <div id="toast-notificacion" class="toast-box toast-fs-card hidden" role="status" aria-live="polite"></div>
 
-    <script src="app.js?v=29"></script>
+    <script src="app.js?v=30"></script>
 </body>
 </html>

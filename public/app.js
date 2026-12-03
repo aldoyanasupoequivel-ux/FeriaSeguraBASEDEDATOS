@@ -202,11 +202,23 @@ document.addEventListener('DOMContentLoaded', () => {
             targetPane.classList.remove('hidden');
         }
 
+        // Si había un módulo operativo embebido, ocultarlo limpiamente sin perder el sidebar
+        const embedPane = document.getElementById('tab-operativo-embed');
+        if (embedPane && targetId !== 'tab-operativo-embed') {
+            embedPane.classList.add('hidden');
+            if (seccionOperativa) seccionOperativa.classList.add('hidden');
+            document.body.classList.remove('role-fiscalizador-mode');
+            if (typeof cerrarDrawerFiscalizador === 'function') cerrarDrawerFiscalizador();
+            if (intervalReloj24h) clearInterval(intervalReloj24h);
+            detenerEscanerFiscalizacion();
+            ocultarResultadosFiscalizacion();
+        }
+
         const breadcrumbTxt = document.getElementById('lte-breadcrumb-active');
         if (breadcrumbTxt) {
             if (targetId === 'tab-dashboard-kpi') breadcrumbTxt.innerText = 'Dashboard Ejecutivo';
             else if (targetId === 'tab-matriz-acl') breadcrumbTxt.innerText = 'Matriz de Acceso (ACL)';
-            else if (targetId === 'tab-servidores') breadcrumbTxt.innerText = 'Directorio de Servidores';
+            else if (targetId === 'tab-servidores') breadcrumbTxt.innerText = 'Directorio de Usuarios y Servidores';
             else if (targetId === 'tab-bitacora') breadcrumbTxt.innerText = 'Bitácora de Auditoría';
         }
 
@@ -261,23 +273,43 @@ document.addEventListener('DOMContentLoaded', () => {
         const headerGob = document.querySelector('.header-gob');
         const barraSa = document.getElementById('superadmin-barra-operativa');
         const boxFiscOp = document.getElementById('box-fiscalizacion-movil');
+        const embedPane = document.getElementById('tab-operativo-embed');
+        const breadcrumbTxt = document.getElementById('lte-breadcrumb-active');
 
-        // Salir de modo pantalla completa AdminLTE para mostrar vista operativa limpia
+        // Cerrar drawer móvil si estaba abierto, manteniendo el panel Superadmin y su sidebar visibles
         seccionSuperadmin.classList.remove('lte-mobile-drawer-open');
         const backdrop = document.getElementById('lte-sidebar-backdrop');
         if (backdrop) backdrop.classList.add('hidden');
 
-        seccionSuperadmin.classList.add('hidden');
-        seccionOperativa.classList.remove('hidden');
-        if (mainContainer) mainContainer.classList.remove('full-bleed-mode');
-        if (headerGob) headerGob.classList.remove('header-full-bleed');
-        if (barraSa) barraSa.classList.remove('hidden');
+        seccionSuperadmin.classList.remove('hidden');
+        if (mainContainer) mainContainer.classList.add('full-bleed-mode');
+        if (headerGob) headerGob.classList.add('header-full-bleed');
+        if (barraSa) barraSa.classList.add('hidden');
 
-        // Actualizar pestaña activa en barra superior Superadmin
-        const moduloTabObjetivo = (modulo === 'REPORTES') ? 'CATASTRO' : modulo;
-        document.querySelectorAll('.sa-op-tab').forEach(tab => {
-            tab.classList.toggle('active', tab.dataset.opModulo === moduloTabObjetivo);
+        // Marcar el módulo activo en la barra lateral izquierda
+        document.querySelectorAll('.lte-nav-link').forEach(link => {
+            link.classList.toggle('active', link.dataset.opModulo === modulo);
         });
+
+        // Ocultar las pestañas de gobernanza y mostrar el contenedor embebido
+        document.querySelectorAll('#seccion-superadmin .tab-pane').forEach(p => p.classList.add('hidden'));
+        if (embedPane) {
+            if (seccionOperativa && seccionOperativa.parentElement !== embedPane) {
+                embedPane.appendChild(seccionOperativa);
+            }
+            embedPane.classList.remove('hidden');
+        }
+        if (seccionOperativa) seccionOperativa.classList.remove('hidden');
+
+        if (breadcrumbTxt) {
+            const nombresModulo = {
+                CATASTRO: 'Catastro y Caja TUPA',
+                RESERVAS: 'Reservas y Ficha QR',
+                FISCALIZACION: 'Fiscalización y Actas',
+                REPORTES: 'Reporte Consolidado'
+            };
+            breadcrumbTxt.innerText = nombresModulo[modulo] || 'Módulo Operativo';
+        }
 
         // Aislar contenedores antes de activar el módulo elegido
         document.body.classList.remove('role-fiscalizador-mode');
@@ -899,6 +931,9 @@ function iniciarSesionEnUI(usuario, token, permisos) {
     } else {
         if (mainContainer) mainContainer.classList.remove('full-bleed-mode');
         if (headerGob) headerGob.classList.remove('header-full-bleed');
+        if (mainContainer && seccionOperativa && seccionOperativa.parentElement !== mainContainer) {
+            mainContainer.appendChild(seccionOperativa);
+        }
         seccionSuperadmin.classList.add('hidden');
         seccionOperativa.classList.remove('hidden');
         renderizarVistaOperativa(usuario, permisos);
@@ -958,6 +993,9 @@ function cerrarSesion() {
     detenerEscanerFiscalizacion();
 
     userSessionBar.classList.add('hidden');
+    if (mainContainer && seccionOperativa && seccionOperativa.parentElement !== mainContainer) {
+        mainContainer.appendChild(seccionOperativa);
+    }
     seccionSuperadmin.classList.add('hidden');
     seccionOperativa.classList.add('hidden');
     if (seccionRegistro) seccionRegistro.classList.add('hidden');
@@ -1097,45 +1135,94 @@ function renderizarMatrizAcl(data, moduloSeleccionado = 'TODOS') {
 }
 
 // ============================================================================
-// DIRECTORIO DE SERVIDORES PÚBLICOS
+// DIRECTORIO UNIFICADO DE USUARIOS Y SERVIDORES (BÚSQUEDA POR DNI / CÓDIGO / NOMBRE)
 // ============================================================================
+let cacheUsuariosDirectorioSa = [];
+let buscadorUsuariosSaInicializado = false;
+
+function configurarBuscadorDirectorioUsuariosSa() {
+    if (buscadorUsuariosSaInicializado) return;
+    buscadorUsuariosSaInicializado = true;
+
+    const inputBuscar = document.getElementById('input-buscar-usuarios-sa');
+    const selectRol = document.getElementById('select-filtro-rol-usuarios-sa');
+
+    if (inputBuscar) {
+        inputBuscar.addEventListener('input', () => renderizarTablaDirectorioUsuariosSa());
+    }
+    if (selectRol) {
+        selectRol.addEventListener('change', () => renderizarTablaDirectorioUsuariosSa());
+    }
+}
+
+function renderizarTablaDirectorioUsuariosSa() {
+    if (!cuerpoTablaServidores) return;
+
+    const inputBuscar = document.getElementById('input-buscar-usuarios-sa');
+    const selectRol = document.getElementById('select-filtro-rol-usuarios-sa');
+    const lblConteo = document.getElementById('lbl-conteo-usuarios-sa');
+
+    const q = inputBuscar ? inputBuscar.value.trim().toLowerCase() : '';
+    const rolFiltro = selectRol ? selectRol.value : 'TODOS';
+
+    let filtrados = cacheUsuariosDirectorioSa;
+    if (rolFiltro && rolFiltro !== 'TODOS') {
+        filtrados = filtrados.filter(u => u.rol === rolFiltro);
+    }
+    if (q) {
+        filtrados = filtrados.filter(u =>
+            String(u.identificador || '').toLowerCase().includes(q) ||
+            String(u.nombre_completo || '').toLowerCase().includes(q) ||
+            String(u.area_o_giro || '').toLowerCase().includes(q) ||
+            String(u.cargo_o_telefono || '').toLowerCase().includes(q) ||
+            String(u.rol || '').toLowerCase().includes(q)
+        );
+    }
+
+    if (lblConteo) {
+        lblConteo.innerText = `${filtrados.length} ${filtrados.length === 1 ? 'usuario' : 'usuarios'}`;
+    }
+
+    if (filtrados.length === 0) {
+        cuerpoTablaServidores.innerHTML = `
+            <tr>
+                <td colspan="6" style="text-align:center; padding:24px; color:var(--muni-gray);">
+                    No se encontraron usuarios que coincidan con "${escaparHtmlSeguro(q || rolFiltro)}".
+                </td>
+            </tr>
+        `;
+        return;
+    }
+
+    cuerpoTablaServidores.innerHTML = '';
+    filtrados.forEach(u => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td><code>${escaparHtmlSeguro(u.identificador)}</code></td>
+            <td><strong>${escaparHtmlSeguro(u.nombre_completo)}</strong></td>
+            <td><span class="tag-role">${escaparHtmlSeguro(u.rol)}</span></td>
+            <td>${escaparHtmlSeguro(u.area_o_giro)}</td>
+            <td>${escaparHtmlSeguro(u.cargo_o_telefono)}</td>
+            <td><strong style="color:${u.activo ? 'var(--status-active)' : '#B91C1C'};">${u.activo ? 'ACTIVO' : 'INACTIVO'}</strong></td>
+        `;
+        cuerpoTablaServidores.appendChild(tr);
+    });
+}
+
 async function cargarDirectorioServidores() {
+    configurarBuscadorDirectorioUsuariosSa();
+    if (!sesionActiva || !sesionActiva.token) return;
     try {
-        const res = await fetch('/api/acl/matriz', {
+        const res = await fetch('/api/superadmin/usuarios', {
             headers: { 'Authorization': `Bearer ${sesionActiva.token}` }
         });
         const json = await res.json();
         if (!res.ok || !json.ok) return;
 
-        // Consultar usuarios desde el endpoint de auditoría/directorio
-        cuerpoTablaServidores.innerHTML = `
-            <tr>
-                <td><code>superadmin</code></td>
-                <td>Aldo Marcos Yanasupo Esquivel</td>
-                <td><span class="tag-role">SUPERADMIN</span></td>
-                <td>Oficina de Tecnologías de la Información</td>
-                <td>Administrador de Seguridad</td>
-                <td><strong style="color:var(--status-active);">ACTIVO</strong></td>
-            </tr>
-            <tr>
-                <td><code>ADM-2026-01</code></td>
-                <td>Juan Pérez Flores</td>
-                <td><span class="tag-role">ADMIN_MUNICIPAL</span></td>
-                <td>Subgerencia de Comercio y Mercados</td>
-                <td>Especialista en Catastro Comercial</td>
-                <td><strong style="color:var(--status-active);">ACTIVO</strong></td>
-            </tr>
-            <tr>
-                <td><code>FIS-2026-05</code></td>
-                <td>María Quispe Alanya</td>
-                <td><span class="tag-role">FISCALIZADOR</span></td>
-                <td>Subgerencia de Serenazgo y Fiscalización</td>
-                <td>Inspector de Campo - Policía Municipal</td>
-                <td><strong style="color:var(--status-active);">ACTIVO</strong></td>
-            </tr>
-        `;
+        cacheUsuariosDirectorioSa = Array.isArray(json.data) ? json.data : [];
+        renderizarTablaDirectorioUsuariosSa();
     } catch (err) {
-        console.error('Error cargando servidores:', err);
+        console.error('Error cargando directorio de usuarios:', err);
     }
 }
 
@@ -1181,17 +1268,8 @@ async function registrarNuevoServidor(e) {
         formAltaFuncionario.reset();
         document.getElementById('alta-pass').value = 'Muni2026#';
 
-        // Anexar fila a la tabla
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-            <td><code>${json.data.codigo_institucional}</code></td>
-            <td>${json.data.nombres} ${json.data.apellidos}</td>
-            <td><span class="tag-role">${json.data.rol}</span></td>
-            <td>${json.data.area_municipal}</td>
-            <td>${json.data.cargo}</td>
-            <td><strong style="color:var(--status-active);">ACTIVO</strong></td>
-        `;
-        cuerpoTablaServidores.appendChild(tr);
+        // Recargar directorio unificado desde el servidor para mantener sincronizado el buscador
+        await cargarDirectorioServidores();
     } catch (err) {
         mostrarNotificacion(err.message, true);
     }
@@ -1248,28 +1326,49 @@ async function cargarDashboardMetricasSuperadmin() {
         if (elBadgeAuditoria) elBadgeAuditoria.innerText = totalAuditoria;
 
         const elBadgeServidores = document.getElementById('badge-total-servidores');
-        if (elBadgeServidores) elBadgeServidores.innerText = totalFuncionarios;
+        if (elBadgeServidores) elBadgeServidores.innerText = totalUsuarios;
 
-        // Barras de ocupación territorial y cumplimiento CENEPRED
-        const basePuestos = totalPuestos > 0 ? totalPuestos : 1;
-        const pctDisp = totalPuestos > 0 ? Math.round((puestosDisponibles / basePuestos) * 100) : 100;
-        const pctRes = totalPuestos > 0 ? Math.round((puestosReservados / basePuestos) * 100) : 0;
-        const pctBloq = totalPuestos > 0 ? Math.round((puestosBloqueados / basePuestos) * 100) : 0;
+        // 4 Mini-Métricas reales de uso de la plataforma web
+        const op = m.operacion || {};
+        const plat = m.plataforma || {};
+        const elStatFerias = document.getElementById('sa-stat-ferias');
+        const elStatReservas = document.getElementById('sa-stat-reservas');
+        const elStatRecaudacion = document.getElementById('sa-stat-recaudacion');
+        const elStatActas = document.getElementById('sa-stat-actas');
+
+        if (elStatFerias) elStatFerias.innerText = String(op.feriasActivas ?? (m.catastro ? m.catastro.ferias : 0));
+        if (elStatReservas) elStatReservas.innerText = String(op.reservasActivas ?? puestosReservados);
+        if (elStatRecaudacion) elStatRecaudacion.innerText = `S/ ${Number(op.recaudacionTotal || 0).toFixed(2)}`;
+        if (elStatActas) elStatActas.innerText = String(op.actasInfraccion || 0);
+
+        // Distribución real de cuentas en la aplicación web
+        const totalComerciantes = m.usuarios ? (m.usuarios.comerciantes || 0) : 0;
+        const totalSuperadmins = m.usuarios ? (m.usuarios.superadmins || 1) : 1;
+        const baseUsers = totalUsuarios > 0 ? totalUsuarios : 1;
+        const pctCom = totalUsuarios > 0 ? Math.round((totalComerciantes / baseUsers) * 100) : 0;
+        const pctFunc = totalUsuarios > 0 ? Math.round((totalFuncionarios / baseUsers) * 100) : 0;
+        const pctSa = totalUsuarios > 0 ? Math.round((totalSuperadmins / baseUsers) * 100) : 0;
 
         const barDisp = document.getElementById('bar-puestos-disp');
         const barDispTxt = document.getElementById('bar-puestos-disp-txt');
-        if (barDisp) barDisp.style.width = `${pctDisp}%`;
-        if (barDispTxt) barDispTxt.innerText = `${pctDisp}% (${puestosDisponibles} puestos)`;
+        if (barDisp) barDisp.style.width = `${pctCom}%`;
+        if (barDispTxt) barDispTxt.innerText = `${pctCom}% (${totalComerciantes} cuentas)`;
 
         const barRes = document.getElementById('bar-puestos-res');
         const barResTxt = document.getElementById('bar-puestos-res-txt');
-        if (barRes) barRes.style.width = `${pctRes}%`;
-        if (barResTxt) barResTxt.innerText = `${pctRes}% (${puestosReservados} puestos)`;
+        if (barRes) barRes.style.width = `${pctFunc}%`;
+        if (barResTxt) barResTxt.innerText = `${pctFunc}% (${totalFuncionarios} cuentas)`;
 
         const barBloq = document.getElementById('bar-puestos-bloq');
         const barBloqTxt = document.getElementById('bar-puestos-bloq-txt');
-        if (barBloq) barBloq.style.width = `${pctBloq}%`;
-        if (barBloqTxt) barBloqTxt.innerText = `${pctBloq}% (${puestosBloqueados} puestos)`;
+        if (barBloq) barBloq.style.width = `${pctSa}%`;
+        if (barBloqTxt) barBloqTxt.innerText = `${pctSa}% (${totalSuperadmins} cuenta${totalSuperadmins === 1 ? '' : 's'})`;
+
+        const elFooterInfo = document.getElementById('sa-plataforma-footer-info');
+        if (elFooterInfo) {
+            const mins = Math.max(1, Math.floor((plat.uptimeSegundos || 60) / 60));
+            elFooterInfo.innerHTML = `<span><svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Plataforma Web Activa:</span> Motor: <strong>${plat.motorDatos || 'Memoria + ACL'}</strong> &bull; Pagos en revisión: <strong>${op.pagosEnRevision || 0}</strong> &bull; Tiempo en línea: <strong>${mins} min</strong>.`;
+        }
 
         // Flujo reciente de auditoría en timeline
         const feed = document.getElementById('lista-eventos-recientes-kpi');

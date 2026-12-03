@@ -15132,3 +15132,58 @@ body.role-fiscalizador-mode .header-gob .btn-logout:hover {
     gap: 8px;
     flex-wrap: wrap;
 }
+
+/* ============================================================================
+   SUPERADMIN: TELEMETRÍA WEB REAL Y MÓDULOS OPERATIVOS EMBEBIDOS CON SIDEBAR
+   ============================================================================ */
+.sa-web-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.sa-web-stat-item {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.sa-web-stat-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #64748B;
+}
+
+.sa-web-stat-val {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #0B315E;
+    font-variant-numeric: tabular-nums;
+}
+
+.sa-web-stat-val.sa-val-green {
+    color: #047857;
+}
+
+.sa-operativo-embed {
+    width: 100%;
+}
+
+.sa-operativo-embed #seccion-operativa {
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+}
+
+@media (max-width: 720px) {
+    .sa-web-stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
