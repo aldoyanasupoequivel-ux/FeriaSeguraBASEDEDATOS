@@ -762,6 +762,76 @@ app.get('/api/catastro/ferias/:id', (req, res) => {
     }
 });
 
+// 9.c Consultar reserva activa de un puesto para el Administrador Municipal
+app.get('/api/catastro/puestos/:id_puesto/reserva', requerirPermiso('FERIAS_CONFIGURAR'), (req, res) => {
+    try {
+        pagoService.verificarExpiracionReservas({ ipOrigen: req.ip || '127.0.0.1' });
+        const idPuesto = parseInt(req.params.id_puesto, 10);
+        const reserva = (db.reservas || []).find(r =>
+            r.id_puesto === idPuesto &&
+            ['PENDIENTE_PAGO', 'PAGO_EN_REVISION', 'AUTORIZADO', 'AUTORIZADA'].includes(r.estado_reserva)
+        );
+        if (!reserva) {
+            return res.json({ ok: true, data: null });
+        }
+        const com = (db.comerciantes || []).find(c => c.id_comerciante === reserva.id_comerciante);
+        return res.json({
+            ok: true,
+            data: {
+                id_reserva: reserva.id_reserva,
+                estado_reserva: reserva.estado_reserva,
+                fecha_reserva: reserva.fecha_reserva,
+                fecha_expiracion: reserva.fecha_expiracion,
+                comerciante_nombre: com ? `${com.nombres} ${com.apellidos}` : 'Comerciante Empadronado',
+                comerciante_dni: com ? com.dni : '-',
+                comerciante_telefono: com ? com.telefono : '-'
+            }
+        });
+    } catch (err) {
+        return res.status(500).json({ ok: false, error: err.message });
+    }
+});
+
+// 9.d Liberar un puesto reservado o autorizado para volverlo a DISPONIBLE (verde)
+app.post('/api/catastro/puestos/:id_puesto/liberar', requerirPermiso('FERIAS_CONFIGURAR'), (req, res) => {
+    try {
+        const idPuesto = parseInt(req.params.id_puesto, 10);
+        const puesto = (db.puestos || []).find(p => p.id_puesto === idPuesto);
+        if (!puesto) {
+            return res.status(404).json({ ok: false, error: `El puesto con ID ${req.params.id_puesto} no existe.` });
+        }
+
+        let reservaCancelada = null;
+        (db.reservas || []).forEach(r => {
+            if (r.id_puesto === idPuesto && ['PENDIENTE_PAGO', 'PAGO_EN_REVISION', 'AUTORIZADO', 'AUTORIZADA'].includes(r.estado_reserva)) {
+                r.estado_reserva = 'CANCELADA_ADMIN';
+                reservaCancelada = r;
+            }
+        });
+
+        puesto.estado = 'DISPONIBLE';
+        puesto.tipo_espacio = 'COMERCIAL';
+        puesto.motivo_bloqueo = null;
+
+        const usuario = req.usuario ? req.usuario.identificador : 'ADMIN_MUNICIPAL';
+        auditoriaService.registrarEvento({
+            modulo: 'CATASTRO',
+            accion: 'PUESTO_LIBERADO_ADMIN',
+            usuario_responsable: usuario,
+            detalle: `Puesto ${puesto.codigo_puesto} liberado manualmente por Administración Municipal (vuelve a DISPONIBLE).${reservaCancelada ? ` Reserva #${reservaCancelada.id_reserva} cancelada.` : ''}`,
+            ip_origen: req.ip || '127.0.0.1'
+        });
+
+        return res.json({
+            ok: true,
+            mensaje: `El puesto ${puesto.codigo_puesto} fue liberado y volvió a estado DISPONIBLE (verde).`,
+            data: puesto
+        });
+    } catch (err) {
+        return res.status(400).json({ ok: false, error: err.message });
+    }
+});
+
 // 10. Delimitar vía pública con corredor de evacuación CENEPRED (mínimo 3.00 m)
 app.post('/api/catastro/vias', requerirPermiso('FERIAS_CONFIGURAR'), (req, res) => {
     try {
@@ -1012,10 +1082,37 @@ app.get('/api/pagos/pendientes', requerirPermiso('PAGOS_VALIDAR'), async (req, r
             nombre: f.nombre,
             ordenanza_municipal: f.ordenanza_municipal
         }));
+
+        // Reservas activas sin voucher TUPA subido aún (PENDIENTE_PAGO)
+        pagoService.verificarExpiracionReservas({ ipOrigen: req.ip || '127.0.0.1' });
+        const reservasSinVoucher = (db.reservas || [])
+            .filter(r => r.estado_reserva === 'PENDIENTE_PAGO')
+            .map(r => {
+                const puesto = (db.puestos || []).find(p => p.id_puesto === r.id_puesto);
+                const sector = puesto ? (db.sectores || []).find(s => s.id_sector === puesto.id_sector) : null;
+                const feria = sector ? (db.ferias || []).find(f => f.id_feria === sector.id_feria) : null;
+                const com = (db.comerciantes || []).find(c => c.id_comerciante === r.id_comerciante);
+                return {
+                    id_reserva: r.id_reserva,
+                    id_puesto: r.id_puesto,
+                    codigo_puesto: puesto ? puesto.codigo_puesto : `P-${r.id_puesto}`,
+                    precio_tupa: puesto ? (puesto.precio_tupa || 45) : 45,
+                    id_feria: feria ? feria.id_feria : null,
+                    nombre_feria: feria ? feria.nombre : 'Feria Municipal',
+                    comerciante_nombre: com ? `${com.nombres} ${com.apellidos}` : 'Comerciante',
+                    comerciante_dni: com ? com.dni : '-',
+                    comerciante_telefono: com ? com.telefono : '-',
+                    fecha_reserva: r.fecha_reserva,
+                    fecha_expiracion: r.fecha_expiracion
+                };
+            })
+            .filter(item => !req.query.id_feria || String(item.id_feria) === String(req.query.id_feria));
+
         return res.json({
             ok: true,
             total: pendientes.length,
             pagos: pendientes,
+            reservas_sin_voucher: reservasSinVoucher,
             ferias
         });
     } catch (err) {
@@ -1168,6 +1265,24 @@ app.get('/api/infracciones/comerciante/:id_comerciante', requerirAccesoFiscaliza
         return res.json({ ok: true, data: expediente });
     } catch (error) {
         return res.status(404).json({ ok: false, error: error.message });
+    }
+});
+
+// 5b. Consultar actas de infracción propias del comerciante autenticado
+app.get('/api/infracciones/mis-infracciones', requerirPermiso('PUESTO_POSTULAR'), (req, res) => {
+    try {
+        const id_comerciante = resolverIdComercianteAutenticado(req.usuario);
+        if (!id_comerciante) {
+            return res.json({ ok: true, data: [], resumen: { total_actas: 0 } });
+        }
+        const expediente = infraccionService.obtenerExpedienteComerciante(id_comerciante);
+        return res.json({
+            ok: true,
+            data: expediente.actas_infraccion || [],
+            resumen: expediente.resumen || { total_actas: 0 }
+        });
+    } catch (error) {
+        return res.status(500).json({ ok: false, error: error.message });
     }
 });
 

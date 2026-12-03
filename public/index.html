@@ -7,7 +7,7 @@
     <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
     <link rel="alternate icon" type="image/webp" href="/assets/logocompleto.webp">
     <link rel="preload" as="image" href="/assets/fondo.webp">
-    <link rel="stylesheet" href="styles.css?v=22">
+    <link rel="stylesheet" href="styles.css?v=34">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -22,16 +22,32 @@
     <header class="header-gob">
         <!-- Arte decorativo exclusivo para rol FISCALIZADOR (oculto en otros roles) -->
         <div class="fisc-header-art" aria-hidden="true">
-            <svg class="fisc-header-silhouette" viewBox="0 0 1440 96" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-                <!-- Silueta arquitectónica sutil de Ayacucho (Catedral y arcos) -->
-                <g fill="#123D70" opacity="0.55">
-                    <path d="M540,96 L540,66 L558,66 L558,48 L566,34 L574,48 L574,66 L596,66 L596,42 L610,20 L624,42 L624,58 L644,58 L644,32 L652,18 L660,32 L660,58 L684,58 L684,46 C694,34 714,34 724,46 L724,62 L746,62 L746,38 L754,26 L762,38 L762,68 L790,68 L790,96 Z"/>
-                    <rect x="608" y="10" width="4" height="12"/>
-                    <rect x="650" y="9" width="4" height="10"/>
+            <svg class="fisc-header-silhouette" viewBox="0 0 1440 104" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="fiscNavyBg" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#051B3B"/>
+                        <stop offset="50%" stop-color="#08264D"/>
+                        <stop offset="100%" stop-color="#0B3060"/>
+                    </linearGradient>
+                    <linearGradient id="fiscRibbonGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#F28C00"/>
+                        <stop offset="50%" stop-color="#F59E0B"/>
+                        <stop offset="100%" stop-color="#F97316"/>
+                    </linearGradient>
+                </defs>
+                <!-- Fondo azul marino institucional -->
+                <rect width="1440" height="104" fill="url(#fiscNavyBg)"/>
+                <!-- Silueta arquitectónica limpia de Ayacucho en el centro -->
+                <g fill="#164680" opacity="0.68">
+                    <path d="M510,82 L542,74 L556,74 L556,42 L566,24 L576,42 L576,66 L594,66 L594,44 C598,30 618,30 622,44 L622,58 L636,58 L636,26 L648,8 L660,26 L660,64 L680,64 L680,46 L690,32 L700,46 L700,72 L738,78 L770,84 L770,96 L510,96 Z"/>
+                    <rect x="564.8" y="15" width="2.4" height="10"/>
+                    <rect x="646.8" y="1" width="2.4" height="8"/>
+                    <rect x="643.8" y="3.5" width="8.4" height="2"/>
                 </g>
-                <!-- Franja inferior ondulada institucional naranja -->
-                <path d="M0,84 C190,82 320,88 490,80 C670,71 800,52 980,66 C1150,79 1290,88 1440,78 L1440,96 L0,96 Z" fill="#F28C00" opacity="0.92"/>
-                <path d="M0,90 C240,86 420,92 640,84 C840,76 1040,74 1260,84 C1340,88 1395,88 1440,85 L1440,96 L0,96 Z" fill="#F97316"/>
+                <!-- Cinta ondulada naranja institucional (borde superior) -->
+                <path d="M0,93 C210,90 360,86 520,74 C675,62 790,62 960,76 C1135,90 1295,88 1440,74 L1440,104 L0,104 Z" fill="url(#fiscRibbonGrad)"/>
+                <!-- Recorte inferior en el color del fondo de página (#F7F5F2) para formar la cinta curva -->
+                <path d="M0,97 C220,96 385,93 545,84 C700,75 815,75 985,87 C1155,98 1310,98 1440,89 L1440,104 L0,104 Z" fill="#F7F5F2"/>
             </svg>
         </div>
 
@@ -98,13 +114,13 @@
             </button>
         </div>
         <nav class="fisc-drawer-nav">
-            <button type="button" class="fisc-drawer-link active" data-fisc-view="actas">
-                <svg class="ui-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-                <span>Actas de Infracción</span>
-            </button>
-            <button type="button" class="fisc-drawer-link" data-fisc-view="escaner">
+            <button type="button" class="fisc-drawer-link active" data-fisc-view="escaner">
                 <svg class="ui-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
                 <span>Escáner QR en Campo</span>
+            </button>
+            <button type="button" class="fisc-drawer-link" data-fisc-view="actas">
+                <svg class="ui-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                <span>Actas de Infracción</span>
             </button>
             <button type="button" class="fisc-drawer-link" data-fisc-view="bitacora">
                 <svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg>
@@ -408,7 +424,6 @@
                         <div><span>DNI:</span> <strong id="resumen-dni">-</strong></div>
                         <div><span>Comerciante:</span> <strong id="resumen-nombre">-</strong></div>
                         <div><span>Giro Comercial:</span> <strong id="resumen-giro">-</strong></div>
-                        <div><span>Condición SISFOH:</span> <strong id="resumen-sisfoh">NO_EVALUADO</strong></div>
                     </div>
                     <button type="button" id="btn-exito-login" class="btn-submit">Ir al Inicio de Sesión</button>
                 </div>
@@ -444,7 +459,8 @@
                     <div class="form-row-2">
                         <div class="campo">
                             <label for="reg-telefono">Teléfono / Celular *</label>
-                            <input type="tel" id="reg-telefono" name="telefono" placeholder="Ej. 966112233" maxlength="15" required autocomplete="tel">
+                            <input type="tel" id="reg-telefono" name="telefono" placeholder="Ej. 966112233" maxlength="9" inputmode="numeric" pattern="9[0-9]{8}" title="Número celular de Perú: 9 dígitos empezando con 9" required autocomplete="tel">
+                            <small id="reg-telefono-hint" class="hint-text">Debe contener exactamente 9 dígitos y empezar con 9 (Perú).</small>
                         </div>
                         <div class="campo">
                             <label for="reg-giro">Giro Comercial Autorizado *</label>
@@ -469,11 +485,24 @@
                     <div class="form-row-2">
                         <div class="campo">
                             <label for="reg-password">Contraseña (Mínimo 8 caracteres) *</label>
-                            <input type="password" id="reg-password" name="password" placeholder="Al menos 8 caracteres" minlength="8" maxlength="64" required autocomplete="new-password">
+                            <div class="reg-pass-wrap">
+                                <input type="password" id="reg-password" name="password" placeholder="Al menos 8 caracteres" minlength="8" maxlength="64" required autocomplete="new-password">
+                                <button type="button" class="reg-eye-btn" data-toggle-pass="reg-password" title="Mostrar u ocultar contraseña" aria-label="Mostrar u ocultar contraseña">
+                                    <svg class="icon-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                    <svg class="icon-eye-closed hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.2 0-10-7-10-7a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6.2 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+                                </button>
+                            </div>
                         </div>
                         <div class="campo">
                             <label for="reg-password-confirm">Confirmar Contraseña *</label>
-                            <input type="password" id="reg-password-confirm" name="password_confirm" placeholder="Repita la contraseña" minlength="8" maxlength="64" required autocomplete="new-password">
+                            <div class="reg-pass-wrap">
+                                <input type="password" id="reg-password-confirm" name="password_confirm" placeholder="Repita la contraseña" minlength="8" maxlength="64" required autocomplete="new-password">
+                                <button type="button" class="reg-eye-btn" data-toggle-pass="reg-password-confirm" title="Mostrar u ocultar confirmación de contraseña" aria-label="Mostrar u ocultar confirmación de contraseña">
+                                    <svg class="icon-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                    <svg class="icon-eye-closed hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.2 0-10-7-10-7a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6.2 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+                                </button>
+                            </div>
+                            <small id="reg-password-match-hint" class="hint-text hidden"></small>
                         </div>
                     </div>
                     <small class="helper-text helper-security">Política municipal de seguridad: La contraseña debe contar con al menos 8 caracteres para proteger su cuenta.</small>
@@ -1048,6 +1077,33 @@
                                     </table>
                                 </div>
                             </div>
+
+                            <!-- Reservas Activas sin Comprobante TUPA aún (PENDIENTE_PAGO) -->
+                            <div class="lte-card" style="margin-top: 18px;">
+                                <div class="lte-card-header admin-tupa-header">
+                                    <div>
+                                        <h3>Reservas Activas sin Voucher TUPA (Plazo 24h)</h3>
+                                        <span class="sub-muted">Comerciantes que apartaron un puesto pero aún no suben comprobante. Puede liberar el puesto para volverlo a disponible (verde).</span>
+                                    </div>
+                                    <span id="admin-reservas-sin-voucher-badge" class="badge-pago-revision">0 reservas</span>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="lte-table admin-tupa-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Comerciante / DNI</th>
+                                                <th>Feria y Puesto</th>
+                                                <th>Tarifa TUPA</th>
+                                                <th>Estado</th>
+                                                <th class="text-right">Acción</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="admin-reservas-sin-voucher-tbody">
+                                            <tr><td colspan="5" style="text-align:center; padding:22px; color:var(--muni-gray);">No hay reservas pendientes de voucher en este momento.</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
                         </div>
 
                         <!-- ====================================================== -->
@@ -1227,6 +1283,10 @@
                                 </div>
 
                                 <div class="editor-top-actions">
+                                    <button type="button" id="btn-admin-refrescar-plano" class="btn-volver-ferias-pill" title="Sincronizar reservas actuales de comerciantes en el mapa">
+                                        <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                                        <span>Actualizar Reservas</span>
+                                    </button>
                                     <button type="button" id="btn-guardar-plano-feria" class="btn-publicar-plano-pill">
                                         <svg class="ui-icon" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
                                         <span id="lbl-guardar-plano-feria">Guardar y Publicar Plano</span>
@@ -1380,6 +1440,21 @@
                                     <div class="legend-chip"><span class="swatch-leyenda sw-coral"></span> Corredor Central (Mín. 3.00 m)</div>
                                 </div>
                             </div>
+
+                            <!-- Panel de Puestos Reservados / Adjudicados en la Feria Actual -->
+                            <div id="admin-reservas-feria-panel" class="admin-reservas-feria-panel hidden">
+                                <div class="admin-reservas-header">
+                                    <div class="admin-reservas-title-wrap">
+                                        <span class="admin-reservas-dot" aria-hidden="true"></span>
+                                        <div>
+                                            <h4>Puestos Reservados / Adjudicados en esta Feria</h4>
+                                            <small>Incluye reservas pendientes de pago (sin voucher aún). Puede liberar un puesto para volverlo a disponible (verde).</small>
+                                        </div>
+                                    </div>
+                                    <span id="admin-reservas-count-badge" class="admin-reservas-count">0 Puestos</span>
+                                </div>
+                                <div id="admin-reservas-lista" class="admin-reservas-lista"></div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1419,6 +1494,23 @@
                                     <span class="aviso-obs-reloj-inline">Plazo vigente: <strong id="contador-24h-reloj-obs">23:59:59</strong></span>
                                 </div>
                             </div>
+                        </div>
+
+                        <!-- Aviso Prioritario: Actas de Infracción Emitidas al Comerciante -->
+                        <div id="alerta-infracciones-comerciante" class="aviso-infracciones-comerciante-card hidden" role="alert">
+                            <div class="aviso-inf-header">
+                                <div class="aviso-inf-title-group">
+                                    <span class="aviso-inf-icon-box" aria-hidden="true">
+                                        <svg class="ui-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="11" x2="12" y2="15"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                                    </span>
+                                    <div>
+                                        <span class="aviso-inf-badge">NOTIFICACIÓN DE FISCALIZACIÓN MUNICIPAL</span>
+                                        <h4 class="aviso-inf-titulo">Actas de Infracción Registradas en su Expediente</h4>
+                                    </div>
+                                </div>
+                                <span id="badge-total-infracciones-comerciante" class="aviso-inf-count">0 Actas</span>
+                            </div>
+                            <div id="lista-infracciones-comerciante" class="aviso-inf-lista"></div>
                         </div>
 
                         <!-- Alertas globales de Reserva si ya tiene una -->
@@ -1570,13 +1662,13 @@
                 <div id="box-fiscalizacion-movil" class="box-fiscalizacion-movil hidden">
                     <!-- Barra de Navegación de Vistas del Fiscalizador (Desktop / Tablet) -->
                     <nav class="fisc-view-nav" role="tablist" aria-label="Módulos de Fiscalización en Campo">
-                        <button type="button" class="fisc-view-tab active" data-fisc-view="actas" role="tab" aria-selected="true">
-                            <svg class="ui-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-                            <span>Actas de Infracción</span>
-                        </button>
-                        <button type="button" class="fisc-view-tab" data-fisc-view="escaner" role="tab" aria-selected="false">
+                        <button type="button" class="fisc-view-tab active" data-fisc-view="escaner" role="tab" aria-selected="true">
                             <svg class="ui-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
                             <span>Escáner QR en Campo</span>
+                        </button>
+                        <button type="button" class="fisc-view-tab" data-fisc-view="actas" role="tab" aria-selected="false">
+                            <svg class="ui-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                            <span>Actas de Infracción</span>
                         </button>
                         <button type="button" class="fisc-view-tab" data-fisc-view="bitacora" role="tab" aria-selected="false">
                             <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
@@ -1620,18 +1712,28 @@
 
                                 <form id="form-acta-infraccion" class="fisc-form-body" onsubmit="return false;">
                                     <div class="form-group-fisc">
+                                        <label for="select-fisc-feria" class="label-fisc">
+                                            <svg class="ui-icon label-fisc-icon" viewBox="0 0 24 24"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+                                            <strong>Feria Municipal</strong> <span class="req">*</span>
+                                        </label>
+                                        <div class="fisc-input-with-action">
+                                            <select id="select-fisc-feria" class="select-fisc-clean">
+                                                <option value="">-- Seleccionar feria municipal --</option>
+                                            </select>
+                                            <button type="button" id="btn-fisc-refrescar-puestos" class="btn-fisc-icon-action" title="Actualizar ferias y puestos" aria-label="Actualizar ferias y puestos">
+                                                <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div class="form-group-fisc">
                                         <label for="select-fisc-puesto" class="label-fisc">
                                             <svg class="ui-icon label-fisc-icon" viewBox="0 0 24 24"><path d="M3 9l1-5h16l1 5"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8h14v-8"/></svg>
                                             <strong>Puesto a Intervenir</strong> <span class="req">*</span>
                                         </label>
-                                        <div class="fisc-input-with-action">
-                                            <select id="select-fisc-puesto" class="select-fisc-clean">
-                                                <option value="">-- Seleccionar puesto ferial --</option>
-                                            </select>
-                                            <button type="button" id="btn-fisc-refrescar-puestos" class="btn-fisc-icon-action" title="Actualizar lista de puestos" aria-label="Actualizar lista de puestos">
-                                                <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-                                            </button>
-                                        </div>
+                                        <select id="select-fisc-puesto" class="select-fisc-clean" disabled>
+                                            <option value="">-- Primero seleccione una feria --</option>
+                                        </select>
                                     </div>
 
                                     <!-- Ficha Dinámica del Expediente del Puesto -->
@@ -2320,6 +2422,20 @@
                     </div>
                 </div>
 
+                <!-- Reserva / Titular Activo en el Puesto (Visible si está RESERVADO o AUTORIZADO) -->
+                <div id="ficha-admin-reserva-box" class="ficha-admin-reserva-box hidden">
+                    <div class="ficha-reserva-header">
+                        <span class="ficha-reserva-badge" id="ficha-admin-reserva-estado">RESERVADO</span>
+                        <strong id="ficha-admin-reserva-nombre">Consultando titular...</strong>
+                    </div>
+                    <div class="ficha-reserva-meta">
+                        <span>DNI: <strong id="ficha-admin-reserva-dni">-</strong></span>
+                        <span>&bull;</span>
+                        <span>Celular: <strong id="ficha-admin-reserva-tel">-</strong></span>
+                    </div>
+                    <small class="ficha-reserva-hint">Si el comerciante desistió de su reserva, puede liberar el puesto para volverlo a estado DISPONIBLE (verde).</small>
+                </div>
+
                 <!-- DESPLEGABLE SOLICITADO: TIPO DE ESPACIO (COMERCIAL, INTERSECCIÓN, DEFENSA CIVIL) -->
                 <div class="campo" style="margin-top:14px;">
                     <label for="ficha-admin-tipo-espacio"><strong>Función o Tipo de Espacio *</strong></label>
@@ -2353,6 +2469,9 @@
 
             <div class="modal-footer-multi">
                 <div class="footer-left-actions">
+                    <button type="button" id="btn-ficha-admin-liberar" class="btn-liberar-puesto-admin hidden">
+                        <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> Liberar Puesto (Verde)
+                    </button>
                     <button type="button" id="btn-ficha-admin-eliminar" class="btn-eliminar-puesto">
                         <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> Eliminar este Casillero
                     </button>
@@ -2742,6 +2861,6 @@
     <!-- Notificación Flotante con Diseño FeriaSegura -->
     <div id="toast-notificacion" class="toast-box toast-fs-card hidden" role="status" aria-live="polite"></div>
 
-    <script src="app.js?v=19"></script>
+    <script src="app.js?v=29"></script>
 </body>
 </html>

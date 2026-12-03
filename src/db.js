@@ -266,6 +266,15 @@ const db = {
             gravedad: 'MUY_GRAVE',
             descripcion: 'Bloqueo u obstaculización de hidrantes contra incendios, botiquines o vías de auxilio rápido.',
             base_legal: 'Norma Técnica de Seguridad en Edificaciones A.130'
+        },
+        {
+            id_infraccion: 7,
+            codigo_infraccion: 'INF-OTRO-07',
+            tipo_infraccion: 'OTROS',
+            nombre: 'Otros (especificar en observación)',
+            gravedad: 'LEVE',
+            descripcion: 'Otra infracción constatada en campo no contemplada en las categorías anteriores. La falta específica debe detallarse en la observación.',
+            base_legal: 'Ordenanza Municipal N° 014-2026-MPH'
         }
     ],
 

@@ -203,6 +203,7 @@ function guardarPlanoFeria(idFeria, datos, usuarioResponsable = 'ADMIN_MUNICIPAL
         const puestoObj = {
             id_puesto: p.id_puesto || nextId++,
             id_sector: sector.id_sector,
+            id_linea: p.id_linea !== undefined ? p.id_linea : null,
             codigo_puesto: p.codigo_puesto || `FSAH-${String(idx + 1).padStart(2, '0')}`,
             ancho_m: 2.00,
             largo_m: 2.00,

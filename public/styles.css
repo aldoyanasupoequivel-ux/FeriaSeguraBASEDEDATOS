@@ -13181,10 +13181,10 @@ body.role-fiscalizador-mode .card-operativa-clean {
 /* Encabezado Institucional del Fiscalizador */
 body.role-fiscalizador-mode .header-gob {
     position: relative;
-    background: linear-gradient(90deg, #061D3D 0%, #08264D 55%, #0C3466 100%) !important;
+    background: #F7F5F2 !important;
     border-bottom: none !important;
-    padding: 12px 0 20px 0 !important;
-    box-shadow: 0 4px 16px rgba(8, 38, 77, 0.18) !important;
+    padding: 12px 0 24px 0 !important;
+    box-shadow: none !important;
     overflow: hidden;
 }
 
@@ -13212,10 +13212,10 @@ body.role-fiscalizador-mode .header-gob-divider {
 }
 
 body.role-fiscalizador-mode .header-gob .escudo-img {
-    width: 44px;
-    height: 44px;
+    width: 48px;
+    height: 48px;
     object-fit: contain;
-    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25));
+    filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.35));
 }
 
 body.role-fiscalizador-mode .header-gob .entidad-title {
@@ -13256,21 +13256,32 @@ body.role-fiscalizador-mode .fisc-user-avatar-ring .ui-icon {
     height: 17px;
 }
 
+body.role-fiscalizador-mode #user-session-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
 body.role-fiscalizador-mode .header-gob .user-data {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
     text-align: left;
+    gap: 3px;
 }
 
 body.role-fiscalizador-mode .header-gob .user-fullname {
     color: #FFFFFF !important;
-    font-size: 0.88rem !important;
+    font-size: 0.90rem !important;
     font-weight: 600 !important;
+    line-height: 1.15;
 }
 
 body.role-fiscalizador-mode .header-gob .user-tags {
     display: flex;
     align-items: center;
     gap: 7px;
-    margin-top: 2px;
+    margin-top: 0;
 }
 
 body.role-fiscalizador-mode .header-gob .user-tag-sep {
@@ -14261,7 +14272,7 @@ body.role-fiscalizador-mode .header-gob .btn-logout:hover {
 /* Ajuste compacto para encajar en una sola pantalla en escritorio (sin scroll vertical) */
 @media (min-width: 1024px) {
     body.role-fiscalizador-mode .header-gob {
-        padding: 9px 0 15px 0 !important;
+        padding: 10px 0 22px 0 !important;
     }
 
     body.role-fiscalizador-mode .page-body {
@@ -14322,8 +14333,8 @@ body.role-fiscalizador-mode .header-gob .btn-logout:hover {
     }
 
     #box-fiscalizacion-movil .fisc-form-body {
-        padding: 12px 16px 14px 16px;
-        gap: 10px;
+        padding: 10px 16px 12px 16px;
+        gap: 8px;
     }
 
     #box-fiscalizacion-movil .form-group-fisc {
@@ -14331,59 +14342,59 @@ body.role-fiscalizador-mode .header-gob .btn-logout:hover {
     }
 
     #box-fiscalizacion-movil .label-fisc {
-        font-size: 0.82rem;
+        font-size: 0.81rem;
     }
 
     #box-fiscalizacion-movil .select-fisc-clean,
     #box-fiscalizacion-movil .textarea-fisc-clean {
-        padding: 8px 11px !important;
-        font-size: 0.85rem;
+        padding: 7px 11px !important;
+        font-size: 0.84rem;
     }
 
     #box-fiscalizacion-movil .btn-fisc-icon-action {
-        width: 38px;
-        min-width: 38px;
+        width: 36px;
+        min-width: 36px;
     }
 
     #box-fiscalizacion-movil #input-fisc-observacion {
-        min-height: 56px;
-        height: 56px;
+        min-height: 48px;
+        height: 48px;
     }
 
     #box-fiscalizacion-movil .helper-text-fisc {
-        font-size: 0.73rem;
+        font-size: 0.72rem;
     }
 
     #box-fiscalizacion-movil .fisc-photo-dropzone {
-        padding: 11px 14px;
+        padding: 9px 12px;
     }
 
     #box-fiscalizacion-movil .photo-prompt-content {
-        gap: 6px;
+        gap: 5px;
     }
 
     #box-fiscalizacion-movil .fisc-camera-icon-wrap .ui-icon {
-        width: 24px;
-        height: 24px;
+        width: 22px;
+        height: 22px;
     }
 
     #box-fiscalizacion-movil .photo-prompt-content p {
-        font-size: 0.81rem;
+        font-size: 0.79rem;
     }
 
     #box-fiscalizacion-movil .photo-btn-label,
     #box-fiscalizacion-movil .photo-btn-secondary {
-        padding: 7px 13px;
-        font-size: 0.80rem;
+        padding: 6px 12px;
+        font-size: 0.79rem;
     }
 
     #box-fiscalizacion-movil .btn-guardar-acta-hero {
-        padding: 10px 16px !important;
-        font-size: 0.89rem !important;
+        padding: 9px 16px !important;
+        font-size: 0.88rem !important;
     }
 
     #box-fiscalizacion-movil .fisc-historial-card {
-        max-height: calc(100vh - 200px);
+        max-height: calc(100vh - 190px);
     }
 
     #box-fiscalizacion-movil .fisc-historial-body {
@@ -14394,4 +14405,702 @@ body.role-fiscalizador-mode .header-gob .btn-logout:hover {
     #box-fiscalizacion-movil .fisc-empty-state {
         padding: 18px 12px;
     }
+
+    /* Escáner QR y Bitácora en una sola pantalla sin scroll vertical */
+    #box-fiscalizacion-movil .fiscalizacion-panel-escaneo {
+        gap: 14px;
+    }
+
+    #box-fiscalizacion-movil .scanner-card,
+    #box-fiscalizacion-movil .fiscalizacion-simulador-card,
+    #box-fiscalizacion-movil .fiscalizacion-historial-card {
+        padding: 14px 18px !important;
+    }
+
+    #box-fiscalizacion-movil .scanner-top-controls {
+        margin-bottom: 8px;
+    }
+
+    #box-fiscalizacion-movil .qr-reader-container {
+        min-height: 215px !important;
+    }
+
+    #box-fiscalizacion-movil .scanner-main-actions {
+        margin-top: 10px;
+    }
+
+    #box-fiscalizacion-movil .btn-fiscalizacion {
+        min-height: 40px;
+        padding-top: 8px;
+        padding-bottom: 8px;
+    }
+
+    #box-fiscalizacion-movil .fiscalizacion-historial-card {
+        max-height: calc(100vh - 190px);
+        overflow-y: auto;
+    }
+}
+
+/* Diseño centrado y moderno del visor QR en reposo (Cámara inactiva) */
+#box-fiscalizacion-movil .scanner-top-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+#box-fiscalizacion-movil .scanner-status-text {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #475569;
+}
+
+#box-fiscalizacion-movil .qr-reader-container {
+    position: relative !important;
+    display: block !important;
+    width: 100% !important;
+    min-height: 264px !important;
+    background: radial-gradient(circle at 50% 42%, #123D70 0%, #08264D 72%, #051A36 100%) !important;
+    border: 1.5px solid #1E3A5F !important;
+    border-radius: 12px !important;
+    overflow: hidden;
+    box-shadow: inset 0 2px 18px rgba(0, 0, 0, 0.28) !important;
+}
+
+#box-fiscalizacion-movil .qr-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 20px;
+    text-align: center;
+    gap: 10px;
+    z-index: 2;
+}
+
+#box-fiscalizacion-movil .qr-placeholder.hidden {
+    display: none !important;
+}
+
+#box-fiscalizacion-movil .qr-placeholder-icon {
+    width: 56px;
+    height: 56px;
+    padding: 13px;
+    border-radius: 16px;
+    background: rgba(242, 140, 0, 0.14);
+    border: 1.5px solid rgba(242, 140, 0, 0.45);
+    stroke: #F97316;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+}
+
+#box-fiscalizacion-movil .qr-placeholder p {
+    margin: 2px 0 0 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #FFFFFF;
+    letter-spacing: -0.01em;
+}
+
+#box-fiscalizacion-movil .qr-placeholder small {
+    font-size: 0.83rem;
+    color: #CBD5E1;
+    max-width: 290px;
+    line-height: 1.45;
+}
+
+#box-fiscalizacion-movil .scanner-main-actions {
+    margin-top: 14px;
+}
+
+/* Estado deshabilitado del selector de puesto antes de elegir feria */
+#box-fiscalizacion-movil .select-fisc-clean:disabled {
+    background: #F1F5F9;
+    color: #64748B;
+    cursor: not-allowed;
+}
+
+/* Tarjeta de Notificación de Infracciones en el Portal del Comerciante */
+#box-reserva-comerciante .aviso-infracciones-comerciante-card {
+    background: #FEF2F2;
+    border: 1.5px solid #FECACA;
+    border-left: 5px solid #AD2626;
+    border-radius: 14px;
+    padding: 16px 18px;
+    margin-bottom: 18px;
+    box-shadow: 0 2px 10px rgba(173, 38, 38, 0.08);
+}
+
+#box-reserva-comerciante .aviso-inf-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+#box-reserva-comerciante .aviso-inf-title-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+#box-reserva-comerciante .aviso-inf-icon-box {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: #AD2626;
+    color: #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+#box-reserva-comerciante .aviso-inf-badge {
+    display: inline-block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: #991B1B;
+    background: #FEE2E2;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-bottom: 3px;
+}
+
+#box-reserva-comerciante .aviso-inf-titulo {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #7F1D1D;
+}
+
+#box-reserva-comerciante .aviso-inf-count {
+    background: #AD2626;
+    color: #FFFFFF;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 4px 11px;
+    border-radius: 999px;
+}
+
+#box-reserva-comerciante .aviso-inf-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+#box-reserva-comerciante .aviso-inf-item {
+    background: #FFFFFF;
+    border: 1px solid #FECACA;
+    border-radius: 10px;
+    padding: 11px 14px;
+}
+
+#box-reserva-comerciante .aviso-inf-item-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+}
+
+#box-reserva-comerciante .aviso-inf-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #08264D;
+    background: #F1F5F9;
+    padding: 2px 8px;
+    border-radius: 6px;
+}
+
+#box-reserva-comerciante .aviso-inf-grav {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #991B1B;
+    background: #FEE2E2;
+    padding: 2px 8px;
+    border-radius: 999px;
+}
+
+#box-reserva-comerciante .aviso-inf-fecha {
+    margin-left: auto;
+    font-size: 0.76rem;
+    color: #64748B;
+}
+
+#box-reserva-comerciante .aviso-inf-falta {
+    font-size: 0.90rem;
+    font-weight: 700;
+    color: #09264D;
+}
+
+#box-reserva-comerciante .aviso-inf-meta {
+    font-size: 0.80rem;
+    color: #475569;
+    margin-top: 2px;
+}
+
+#box-reserva-comerciante .aviso-inf-obs {
+    margin: 6px 0 0 0;
+    font-size: 0.84rem;
+    color: #334155;
+    font-style: italic;
+}
+
+/* Diseño institucional mejorado para el modal de Confirmación de Cierre de Sesión */
+#modal-confirmacion-fs.is-logout-modal .confirm-fs-dialog {
+    border: 1px solid #E2E8F0;
+    border-top: none;
+    border-radius: 18px;
+    background: #FFFFFF;
+    box-shadow: 0 24px 56px rgba(8, 38, 77, 0.32);
+}
+
+#modal-confirmacion-fs.is-logout-modal .confirm-fs-dialog::before {
+    content: "";
+    display: block;
+    height: 64px;
+    background: linear-gradient(120deg, #061D3D 0%, #08264D 60%, #123D70 100%);
+    border-bottom: 3px solid #F28C00;
+}
+
+#modal-confirmacion-fs.is-logout-modal .confirm-fs-close {
+    top: 14px;
+    right: 14px;
+    background: rgba(255, 255, 255, 0.14);
+    color: #FFFFFF;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+#modal-confirmacion-fs.is-logout-modal .confirm-fs-close:hover {
+    background: #F28C00;
+    border-color: #F28C00;
+    color: #FFFFFF;
+}
+
+#modal-confirmacion-fs.is-logout-modal .confirm-fs-body {
+    padding-top: 0;
+    margin-top: -32px;
+}
+
+#modal-confirmacion-fs.is-logout-modal .confirm-fs-icon-ring.is-logout {
+    width: 64px;
+    height: 64px;
+    border-radius: 18px;
+    background: #FFFFFF;
+    color: #08264D;
+    border: 2px solid #F28C00;
+    box-shadow: 0 8px 20px rgba(8, 38, 77, 0.18);
+}
+
+#modal-confirmacion-fs.is-logout-modal .confirm-fs-chip {
+    background: #FFEDD5;
+    color: #C2410C;
+    border: 1px solid #FED7AA;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+}
+
+#modal-confirmacion-fs.is-logout-modal .confirm-fs-title {
+    color: #09264D;
+    font-weight: 800;
+}
+
+#modal-confirmacion-fs.is-logout-modal .confirm-fs-desc {
+    color: #64748B;
+}
+
+#modal-confirmacion-fs.is-logout-modal .confirm-fs-footer {
+    background: #F8FAFC;
+    border-top: 1px solid #E2E8F0;
+    padding: 14px 22px;
+}
+
+#modal-confirmacion-fs.is-logout-modal .confirm-fs-btn-cancel {
+    background: #FFFFFF;
+    border: 1.5px solid #CBD5E1;
+    color: #09264D;
+    border-radius: 10px;
+}
+
+#modal-confirmacion-fs.is-logout-modal .confirm-fs-btn-cancel:hover {
+    background: #F1F5F9;
+}
+
+#modal-confirmacion-fs.is-logout-modal .confirm-fs-btn-accept.is-logout {
+    background: #AD2626;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(173, 38, 38, 0.25);
+}
+
+#modal-confirmacion-fs.is-logout-modal .confirm-fs-btn-accept.is-logout:hover {
+    background: #8F1E1E;
+}
+
+
+/* Contenedor de contraseña con botón de visibilidad en Empadronamiento */
+#seccion-registro .reg-pass-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+#seccion-registro .reg-pass-wrap input {
+    width: 100%;
+    padding-right: 42px !important;
+}
+
+#seccion-registro .reg-eye-btn {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    padding: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #64748B;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+#seccion-registro .reg-eye-btn:hover {
+    color: #08264D;
+    background: #F1F5F9;
+}
+
+#seccion-registro .reg-eye-btn svg {
+    width: 18px;
+    height: 18px;
+}
+
+#reg-password-match-hint {
+    font-weight: 600;
+    margin-top: 4px;
+    display: block;
+}
+
+/* Tarjeta de reserva activa y botón Liberar Puesto en Modal Ficha Admin */
+#modal-ficha-admin .ficha-admin-reserva-box {
+    margin-top: 12px;
+    background: #FFFBEB;
+    border: 1.5px solid #FDE68A;
+    border-left: 4px solid #D97706;
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+#modal-ficha-admin .ficha-reserva-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+#modal-ficha-admin .ficha-reserva-badge {
+    background: #FEF3C7;
+    color: #92400E;
+    border: 1px solid #FCD34D;
+    font-size: 0.70rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+}
+
+#modal-ficha-admin .ficha-reserva-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.82rem;
+    color: #475569;
+}
+
+#modal-ficha-admin .ficha-reserva-hint {
+    font-size: 0.76rem;
+    color: #78350F;
+}
+
+#modal-ficha-admin .btn-liberar-puesto-admin {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #15803D;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 10px;
+    padding: 9px 14px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+#modal-ficha-admin .btn-liberar-puesto-admin:hover {
+    background: #166534;
+}
+
+#modal-ficha-admin .btn-liberar-puesto-admin .ui-icon {
+    width: 15px;
+    height: 15px;
+}
+
+/* Visibilidad garantizada de botones Confirmar / Cancelar en Modal Reserva Comerciante */
+#modal-reserva-comerciante .modal-dialog {
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+#modal-reserva-comerciante .modal-header {
+    flex-shrink: 0;
+    padding: 14px 20px;
+}
+
+#modal-reserva-comerciante .modal-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 14px 20px;
+}
+
+#modal-reserva-comerciante .ficha-comerciante-card {
+    padding: 12px 14px;
+}
+
+#modal-reserva-comerciante .ficha-row {
+    padding: 6px 0;
+}
+
+#modal-reserva-comerciante .reserva-condiciones-box {
+    margin-top: 10px;
+    padding: 11px 14px;
+    font-size: 0.84rem;
+    line-height: 1.45;
+}
+
+#modal-reserva-comerciante .reserva-condiciones-box ul {
+    margin: 6px 0 0 18px;
+    padding: 0;
+}
+
+#modal-reserva-comerciante .reserva-condiciones-box li {
+    margin-bottom: 4px;
+}
+
+#modal-reserva-comerciante .reserva-condiciones-box li strong {
+    display: inline;
+}
+
+#modal-reserva-comerciante .modal-footer {
+    flex-shrink: 0;
+    padding: 12px 20px;
+    background: #F8FAFC;
+    border-top: 1px solid #E2E8F0;
+}
+
+/* Panel de Puestos Reservados / Adjudicados debajo del Mapa del Administrador */
+#admin-view-editor .admin-reservas-feria-panel {
+    margin-top: 14px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    padding: 14px 18px;
+    box-shadow: 0 2px 10px rgba(8, 38, 77, 0.05);
+}
+
+#admin-view-editor .admin-reservas-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #E2E8F0;
+    margin-bottom: 12px;
+}
+
+#admin-view-editor .admin-reservas-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+#admin-view-editor .admin-reservas-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 999px;
+    background: #F97316;
+    box-shadow: 0 0 0 4px rgba(249, 115, 22, 0.18);
+    flex-shrink: 0;
+}
+
+#admin-view-editor .admin-reservas-header h4 {
+    margin: 0;
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: #09264D;
+}
+
+#admin-view-editor .admin-reservas-header small {
+    color: #64748B;
+    font-size: 0.80rem;
+}
+
+#admin-view-editor .admin-reservas-count {
+    background: #FFEDD5;
+    color: #C2410C;
+    border: 1px solid #FED7AA;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 4px 11px;
+    border-radius: 999px;
+}
+
+#admin-view-editor .admin-reservas-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+#admin-view-editor .admin-reserva-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    background: #FFFBEB;
+    border: 1px solid #FDE68A;
+    border-left: 4px solid #F97316;
+    border-radius: 10px;
+    padding: 10px 14px;
+}
+
+#admin-view-editor .admin-reserva-item.is-autorizado {
+    background: #FEF2F2;
+    border-color: #FECACA;
+    border-left-color: #DC2626;
+}
+
+#admin-view-editor .admin-reserva-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 3px;
+}
+
+#admin-view-editor .admin-reserva-codigo {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.88rem;
+    color: #08264D;
+}
+
+#admin-view-editor .admin-reserva-estado {
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: #FFEDD5;
+    color: #9A3412;
+    padding: 2px 8px;
+    border-radius: 999px;
+}
+
+#admin-view-editor .admin-reserva-item.is-autorizado .admin-reserva-estado {
+    background: #FEE2E2;
+    color: #991B1B;
+}
+
+#admin-view-editor .admin-reserva-titular {
+    font-size: 0.82rem;
+    color: #334155;
+}
+
+#admin-view-editor .admin-reserva-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+#admin-view-editor .btn-admin-ubicar-puesto {
+    background: #FFFFFF;
+    color: #08264D;
+    border: 1.5px solid #CBD5E1;
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 0.80rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#admin-view-editor .btn-admin-ubicar-puesto:hover {
+    background: #F1F5F9;
+}
+
+#admin-view-editor .btn-admin-poner-verde {
+    background: #15803D;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 13px;
+    font-size: 0.80rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+#admin-view-editor .btn-admin-poner-verde:hover {
+    background: #166534;
+}
+
+/* Visibilidad garantizada de botones en Modal Ficha Admin (Liberar / Eliminar / Guardar) */
+#modal-ficha-admin .modal-dialog {
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+#modal-ficha-admin .modal-header {
+    flex-shrink: 0;
+    padding: 13px 20px;
+}
+
+#modal-ficha-admin .modal-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 14px 20px;
+}
+
+#modal-ficha-admin .modal-footer-multi {
+    flex-shrink: 0;
+    padding: 12px 20px;
+    background: #F8FAFC;
+    border-top: 1px solid #E2E8F0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+#modal-ficha-admin .footer-left-actions,
+#modal-ficha-admin .footer-right-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
 }
