@@ -7,7 +7,7 @@
     <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
     <link rel="alternate icon" type="image/webp" href="/assets/logocompleto.webp">
     <link rel="preload" as="image" href="/assets/fondo.webp">
-    <link rel="stylesheet" href="styles.css?v=20">
+    <link rel="stylesheet" href="styles.css?v=21">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -1191,7 +1191,7 @@
                                     <label for="input-cantidad-puestos-linea">Puestos en línea:</label>
                                     <div class="stepper-cantidad-box">
                                         <button type="button" id="btn-decrementar-puestos" class="btn-step-mini" title="Reducir cantidad de puestos en esta línea">&minus;</button>
-                                        <input type="number" id="input-cantidad-puestos-linea" value="10" min="1" max="100" class="input-step-mini">
+                                        <input type="number" id="input-cantidad-puestos-linea" value="10" min="1" max="2000" class="input-step-mini">
                                         <button type="button" id="btn-incrementar-puestos" class="btn-step-mini" title="Aumentar cantidad de puestos en esta línea">+</button>
                                     </div>
                                     <span class="badge-metros-calle">
@@ -2279,7 +2279,7 @@
                     <label for="num-puestos-a-generar">¿Cuántos puestos van en esta línea? *</label>
                     <div class="input-number-hero">
                         <button type="button" id="btn-popup-dec" class="btn-step-hero">-</button>
-                        <input type="number" id="num-puestos-a-generar" value="12" min="1" max="80" required>
+                        <input type="number" id="num-puestos-a-generar" value="12" min="1" max="2000" required>
                         <button type="button" id="btn-popup-inc" class="btn-step-hero">+</button>
                     </div>
                 </div>
@@ -2575,6 +2575,6 @@
     <!-- Notificación Flotante con Diseño FeriaSegura -->
     <div id="toast-notificacion" class="toast-box toast-fs-card hidden" role="status" aria-live="polite"></div>
 
-    <script src="app.js?v=18"></script>
+    <script src="app.js?v=19"></script>
 </body>
 </html>

@@ -13132,3 +13132,12 @@ input:checked + .slider-toggle {
         width: 100%;
     }
 }
+
+/* 10.4 Aislamiento de Scroll en Mapas Leaflet y Campo Numérico hasta 2000 Puestos */
+.mapa-leaflet-viewport {
+    overscroll-behavior: none !important;
+}
+
+#admin-view-editor .input-step-mini {
+    width: 60px !important;
+}

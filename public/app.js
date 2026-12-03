@@ -1411,17 +1411,19 @@ function crearMapaLeaflet(containerId) {
     const centroHuamanga = [-13.1631, -74.2236];
 
     const capaGoogleCalles = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
-        maxZoom: 21,
+        maxZoom: 22,
+        maxNativeZoom: 20,
         attribution: '&copy; Google Maps'
     });
 
     const capaGoogleSatelite = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
-        maxZoom: 21,
+        maxZoom: 22,
+        maxNativeZoom: 20,
         attribution: '&copy; Google Satellite'
     });
 
     const capaOSM = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 21,
+        maxZoom: 22,
         maxNativeZoom: 19,
         attribution: '&copy; OpenStreetMap'
     });
@@ -1429,10 +1431,18 @@ function crearMapaLeaflet(containerId) {
     const map = L.map(containerId, {
         center: centroHuamanga,
         zoom: 18,
-        minZoom: (containerId === 'admin-mapa-leaflet' ? 18 : 17),
-        maxZoom: 21,
+        minZoom: 15,
+        maxZoom: 22,
+        wheelPxPerZoomLevel: 80,
         layers: [capaGoogleCalles]
     });
+
+    // Aislar por completo la rueda del ratón dentro del lienzo del mapa para no desplazar la ventana
+    L.DomEvent.disableScrollPropagation(container);
+    container.addEventListener('wheel', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+    }, { passive: false });
 
     const capasBase = {
         'Google Calles': capaGoogleCalles,
@@ -1623,10 +1633,10 @@ function configurarMapaParaFeria(feria) {
         ghostPolygonStamp = null;
     }
 
-    // Bloquear el zoom del editor en escala métrica real 1:1 coherente (mínimo nivel 18, máximo 21)
+    // Permitir zoom amplio (15 a 22) para visualizar tanto tramos largos como detalle de casillero 1:1
     adminMap.setMaxBounds(null);
-    adminMap.setMinZoom(18);
-    adminMap.setMaxZoom(21);
+    adminMap.setMinZoom(15);
+    adminMap.setMaxZoom(22);
 
     // 1. Cargar líneas feriales existentes
     lineasFeria = [];
@@ -1654,8 +1664,11 @@ function configurarMapaParaFeria(feria) {
         });
     }
 
-    // 2. Cargar puestos existentes
+    // 2. Cargar puestos existentes y normalizar su proyección cuadrada 1:1 en EPSG:3857
     puestosAdminEditando = (feria.puestos || []).map(p => ({ ...p }));
+    if (lineasFeria.length > 0) {
+        lineasFeria.forEach(l => regenerarPuestosDeLinea(l));
+    }
 
     // Si tiene líneas, enfocar y activar edición de línea
     if (lineasFeria.length > 0) {
@@ -1817,8 +1830,8 @@ function abrirPopupPreguntarPuestos(distanciaMetros) {
     if (!modalPreguntarPuestos) return;
 
     if (preguntarMetrosTexto) preguntarMetrosTexto.innerText = `${distanciaMetros.toFixed(1)} metros`;
-    // Sugerencia lógica: 1 puesto cada 2.5 a 3 metros
-    const sugerido = Math.max(2, Math.round(distanciaMetros / 2.5));
+    // Sugerencia exacta para casilleros cuadrados reglamentarios de 2.00 m x 2.00 m (sin límite de 80)
+    const sugerido = Math.max(1, Math.min(2000, Math.round(distanciaMetros / 2.0)));
     if (numPuestosAGenerar) numPuestosAGenerar.value = sugerido;
 
     modalPreguntarPuestos.classList.remove('hidden');
@@ -1886,61 +1899,94 @@ function configurarPopupPreguntarPuestos() {
 }
 
 // ============================================================================
-// MATEMÁTICA CARTOGRÁFICA Y REGENERACIÓN PROPORCIONAL
+// MATEMÁTICA CARTOGRÁFICA ORTOGONAL CONFORME (EPSG:3857 — CUADRADOS 1:1 EXACTOS)
 // ============================================================================
 function calcularGeometriaCalle(pA, pB) {
-    const latMid = (pA.lat + pB.lat) / 2;
-    const Mlat = 111320;
-    const Mlng = 111320 * Math.cos(latMid * Math.PI / 180);
+    const latA = L.latLng(pA);
+    const latB = L.latLng(pB);
+    const distanciaRealM = latA.distanceTo(latB);
+    if (distanciaRealM <= 0) return null;
 
-    const dx = (pB.lng - pA.lng) * Mlng;
-    const dy = (pB.lat - pA.lat) * Mlat;
-    const L = Math.sqrt(dx * dx + dy * dy);
+    // Proyectar extremos al plano conforme Web Mercator (EPSG:3857) que usa el lienzo en pantalla
+    const mA = L.CRS.EPSG3857.project(latA);
+    const mB = L.CRS.EPSG3857.project(latB);
 
-    if (L <= 0) return null;
+    const dxMerc = mB.x - mA.x;
+    const dyMerc = mB.y - mA.y;
+    const lenMerc = Math.hypot(dxMerc, dyMerc);
+    if (lenMerc <= 0) return null;
 
-    const ux = dx / L;
-    const uy = dy / L;
-
+    // Vectores unitarios exactamente ortogonales (90.000° en pantalla en cualquier ángulo de vía)
+    const ux = dxMerc / lenMerc;
+    const uy = dyMerc / lenMerc;
     const vx = -uy;
     const vy = ux;
 
-    return { Mlat, Mlng, L, ux, uy, vx, vy };
+    // Factor exacto de conversión de metros reales en terreno a unidades Web Mercator
+    const mercPerMeter = lenMerc / distanciaRealM;
+
+    const latMid = (latA.lat + latB.lat) / 2;
+    const Mlat = 111320;
+    const Mlng = 111320 * Math.cos(latMid * Math.PI / 180);
+
+    return {
+        Mlat,
+        Mlng,
+        L: distanciaRealM,
+        mA,
+        lenMerc,
+        mercPerMeter,
+        ux,
+        uy,
+        vx,
+        vy
+    };
 }
 
-// Proyección de casillero centrado directamente sobre la línea trazada (Opción A)
+// Proyección de casillero 100% cuadrado (relación de aspecto 1:1 exacta en pantalla) centrado en su tramo
 function calcularPoligonoCentradoEnLinea(geom, pA, s0, s1, anchoTotalM = 2.0) {
-    const { Mlat, Mlng, ux, uy, vx, vy } = geom;
+    const { mA, mercPerMeter, ux, uy, vx, vy } = geom;
 
-    const wHalf = anchoTotalM / 2;
-    const w0 = -wHalf;
-    const w1 = wHalf;
+    const sCenterM = (s0 + s1) / 2;
+    const largoTramoM = Math.abs(s1 - s0);
+    // Garantizar proporción cuadrada 1:1 (nunca estirar rectángulos deformados)
+    const ladoCuadradoM = Math.min(largoTramoM, anchoTotalM);
 
-    const corners = [
-        [s0, w0],
-        [s1, w0],
-        [s1, w1],
-        [s0, w1]
+    const cMerc = sCenterM * mercPerMeter;
+    const halfSideMerc = (ladoCuadradoM / 2) * mercPerMeter;
+
+    const cornersMerc = [
+        [cMerc - halfSideMerc, -halfSideMerc],
+        [cMerc + halfSideMerc, -halfSideMerc],
+        [cMerc + halfSideMerc,  halfSideMerc],
+        [cMerc - halfSideMerc,  halfSideMerc]
     ];
 
-    const polygonLatLngs = corners.map(([s, w]) => {
-        const x = s * ux + w * vx;
-        const y = s * uy + w * vy;
+    const polygonLatLngs = cornersMerc.map(([s, w]) => {
+        const ptMerc = L.point(
+            mA.x + s * ux + w * vx,
+            mA.y + s * uy + w * vy
+        );
+        const ll = L.CRS.EPSG3857.unproject(ptMerc);
         return [
-            Number((pA.lat + y / Mlat).toFixed(8)),
-            Number((pA.lng + x / Mlng).toFixed(8))
+            Number(ll.lat.toFixed(8)),
+            Number(ll.lng.toFixed(8))
         ];
     });
 
-    const sCenter = (s0 + s1) / 2;
-    const xCenter = sCenter * ux;
-    const yCenter = sCenter * uy;
-    const center = {
-        lat: Number((pA.lat + yCenter / Mlat).toFixed(8)),
-        lng: Number((pA.lng + xCenter / Mlng).toFixed(8))
-    };
+    const centerLL = L.CRS.EPSG3857.unproject(L.point(
+        mA.x + cMerc * ux,
+        mA.y + cMerc * uy
+    ));
 
-    return { polygonLatLngs, center };
+    return {
+        polygonLatLngs,
+        center: {
+            lat: Number(centerLL.lat.toFixed(8)),
+            lng: Number(centerLL.lng.toFixed(8))
+        },
+        ladoM: ladoCuadradoM
+    };
 }
 
 function regenerarPuestosDeLinea(linea) {
@@ -1948,9 +1994,11 @@ function regenerarPuestosDeLinea(linea) {
     if (!geom || geom.L <= 0) return;
 
     linea.longitudMetros = geom.L;
-    const N = Math.max(1, parseInt(linea.cantidadPuestos, 10) || 1);
+    const N = Math.max(1, Math.min(2000, parseInt(linea.cantidadPuestos, 10) || 1));
+    linea.cantidadPuestos = N;
     const sStep = geom.L / N;
-    const anchoM = Math.min(2.00, sStep);
+    // Mantener casilleros cuadrados 1:1 contiguos (hasta un tope razonable de 3.20 m si ponen pocos puestos en una cuadra larga)
+    const ladoM = Math.min(3.20, sStep);
 
     // Preservar puestos de otras líneas o puestos individuales
     const puestosOtrasLineas = puestosAdminEditando.filter(p => p.id_linea !== linea.id_linea);
@@ -1958,20 +2006,21 @@ function regenerarPuestosDeLinea(linea) {
 
     const nuevosPuestosLinea = [];
     for (let k = 0; k < N; k++) {
-        const s0 = k * sStep;
-        const s1 = (k + 1) * sStep;
-        const { polygonLatLngs, center } = calcularPoligonoCentradoEnLinea(geom, linea.pA, s0, s1, anchoM);
+        const sCenter = (k + 0.5) * sStep;
+        const s0 = sCenter - (ladoM / 2);
+        const s1 = sCenter + (ladoM / 2);
+        const { polygonLatLngs, center } = calcularPoligonoCentradoEnLinea(geom, linea.pA, s0, s1, ladoM);
 
         const existente = puestosActualesLinea[k];
         const codigo = `L${linea.id_linea}-P${String(k + 1).padStart(2, '0')}`;
 
         nuevosPuestosLinea.push({
-            id_puesto: existente ? existente.id_puesto : (Date.now() + (linea.id_linea * 1000) + k),
+            id_puesto: existente ? existente.id_puesto : (Date.now() + (linea.id_linea * 10000) + k),
             id_linea: linea.id_linea,
             codigo_puesto: codigo,
-            ancho_m: Number(anchoM.toFixed(2)),
-            largo_m: Number(sStep.toFixed(2)),
-            area_m2: Number((anchoM * sStep).toFixed(2)),
+            ancho_m: 2.00,
+            largo_m: 2.00,
+            area_m2: 4.00,
             precio_tupa: existente ? existente.precio_tupa : 45.00,
             descripcion: existente ? existente.descripcion : `Puesto ferial (${linea.nombre})`,
             latitud: center.lat,
@@ -2166,6 +2215,33 @@ function seleccionarLinea(idLinea) {
 // ============================================================================
 // MODO ESTAMPADO MAGNÉTICO DE PUESTO INDIVIDUAL (CURSOR FANTASMA 2x2M)
 // ============================================================================
+function calcularCuadradoIndividualMercator(latlng, geom, ladoMetros = 2.0) {
+    const ptLL = L.latLng(latlng);
+    const mC = L.CRS.EPSG3857.project(ptLL);
+    const mercPerMeter = geom ? geom.mercPerMeter : (1 / Math.cos(ptLL.lat * Math.PI / 180));
+    const h = (ladoMetros / 2) * mercPerMeter;
+
+    const ux = geom ? geom.ux : 1;
+    const uy = geom ? geom.uy : 0;
+    const vx = geom ? geom.vx : 0;
+    const vy = geom ? geom.vy : 1;
+
+    const corners = [
+        [-h, -h],
+        [ h, -h],
+        [ h,  h],
+        [-h,  h]
+    ];
+
+    return corners.map(([s, w]) => {
+        const ll = L.CRS.EPSG3857.unproject(L.point(
+            mC.x + s * ux + w * vx,
+            mC.y + s * uy + w * vy
+        ));
+        return [Number(ll.lat.toFixed(8)), Number(ll.lng.toFixed(8))];
+    });
+}
+
 function actualizarGhostSquareStamp(latlng) {
     if (!adminMap) return;
 
@@ -2174,35 +2250,13 @@ function actualizarGhostSquareStamp(latlng) {
         const dA = latlng.distanceTo(l.pA);
         const dB = latlng.distanceTo(l.pB);
         const center = L.latLng((l.pA.lat + l.pB.lat) / 2, (l.pA.lng + l.pB.lng) / 2);
-        if (dA < 30 || dB < 30 || latlng.distanceTo(center) < 30) {
+        if (dA < 35 || dB < 35 || latlng.distanceTo(center) < 35) {
             geom = calcularGeometriaCalle(l.pA, l.pB);
             break;
         }
     }
 
-    const d = 0.000018; // ~2 metros
-    let polyCoords;
-
-    if (geom) {
-        const { ux, uy, vx, vy, Mlat, Mlng } = geom;
-        const corners = [
-            [-1.0, -1.0],
-            [1.0, -1.0],
-            [1.0, 1.0],
-            [-1.0, 1.0]
-        ];
-        polyCoords = corners.map(([s, w]) => [
-            latlng.lat + (s * uy + w * vy) / Mlat,
-            latlng.lng + (s * ux + w * vx) / Mlng
-        ]);
-    } else {
-        polyCoords = [
-            [latlng.lat - d, latlng.lng - d],
-            [latlng.lat - d, latlng.lng + d],
-            [latlng.lat + d, latlng.lng + d],
-            [latlng.lat + d, latlng.lng - d]
-        ];
-    }
+    const polyCoords = calcularCuadradoIndividualMercator(latlng, geom, 2.0);
 
     if (!ghostPolygonStamp) {
         ghostPolygonStamp = L.polygon(polyCoords, {
@@ -2223,35 +2277,13 @@ function estamparPuestoIndividualEnCoord(latlng) {
         const dA = latlng.distanceTo(l.pA);
         const dB = latlng.distanceTo(l.pB);
         const center = L.latLng((l.pA.lat + l.pB.lat) / 2, (l.pA.lng + l.pB.lng) / 2);
-        if (dA < 30 || dB < 30 || latlng.distanceTo(center) < 30) {
+        if (dA < 35 || dB < 35 || latlng.distanceTo(center) < 35) {
             geom = calcularGeometriaCalle(l.pA, l.pB);
             break;
         }
     }
 
-    const d = 0.000018;
-    let polyCoords;
-
-    if (geom) {
-        const { ux, uy, vx, vy, Mlat, Mlng } = geom;
-        const corners = [
-            [-1.0, -1.0],
-            [1.0, -1.0],
-            [1.0, 1.0],
-            [-1.0, 1.0]
-        ];
-        polyCoords = corners.map(([s, w]) => [
-            Number((latlng.lat + (s * uy + w * vy) / Mlat).toFixed(8)),
-            Number((latlng.lng + (s * ux + w * vx) / Mlng).toFixed(8))
-        ]);
-    } else {
-        polyCoords = [
-            [Number((latlng.lat - d).toFixed(8)), Number((latlng.lng - d).toFixed(8))],
-            [Number((latlng.lat - d).toFixed(8)), Number((latlng.lng + d).toFixed(8))],
-            [Number((latlng.lat + d).toFixed(8)), Number((latlng.lng + d).toFixed(8))],
-            [Number((latlng.lat + d).toFixed(8)), Number((latlng.lng - d).toFixed(8))]
-        ];
-    }
+    const polyCoords = calcularCuadradoIndividualMercator(latlng, geom, 2.0);
 
     const correlativo = String(puestosAdminEditando.length + 1).padStart(2, '0');
     const codigo = `MC-IND-${correlativo}`;
@@ -2910,14 +2942,16 @@ function cargarPlanoFeriaComerciante(feria) {
     }
 
     if (allPoints.length > 0) {
-        // Restringir navegación estrictamente al área de la feria según las líneas trazadas
+        // Restringir navegación suavemente al entorno de la feria permitiendo zoom amplio (15 a 22)
         const bounds = L.latLngBounds(allPoints);
-        comercianteMap.setMaxBounds(bounds.pad(0.35));
-        comercianteMap.setMinZoom(17);
+        comercianteMap.setMaxBounds(bounds.pad(0.6));
+        comercianteMap.setMinZoom(15);
+        comercianteMap.setMaxZoom(22);
         comercianteMap.fitBounds(bounds, { padding: [40, 40], maxZoom: 19 });
     } else {
         comercianteMap.setMaxBounds(null);
         comercianteMap.setMinZoom(14);
+        comercianteMap.setMaxZoom(22);
         comercianteMap.setView([-13.1631, -74.2236], 18);
     }
 
