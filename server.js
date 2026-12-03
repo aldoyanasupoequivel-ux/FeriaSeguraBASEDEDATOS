@@ -18,6 +18,7 @@ const fiscalizacionService = require('./src/services/fiscalizacionService');
 const pagoService = require('./src/services/pagoService');
 const infraccionService = require('./src/services/infraccionService');
 const reporteService = require('./src/services/reporteService');
+const passwordService = require('./src/services/passwordService');
 const comerciantesRouter = require('./src/routes/comerciantes');
 const { db, inicializarMatrizACL } = require('./src/db');
 
@@ -215,8 +216,49 @@ app.get('/api/superadmin/dashboard-metricas', requerirPermiso('AUDITORIA_CONSULT
         const totalActas = (db.actas_infraccion || []).length;
 
         const totalPermisosActivos = (db.matriz_acl_rol || []).filter(m => m.estado_switch === true).length;
-        const totalEventosAuditoria = (db.auditoria_seguridad || []).length;
-        const eventosRecientes = (db.auditoria_seguridad || []).slice(-6).reverse();
+        const auditoria = db.auditoria_seguridad || [];
+        const totalEventosAuditoria = auditoria.length;
+        const eventosRecientes = auditoria.slice(-6).reverse();
+
+        const accesosExitosos = auditoria.filter(ev =>
+            String(ev.accion || '').toUpperCase().includes('LOGIN_EXITOSO')
+        ).length;
+        const intentosFallidos = auditoria.filter(ev => {
+            const acc = String(ev.accion || '').toUpperCase();
+            return acc.includes('FALLIDO') || acc.includes('ERROR') || acc.includes('DENEGADO');
+        }).length;
+        const eventosCriticos = auditoria.filter(ev => {
+            const acc = String(ev.accion || '').toUpperCase();
+            return acc.includes('CRITICO') || acc.includes('BLOQUEO') || acc.includes('DENEGADO') || acc.includes('CREDENCIALES');
+        }).length;
+
+        // Serie semanal (Lun..Dom) construida desde registros reales de auditoría, reservas y usuarios
+        const diasSemana = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+        const serieSemanal = diasSemana.map((dia) => ({ dia, reservas: 0, registros: 0, operaciones: 0 }));
+        const mapDiaIdx = (fechaVal) => {
+            const d = fechaVal ? new Date(fechaVal) : new Date();
+            if (isNaN(d.getTime())) return 0;
+            const jsDay = d.getDay(); // 0=Dom..6=Sab
+            return jsDay === 0 ? 6 : jsDay - 1;
+        };
+
+        (db.reservas || []).forEach(r => {
+            serieSemanal[mapDiaIdx(r.fecha_reserva || r.created_at)].reservas += 1;
+        });
+        usuarios.forEach(u => {
+            serieSemanal[mapDiaIdx(u.fecha_creacion || u.created_at)].registros += 1;
+        });
+        auditoria.forEach(ev => {
+            serieSemanal[mapDiaIdx(ev.fecha_hora)].operaciones += 1;
+        });
+
+        const actividadModulos = {
+            reservas: (db.reservas || []).length,
+            catastro: totalPuestos + totalFerias,
+            fiscalizacion: (db.fiscalizaciones || []).length + totalActas,
+            cajaTupa: pagos.length,
+            actas: totalActas
+        };
 
         return res.json({
             ok: true,
@@ -247,12 +289,18 @@ app.get('/api/superadmin/dashboard-metricas', requerirPermiso('AUDITORIA_CONSULT
                 plataforma: {
                     estadoApi: 'OPERATIVO',
                     motorDatos: process.env.DATABASE_URL ? 'PostgreSQL' : 'Memoria Local + ACL',
-                    uptimeSegundos: Math.floor(process.uptime())
+                    uptimeSegundos: Math.floor(process.uptime()),
+                    erroresRegistrados: intentosFallidos
                 },
                 seguridad: {
                     permisosActivos: totalPermisosActivos,
-                    totalEventosAuditoria: totalEventosAuditoria
+                    totalEventosAuditoria,
+                    accesosExitosos,
+                    intentosFallidos,
+                    eventosCriticos
                 },
+                actividadSemanal: serieSemanal,
+                actividadModulos,
                 eventosRecientes
             }
         });
@@ -267,7 +315,7 @@ app.get('/api/superadmin/usuarios', requerirPermiso('AUDITORIA_CONSULTAR'), (req
         const q = (req.query.q || '').trim().toLowerCase();
         const rolFiltro = (req.query.rol || 'TODOS').trim().toUpperCase();
 
-        const rolesMap = new Map((db.roles || []).map(r => [r.id_rol, r.nombre]));
+        const rolesMap = new Map((db.roles || []).map(r => [r.id_rol, r.nombre_rol || r.nombre || 'USUARIO']));
         let lista = (db.usuarios || []).map(u => {
             const rolNombre = rolesMap.get(u.id_rol) || 'USUARIO';
             const func = (db.funcionarios_perfil || []).find(f => f.id_usuario === u.id_usuario);
@@ -291,6 +339,7 @@ app.get('/api/superadmin/usuarios', requerirPermiso('AUDITORIA_CONSULTAR'), (req
                 apellidos: u.apellidos,
                 nombre_completo: `${u.nombres || ''} ${u.apellidos || ''}`.trim(),
                 email: u.email || '',
+                id_rol: u.id_rol,
                 rol: rolNombre,
                 area_o_giro: areaOGiro,
                 cargo_o_telefono: cargoOTelefono,
@@ -316,6 +365,109 @@ app.get('/api/superadmin/usuarios', requerirPermiso('AUDITORIA_CONSULTAR'), (req
             ok: true,
             total: lista.length,
             data: lista
+        });
+    } catch (err) {
+        return res.status(500).json({ ok: false, error: err.message });
+    }
+});
+
+// 6.d Editar datos de acceso, perfil o contraseña de cualquier usuario (Superadmin)
+app.put('/api/superadmin/usuarios/:id', requerirPermiso('USUARIOS_GESTIONAR'), async (req, res) => {
+    try {
+        const idUsuario = Number(req.params.id);
+        const usuario = (db.usuarios || []).find(u => u.id_usuario === idUsuario);
+        if (!usuario) {
+            return res.status(404).json({ ok: false, error: 'Usuario no encontrado en el sistema.' });
+        }
+
+        const {
+            identificador,
+            nombres,
+            apellidos,
+            id_rol,
+            activo,
+            area_o_giro,
+            cargo_o_telefono,
+            nueva_password
+        } = req.body || {};
+
+        const nuevoIdent = identificador !== undefined ? String(identificador).trim() : usuario.identificador;
+        if (!nuevoIdent || nuevoIdent.length < 3 || nuevoIdent.length > 30) {
+            return res.status(400).json({ ok: false, error: 'El identificador de acceso debe tener entre 3 y 30 caracteres.' });
+        }
+
+        const duplicado = (db.usuarios || []).find(
+            u => u.id_usuario !== idUsuario && String(u.identificador).toLowerCase() === nuevoIdent.toLowerCase()
+        );
+        if (duplicado) {
+            return res.status(409).json({ ok: false, error: `El identificador "${nuevoIdent}" ya está asignado a otra cuenta.` });
+        }
+
+        if (nueva_password && String(nueva_password).trim().length > 0 && String(nueva_password).trim().length < 6) {
+            return res.status(400).json({ ok: false, error: 'La nueva contraseña debe tener al menos 6 caracteres.' });
+        }
+
+        const identAnterior = usuario.identificador;
+        usuario.identificador = nuevoIdent;
+        if (nombres !== undefined && String(nombres).trim()) usuario.nombres = String(nombres).trim();
+        if (apellidos !== undefined && String(apellidos).trim()) usuario.apellidos = String(apellidos).trim();
+
+        // Proteger que el propio Superadmin en sesión no se quite su rol ni se desactive a sí mismo
+        const esMismoSuperadmin = req.usuario && req.usuario.id_usuario === idUsuario;
+        if (id_rol !== undefined && !esMismoSuperadmin) {
+            const rolNum = Number(id_rol);
+            if ([1, 2, 3, 4].includes(rolNum)) {
+                usuario.id_rol = rolNum;
+            }
+        }
+        if (activo !== undefined && !esMismoSuperadmin) {
+            usuario.activo = Boolean(activo);
+        }
+
+        if (nueva_password && String(nueva_password).trim().length >= 6) {
+            usuario.password_hash = await passwordService.hashPassword(String(nueva_password).trim());
+        }
+
+        // Actualizar perfil asociado (funcionario o comerciante)
+        const func = (db.funcionarios_perfil || []).find(f => f.id_usuario === idUsuario);
+        if (func) {
+            if (area_o_giro !== undefined) func.area_municipal = String(area_o_giro).trim();
+            if (cargo_o_telefono !== undefined) func.cargo = String(cargo_o_telefono).trim();
+        }
+        const com = (db.comerciantes || []).find(c => c.id_usuario === idUsuario || c.dni === identAnterior);
+        if (com) {
+            if (/^\d{8}$/.test(nuevoIdent)) com.dni = nuevoIdent;
+            if (usuario.nombres) com.nombres = usuario.nombres;
+            if (usuario.apellidos) com.apellidos = usuario.apellidos;
+            if (area_o_giro !== undefined) com.giro_comercial = String(area_o_giro).trim();
+            if (cargo_o_telefono !== undefined) {
+                com.telefono = String(cargo_o_telefono).replace(/^Tel:\s*/i, '').trim();
+            }
+        }
+
+        const rolesMap = new Map((db.roles || []).map(r => [r.id_rol, r.nombre_rol || r.nombre || 'USUARIO']));
+        const rolNombre = rolesMap.get(usuario.id_rol) || 'USUARIO';
+
+        auditoriaService.registrarEvento({
+            usuario: req.usuario ? req.usuario.identificador : 'superadmin',
+            modulo: 'SEGURIDAD',
+            accion: 'USUARIO_CREDENCIALES_ACTUALIZADAS',
+            detalle: `Actualizó cuenta #${idUsuario} (${identAnterior} -> ${usuario.identificador}, rol ${rolNombre}${nueva_password ? ', contraseña restablecida' : ''}).`
+        });
+
+        return res.json({
+            ok: true,
+            mensaje: 'Datos de acceso actualizados correctamente.',
+            data: {
+                id_usuario: usuario.id_usuario,
+                identificador: usuario.identificador,
+                nombres: usuario.nombres,
+                apellidos: usuario.apellidos,
+                nombre_completo: `${usuario.nombres || ''} ${usuario.apellidos || ''}`.trim(),
+                rol: rolNombre,
+                id_rol: usuario.id_rol,
+                activo: usuario.activo !== false
+            }
         });
     } catch (err) {
         return res.status(500).json({ ok: false, error: err.message });

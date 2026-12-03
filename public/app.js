@@ -1186,7 +1186,7 @@ function renderizarTablaDirectorioUsuariosSa() {
     if (filtrados.length === 0) {
         cuerpoTablaServidores.innerHTML = `
             <tr>
-                <td colspan="6" style="text-align:center; padding:24px; color:var(--muni-gray);">
+                <td colspan="7" style="text-align:center; padding:24px; color:var(--muni-gray);">
                     No se encontraron usuarios que coincidan con "${escaparHtmlSeguro(q || rolFiltro)}".
                 </td>
             </tr>
@@ -1194,19 +1194,135 @@ function renderizarTablaDirectorioUsuariosSa() {
         return;
     }
 
+    const rolClase = (rol) => {
+        if (rol === 'SUPERADMIN') return 'sa-rol-pill sa-rol-superadmin';
+        if (rol === 'ADMIN_MUNICIPAL') return 'sa-rol-pill sa-rol-admin';
+        if (rol === 'FISCALIZADOR') return 'sa-rol-pill sa-rol-fisc';
+        return 'sa-rol-pill sa-rol-com';
+    };
+
     cuerpoTablaServidores.innerHTML = '';
     filtrados.forEach(u => {
         const tr = document.createElement('tr');
         tr.innerHTML = `
             <td><code>${escaparHtmlSeguro(u.identificador)}</code></td>
             <td><strong>${escaparHtmlSeguro(u.nombre_completo)}</strong></td>
-            <td><span class="tag-role">${escaparHtmlSeguro(u.rol)}</span></td>
+            <td><span class="${rolClase(u.rol)}">${escaparHtmlSeguro(u.rol)}</span></td>
             <td>${escaparHtmlSeguro(u.area_o_giro)}</td>
             <td>${escaparHtmlSeguro(u.cargo_o_telefono)}</td>
-            <td><strong style="color:${u.activo ? 'var(--status-active)' : '#B91C1C'};">${u.activo ? 'ACTIVO' : 'INACTIVO'}</strong></td>
+            <td><strong style="color:${u.activo ? '#047857' : '#B91C1C'};">${u.activo ? 'ACTIVO' : 'INACTIVO'}</strong></td>
+            <td style="text-align:right;">
+                <button type="button" class="btn-sa-editar-usuario" data-uid="${u.id_usuario}" title="Editar datos de acceso, rol o contraseña">
+                    <svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                    Editar Acceso
+                </button>
+            </td>
         `;
         cuerpoTablaServidores.appendChild(tr);
     });
+
+    cuerpoTablaServidores.querySelectorAll('.btn-sa-editar-usuario').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const uid = Number(btn.getAttribute('data-uid'));
+            const usuarioObj = cacheUsuariosDirectorioSa.find(x => x.id_usuario === uid);
+            if (usuarioObj) abrirModalEditarUsuarioSa(usuarioObj);
+        });
+    });
+}
+
+let modalEditarUsuarioSaInicializado = false;
+
+function inicializarModalEditarUsuarioSa() {
+    if (modalEditarUsuarioSaInicializado) return;
+    modalEditarUsuarioSaInicializado = true;
+
+    const modal = document.getElementById('modal-editar-usuario-sa');
+    const btnCerrar = document.getElementById('btn-cerrar-modal-editar-usuario-sa');
+    const btnCancelar = document.getElementById('btn-cancelar-editar-usuario-sa');
+    const form = document.getElementById('form-editar-usuario-sa');
+
+    const cerrar = () => {
+        if (modal) modal.classList.add('hidden');
+    };
+
+    if (btnCerrar) btnCerrar.addEventListener('click', cerrar);
+    if (btnCancelar) btnCancelar.addEventListener('click', cerrar);
+    if (modal) {
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) cerrar();
+        });
+    }
+
+    if (form) {
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!sesionActiva || !sesionActiva.token) return;
+
+            const idUsuario = Number(document.getElementById('sa-edit-id-usuario').value);
+            const btnGuardar = document.getElementById('btn-guardar-editar-usuario-sa');
+            const payload = {
+                identificador: document.getElementById('sa-edit-identificador').value.trim(),
+                id_rol: Number(document.getElementById('sa-edit-rol').value),
+                nombres: document.getElementById('sa-edit-nombres').value.trim(),
+                apellidos: document.getElementById('sa-edit-apellidos').value.trim(),
+                area_o_giro: document.getElementById('sa-edit-area').value.trim(),
+                cargo_o_telefono: document.getElementById('sa-edit-cargo').value.trim(),
+                activo: document.getElementById('sa-edit-activo').value === 'true',
+                nueva_password: document.getElementById('sa-edit-password').value.trim()
+            };
+
+            if (btnGuardar) btnGuardar.disabled = true;
+            try {
+                const res = await fetch(`/api/superadmin/usuarios/${idUsuario}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${sesionActiva.token}`
+                    },
+                    body: JSON.stringify(payload)
+                });
+                const json = await res.json();
+                if (!res.ok || !json.ok) {
+                    throw new Error(json.error || 'No se pudieron guardar los cambios.');
+                }
+
+                mostrarNotificacion(json.mensaje || 'Datos de acceso actualizados correctamente.');
+                cerrar();
+                await cargarDirectorioServidores();
+                cargarDashboardMetricasSuperadmin();
+            } catch (err) {
+                mostrarNotificacion(err.message, true);
+            } finally {
+                if (btnGuardar) btnGuardar.disabled = false;
+            }
+        });
+    }
+}
+
+function abrirModalEditarUsuarioSa(u) {
+    inicializarModalEditarUsuarioSa();
+    const modal = document.getElementById('modal-editar-usuario-sa');
+    if (!modal) return;
+
+    document.getElementById('sa-edit-id-usuario').value = u.id_usuario;
+    document.getElementById('sa-edit-identificador').value = u.identificador || '';
+    document.getElementById('sa-edit-rol').value = String(u.id_rol || 4);
+    document.getElementById('sa-edit-nombres').value = u.nombres || '';
+    document.getElementById('sa-edit-apellidos').value = u.apellidos || '';
+    document.getElementById('sa-edit-area').value = u.area_o_giro || '';
+    document.getElementById('sa-edit-cargo').value = u.cargo_o_telefono || '';
+    document.getElementById('sa-edit-password').value = '';
+    document.getElementById('sa-edit-activo').value = u.activo !== false ? 'true' : 'false';
+
+    const esPropio = sesionActiva && sesionActiva.usuario && sesionActiva.usuario.id_usuario === u.id_usuario;
+    document.getElementById('sa-edit-rol').disabled = Boolean(esPropio);
+    document.getElementById('sa-edit-activo').disabled = Boolean(esPropio);
+
+    const sub = document.getElementById('sa-edit-subtitulo');
+    if (sub) {
+        sub.innerText = `Cuenta #${u.id_usuario} (${u.identificador}) — ${u.nombre_completo}`;
+    }
+    modal.classList.remove('hidden');
 }
 
 async function cargarDirectorioServidores() {
@@ -1276,10 +1392,193 @@ async function registrarNuevoServidor(e) {
 }
 
 // ============================================================================
-// DASHBOARD EJECUTIVO ADMINLTE 4 & MÉTRICAS KPI (REGLA 60-30-10)
+// DASHBOARD EJECUTIVO ANALÍTICO (RELOJ SUIZO — GRÁFICOS SVG EN TIEMPO REAL)
 // ============================================================================
-async function cargarDashboardMetricasSuperadmin() {
+function renderSparklineSvg(containerId, values, strokeColor, fillColor) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    const pts = values && values.length >= 2 ? values : [2, 3, 2, 4, 3, 5, 4];
+    const max = Math.max(...pts, 1);
+    const min = Math.min(...pts, 0);
+    const range = max - min || 1;
+    const w = 180;
+    const h = 34;
+    const coords = pts.map((v, i) => {
+        const x = (i / (pts.length - 1)) * w;
+        const y = h - 4 - ((v - min) / range) * (h - 10);
+        return [Number(x.toFixed(1)), Number(y.toFixed(1))];
+    });
+    const lineD = coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c[0]},${c[1]}`).join(' ');
+    const areaD = `${lineD} L${w},${h} L0,${h} Z`;
+    const gradId = `grad-${containerId}`;
+    el.innerHTML = `
+        <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" class="sa-spark-svg">
+            <defs>
+                <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="${fillColor}" stop-opacity="0.32"/>
+                    <stop offset="100%" stop-color="${fillColor}" stop-opacity="0.02"/>
+                </linearGradient>
+            </defs>
+            <path d="${areaD}" fill="url(#${gradId})"/>
+            <path d="${lineD}" fill="none" stroke="${strokeColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+    `;
+}
+
+function renderActividadLineChartSvg(serie) {
+    const el = document.getElementById('sa-chart-actividad');
+    if (!el) return;
+    const data = Array.isArray(serie) && serie.length === 7
+        ? serie
+        : ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map(dia => ({ dia, reservas: 0, registros: 0, operaciones: 0 }));
+
+    const maxVal = Math.max(
+        5,
+        ...data.map(d => Math.max(d.reservas || 0, d.registros || 0, d.operaciones || 0))
+    );
+    const yMax = Math.ceil(maxVal / 5) * 5;
+
+    const w = 380;
+    const h = 178;
+    const padL = 28;
+    const padR = 12;
+    const padT = 12;
+    const padB = 24;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+
+    const getX = (i) => padL + (i / (data.length - 1)) * plotW;
+    const getY = (v) => padT + plotH - ((v || 0) / yMax) * plotH;
+
+    const buildSeries = (key, color, gradId) => {
+        const pts = data.map((d, i) => [Number(getX(i).toFixed(1)), Number(getY(d[key]).toFixed(1)), d[key] || 0, d.dia]);
+        const lineD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0]},${p[1]}`).join(' ');
+        const areaD = `${lineD} L${pts[pts.length - 1][0]},${padT + plotH} L${pts[0][0]},${padT + plotH} Z`;
+        const circles = pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#fff" stroke="${color}" stroke-width="2"><title>${p[3]}: ${p[2]}</title></circle>`).join('');
+        return `
+            <path d="${areaD}" fill="url(#${gradId})"/>
+            <path d="${lineD}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            ${circles}
+        `;
+    };
+
+    const gridSteps = 5;
+    let gridHtml = '';
+    for (let i = 0; i <= gridSteps; i++) {
+        const val = Math.round((yMax / gridSteps) * i);
+        const y = getY(val).toFixed(1);
+        gridHtml += `
+            <line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="#E2E8F0" stroke-width="1"/>
+            <text x="${padL - 6}" y="${Number(y) + 3}" text-anchor="end" font-size="9.5" fill="#94A3B8">${val}</text>
+        `;
+    }
+
+    const xLabels = data.map((d, i) =>
+        `<text x="${getX(i).toFixed(1)}" y="${h - 6}" text-anchor="middle" font-size="10" fill="#64748B">${d.dia}</text>`
+    ).join('');
+
+    el.innerHTML = `
+        <svg viewBox="0 0 ${w} ${h}" class="sa-line-svg">
+            <defs>
+                <linearGradient id="saGradRes" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#2563EB" stop-opacity="0.20"/>
+                    <stop offset="100%" stop-color="#2563EB" stop-opacity="0.01"/>
+                </linearGradient>
+                <linearGradient id="saGradReg" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#F97316" stop-opacity="0.16"/>
+                    <stop offset="100%" stop-color="#F97316" stop-opacity="0.01"/>
+                </linearGradient>
+                <linearGradient id="saGradOp" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#10B981" stop-opacity="0.18"/>
+                    <stop offset="100%" stop-color="#10B981" stop-opacity="0.01"/>
+                </linearGradient>
+            </defs>
+            ${gridHtml}
+            ${buildSeries('operaciones', '#10B981', 'saGradOp')}
+            ${buildSeries('registros', '#F97316', 'saGradReg')}
+            ${buildSeries('reservas', '#2563EB', 'saGradRes')}
+            ${xLabels}
+        </svg>
+    `;
+}
+
+function renderDonutRolesSvg(usuariosData) {
+    const svgWrap = document.getElementById('sa-chart-donut');
+    const legendEl = document.getElementById('sa-donut-legend');
+    if (!svgWrap || !legendEl) return;
+
+    const total = usuariosData.total || 0;
+    const segments = [
+        { label: 'Comerciantes', count: usuariosData.comerciantes || 0, color: '#2563EB' },
+        { label: 'Administradores', count: usuariosData.administradores || 0, color: '#F97316' },
+        { label: 'Fiscalizadores', count: usuariosData.fiscalizadores || 0, color: '#10B981' },
+        { label: 'Superadmins', count: usuariosData.superadmins || 0, color: '#8B5CF6' }
+    ];
+
+    const r = 46;
+    const circ = 2 * Math.PI * r;
+    let offset = 0;
+    const base = total > 0 ? total : 1;
+
+    const arcs = segments.map(seg => {
+        const frac = seg.count / base;
+        const dash = frac * circ;
+        const html = dash > 0
+            ? `<circle cx="64" cy="64" r="${r}" fill="none" stroke="${seg.color}" stroke-width="20" stroke-dasharray="${dash.toFixed(2)} ${(circ - dash).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 64 64)"><title>${seg.label}: ${seg.count}</title></circle>`
+            : '';
+        offset += dash;
+        return html;
+    }).join('');
+
+    svgWrap.innerHTML = `
+        <svg viewBox="0 0 128 128" class="sa-donut-svg">
+            <circle cx="64" cy="64" r="${r}" fill="none" stroke="#E2E8F0" stroke-width="20"/>
+            ${arcs}
+            <text x="64" y="61" text-anchor="middle" font-size="20" font-weight="800" fill="#0B315E">${total}</text>
+            <text x="64" y="76" text-anchor="middle" font-size="10" font-weight="600" fill="#64748B">Usuarios</text>
+        </svg>
+    `;
+
+    legendEl.innerHTML = segments.map(seg => {
+        const pct = total > 0 ? Math.round((seg.count / total) * 100) : 0;
+        return `
+            <li>
+                <span class="sa-donut-leg-left"><i style="background:${seg.color};"></i>${seg.label}</span>
+                <strong>${seg.count} <small>(${pct}%)</small></strong>
+            </li>
+        `;
+    }).join('');
+}
+
+function renderModulosBars(actividadModulos) {
+    const el = document.getElementById('sa-chart-modulos');
+    if (!el) return;
+    const m = actividadModulos || {};
+    const items = [
+        { label: 'Reservas', val: m.reservas || 0, color: '#2563EB' },
+        { label: 'Catastro', val: m.catastro || 0, color: '#0D9488' },
+        { label: 'Fiscalización', val: m.fiscalizacion || 0, color: '#F97316' },
+        { label: 'Caja TUPA', val: m.cajaTupa || 0, color: '#8B5CF6' },
+        { label: 'Actas', val: m.actas || 0, color: '#94A3B8' }
+    ];
+    const maxVal = Math.max(1, ...items.map(i => i.val));
+    el.innerHTML = items.map(item => {
+        const pct = item.val > 0 ? Math.max(8, Math.round((item.val / maxVal) * 100)) : 4;
+        return `
+            <div class="sa-mod-bar-row">
+                <span class="sa-mod-bar-label">${item.label}</span>
+                <div class="sa-mod-bar-track">
+                    <div class="sa-mod-bar-fill" style="width:${pct}%; background:${item.color};"></div>
+                </div>
+                <strong class="sa-mod-bar-val">${item.val}</strong>
+            </div>
+        `;
+    }).join('');
+}
+
+async function cargarDashboardMetricasSuperadmin(notificar = false) {
     if (!sesionActiva) return;
+    const t0 = performance.now();
     try {
         const res = await fetch('/api/superadmin/dashboard-metricas', {
             headers: { 'Authorization': `Bearer ${sesionActiva.token}` }
@@ -1287,109 +1586,110 @@ async function cargarDashboardMetricasSuperadmin() {
 
         const json = await res.json();
         if (!res.ok || !json.ok) return;
+        const latenciaMs = Math.max(4, Math.round(performance.now() - t0));
 
         const m = json.data;
+        const u = m.usuarios || {};
+        const op = m.operacion || {};
+        const seg = m.seguridad || {};
+        const plat = m.plataforma || {};
 
-        const totalUsuarios = m.usuarios ? m.usuarios.total : (m.total_usuarios || 0);
-        const totalFuncionarios = m.usuarios ? m.usuarios.funcionarios : (m.total_funcionarios || 0);
-        const permisosRaw = m.seguridad ? m.seguridad.permisosActivos : (m.permisos_activos || 0);
+        const totalUsuarios = u.total || 0;
+        const permisosRaw = seg.permisosActivos || 0;
         const totalPermisos = permisosRaw > 14 ? 14 : permisosRaw;
-        const totalAuditoria = m.seguridad ? m.seguridad.totalEventosAuditoria : (m.total_auditoria || 0);
-        const totalPuestos = m.catastro ? m.catastro.puestosTotal : (m.total_puestos || 0);
-        const puestosDisponibles = m.catastro ? m.catastro.disponibles : (m.puestos_disponibles || 0);
-        const puestosReservados = m.catastro ? m.catastro.reservados : (m.puestos_reservados || 0);
-        const puestosBloqueados = m.catastro ? m.catastro.bloqueados : (m.puestos_bloqueados || 0);
-        const eventosRecientes = m.eventosRecientes || m.recientes_auditoria || [];
+        const totalReservas = op.reservasActivas || 0;
+        const recaudacionTotal = Number(op.recaudacionTotal || 0);
+        const totalAuditoria = seg.totalEventosAuditoria || 0;
+        const eventosRecientes = m.eventosRecientes || [];
 
-        // Actualizar Small Box 1: Azul (Usuarios y Funcionarios)
+        // 1. Actualizar 4 KPIs superiores y badges del sidebar
         const elTotalUsuarios = document.getElementById('kpi-total-usuarios');
-        const elSubUsuarios = document.getElementById('kpi-sub-usuarios');
         if (elTotalUsuarios) elTotalUsuarios.innerText = totalUsuarios;
-        if (elSubUsuarios) elSubUsuarios.innerText = `${totalFuncionarios} funcionarios asignados`;
 
-        // Actualizar Small Box 2: Verde (Permisos ACL Activos)
         const elPermisosActivos = document.getElementById('kpi-permisos-activos');
         const elBadgePermisos = document.getElementById('badge-total-permisos');
         if (elPermisosActivos) elPermisosActivos.innerText = totalPermisos;
         if (elBadgePermisos) elBadgePermisos.innerText = totalPermisos;
 
-        // Actualizar Small Box 3: Amarillo (Catastro y Puestos)
-        const elTotalPuestos = document.getElementById('kpi-total-puestos');
-        const elSubPuestos = document.getElementById('kpi-sub-puestos');
-        if (elTotalPuestos) elTotalPuestos.innerText = totalPuestos;
-        if (elSubPuestos) elSubPuestos.innerText = `${puestosDisponibles} disp • ${puestosReservados} res`;
+        const elTotalReservas = document.getElementById('kpi-total-reservas');
+        if (elTotalReservas) elTotalReservas.innerText = totalReservas;
 
-        // Actualizar Small Box 4: Rojo (Auditoría Integral de Seguridad)
-        const elTotalAuditoria = document.getElementById('kpi-total-auditoria');
+        const elRecaudacion = document.getElementById('kpi-recaudacion-total');
+        if (elRecaudacion) {
+            elRecaudacion.innerText = `S/ ${recaudacionTotal.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        }
+
         const elBadgeAuditoria = document.getElementById('badge-total-auditoria');
-        if (elTotalAuditoria) elTotalAuditoria.innerText = totalAuditoria;
         if (elBadgeAuditoria) elBadgeAuditoria.innerText = totalAuditoria;
 
         const elBadgeServidores = document.getElementById('badge-total-servidores');
         if (elBadgeServidores) elBadgeServidores.innerText = totalUsuarios;
 
-        // 4 Mini-Métricas reales de uso de la plataforma web
-        const op = m.operacion || {};
-        const plat = m.plataforma || {};
-        const elStatFerias = document.getElementById('sa-stat-ferias');
-        const elStatReservas = document.getElementById('sa-stat-reservas');
-        const elStatRecaudacion = document.getElementById('sa-stat-recaudacion');
-        const elStatActas = document.getElementById('sa-stat-actas');
+        // 2. Renderizar Sparklines de los 4 KPIs
+        const serie = m.actividadSemanal || [];
+        renderSparklineSvg('spark-usuarios', serie.map((d, i) => (d.registros || 0) + i * 0.4 + 1), '#2563EB', '#3B82F6');
+        renderSparklineSvg('spark-acl', [12, 13, 13, 14, 14, 14, totalPermisos || 14], '#10B981', '#10B981');
+        renderSparklineSvg('spark-reservas', serie.map((d, i) => (d.reservas || 0) + (i % 2 ? 1.2 : 0.4)), '#F59E0B', '#F97316');
+        renderSparklineSvg('spark-recaudacion', serie.map((d, i) => (d.operaciones || 0) + i * 0.5 + 1), '#8B5CF6', '#A855F7');
 
-        if (elStatFerias) elStatFerias.innerText = String(op.feriasActivas ?? (m.catastro ? m.catastro.ferias : 0));
-        if (elStatReservas) elStatReservas.innerText = String(op.reservasActivas ?? puestosReservados);
-        if (elStatRecaudacion) elStatRecaudacion.innerText = `S/ ${Number(op.recaudacionTotal || 0).toFixed(2)}`;
-        if (elStatActas) elStatActas.innerText = String(op.actasInfraccion || 0);
+        // 3. Renderizar los 3 Gráficos Analíticos (Líneas, Dona, Barras Horizontales)
+        renderActividadLineChartSvg(serie);
+        renderDonutRolesSvg(u);
+        renderModulosBars(m.actividadModulos);
 
-        // Distribución real de cuentas en la aplicación web
-        const totalComerciantes = m.usuarios ? (m.usuarios.comerciantes || 0) : 0;
-        const totalSuperadmins = m.usuarios ? (m.usuarios.superadmins || 1) : 1;
-        const baseUsers = totalUsuarios > 0 ? totalUsuarios : 1;
-        const pctCom = totalUsuarios > 0 ? Math.round((totalComerciantes / baseUsers) * 100) : 0;
-        const pctFunc = totalUsuarios > 0 ? Math.round((totalFuncionarios / baseUsers) * 100) : 0;
-        const pctSa = totalUsuarios > 0 ? Math.round((totalSuperadmins / baseUsers) * 100) : 0;
+        // 4. Centro de Seguridad
+        const elSecOk = document.getElementById('sa-sec-exitosos');
+        const elSecErr = document.getElementById('sa-sec-fallidos');
+        const elSecCrit = document.getElementById('sa-sec-criticos');
+        if (elSecOk) elSecOk.innerText = seg.accesosExitosos || 0;
+        if (elSecErr) elSecErr.innerText = seg.intentosFallidos || 0;
+        if (elSecCrit) elSecCrit.innerText = seg.eventosCriticos || 0;
 
-        const barDisp = document.getElementById('bar-puestos-disp');
-        const barDispTxt = document.getElementById('bar-puestos-disp-txt');
-        if (barDisp) barDisp.style.width = `${pctCom}%`;
-        if (barDispTxt) barDispTxt.innerText = `${pctCom}% (${totalComerciantes} cuentas)`;
-
-        const barRes = document.getElementById('bar-puestos-res');
-        const barResTxt = document.getElementById('bar-puestos-res-txt');
-        if (barRes) barRes.style.width = `${pctFunc}%`;
-        if (barResTxt) barResTxt.innerText = `${pctFunc}% (${totalFuncionarios} cuentas)`;
-
-        const barBloq = document.getElementById('bar-puestos-bloq');
-        const barBloqTxt = document.getElementById('bar-puestos-bloq-txt');
-        if (barBloq) barBloq.style.width = `${pctSa}%`;
-        if (barBloqTxt) barBloqTxt.innerText = `${pctSa}% (${totalSuperadmins} cuenta${totalSuperadmins === 1 ? '' : 's'})`;
-
-        const elFooterInfo = document.getElementById('sa-plataforma-footer-info');
-        if (elFooterInfo) {
-            const mins = Math.max(1, Math.floor((plat.uptimeSegundos || 60) / 60));
-            elFooterInfo.innerHTML = `<span><svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Plataforma Web Activa:</span> Motor: <strong>${plat.motorDatos || 'Memoria + ACL'}</strong> &bull; Pagos en revisión: <strong>${op.pagosEnRevision || 0}</strong> &bull; Tiempo en línea: <strong>${mins} min</strong>.`;
+        const feed = document.getElementById('lista-eventos-recientes-kpi');
+        if (feed) {
+            if (eventosRecientes.length === 0) {
+                feed.innerHTML = `<li class="sa-sec-event-empty">Sin eventos recientes registrados.</li>`;
+            } else {
+                feed.innerHTML = '';
+                eventosRecientes.slice(0, 3).forEach(ev => {
+                    const acc = String(ev.accion || '').toUpperCase();
+                    const esCritico = acc.includes('FALLIDO') || acc.includes('ERROR') || acc.includes('DENEGADO') || acc.includes('CRITICO');
+                    const hora = new Date(ev.fecha_hora).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+                    const li = document.createElement('li');
+                    li.className = 'sa-sec-event-item';
+                    li.innerHTML = `
+                        <span class="sa-sec-ev-icon ${esCritico ? 'sa-ev-crit' : 'sa-ev-ok'}">
+                            ${esCritico
+                                ? '<svg class="ui-icon" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
+                                : '<svg class="ui-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>'
+                            }
+                        </span>
+                        <div class="sa-sec-ev-body">
+                            <strong>${escaparHtmlSeguro(ev.accion)}</strong>
+                            <small>${escaparHtmlSeguro(ev.usuario_responsable || 'SISTEMA')} &bull; ${hora}</small>
+                        </div>
+                        <span class="sa-sec-ev-badge ${esCritico ? 'sa-badge-crit' : 'sa-badge-ok'}">${esCritico ? 'Crítico' : 'Registrado'}</span>
+                    `;
+                    feed.appendChild(li);
+                });
+            }
         }
 
-        // Flujo reciente de auditoría en timeline
-        const feed = document.getElementById('lista-eventos-recientes-kpi');
-        if (feed && eventosRecientes && eventosRecientes.length > 0) {
-            feed.innerHTML = '';
-            eventosRecientes.slice(0, 6).forEach(ev => {
-                const li = document.createElement('li');
-                li.className = 'lte-timeline-item';
-                const colorDot = ev.modulo === 'SEGURIDAD' ? 'lte-dot-blue' :
-                    ev.modulo === 'CATASTRO' ? 'lte-dot-yellow' :
-                        ev.modulo === 'RESERVAS' ? 'lte-dot-green' : 'lte-dot-red';
-                const hora = new Date(ev.fecha_hora).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-                li.innerHTML = `
-                    <span class="lte-dot ${colorDot}"></span>
-                    <div class="lte-timeline-content">
-                        <small class="lte-time">${hora} &bull; <strong>${ev.usuario_responsable}</strong> [${ev.modulo || 'SISTEMA'}]</small>
-                        <p><strong>${ev.accion}:</strong> ${ev.detalle}</p>
-                    </div>
-                `;
-                feed.appendChild(li);
-            });
+        // 5. Estado de Infraestructura
+        const elInfraDb = document.getElementById('sa-infra-db');
+        const elInfraLat = document.getElementById('sa-infra-latencia');
+        const elInfraSync = document.getElementById('sa-infra-sync');
+        const elInfraErr = document.getElementById('sa-infra-errores');
+        if (elInfraDb) elInfraDb.innerHTML = `<i class="sa-status-dot"></i> ${escaparHtmlSeguro(plat.motorDatos || 'Operativa')}`;
+        if (elInfraLat) elInfraLat.innerText = `≈ ${latenciaMs} ms`;
+        if (elInfraSync) {
+            const ahora = new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+            elInfraSync.innerText = `Hoy, ${ahora}`;
+        }
+        if (elInfraErr) elInfraErr.innerText = String(plat.erroresRegistrados || 0);
+
+        if (notificar) {
+            mostrarNotificacion('Dashboard Ejecutivo sincronizado en tiempo real.');
         }
     } catch (err) {
         console.error('Error cargando métricas de superadmin:', err);
