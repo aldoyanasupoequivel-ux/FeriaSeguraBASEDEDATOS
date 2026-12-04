@@ -165,12 +165,12 @@ function validarEstadoEmision(reserva) {
 async function generarBufferQR(payloadFirmado) {
     const qrString = JSON.stringify(payloadFirmado);
     return await QRCode.toBuffer(qrString, {
-        errorCorrectionLevel: 'H',
+        errorCorrectionLevel: 'M',
         type: 'png',
-        margin: 1,
-        width: 180,
+        margin: 4,
+        width: 360,
         color: {
-            dark: '#082344', // Azul Marino Institucional Huamanga
+            dark: '#000000',
             light: '#FFFFFF'
         }
     });

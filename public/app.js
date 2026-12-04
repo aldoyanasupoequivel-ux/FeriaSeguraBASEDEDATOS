@@ -6359,6 +6359,11 @@ function vincularEventosFiscalizacion() {
         inputFiscQrArchivo.addEventListener('change', async (e) => {
             const file = e.target.files && e.target.files[0];
             if (!file) return;
+            if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
+                mostrarNotificacion('Suba una captura de pantalla o fotografía del código QR (JPG, PNG o WebP), no el archivo PDF.', true);
+                inputFiscQrArchivo.value = '';
+                return;
+            }
             try {
                 if (typeof Html5Qrcode === 'undefined') {
                     mostrarNotificacion('El lector óptico QR no se encuentra cargado.', true);
@@ -6368,7 +6373,7 @@ function vincularEventosFiscalizacion() {
                 const decodedText = await lectorArchivo.scanFile(file, false);
                 await procesarVerificacionQR(decodedText);
             } catch (_) {
-                mostrarNotificacion('No se detectó un código QR legible en la imagen seleccionada.', true);
+                mostrarNotificacion('No se detectó un código QR legible en la imagen seleccionada. Recorte únicamente el recuadro del QR con buena nitidez.', true);
             } finally {
                 inputFiscQrArchivo.value = '';
             }
