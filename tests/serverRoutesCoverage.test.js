@@ -268,9 +268,14 @@ describe('PATCH-008: Cobertura integral de endpoints de server.js y routes/comer
         expect((await fetch(`${baseUrl}/api/infracciones/comerciante/1`, {
             headers: { Authorization: `Bearer ${tokFisc}` }
         })).status).toBe(200);
-        expect((await fetch(`${baseUrl}/api/infracciones/mis-infracciones`, {
+        const resMisInf = await fetch(`${baseUrl}/api/infracciones/mis-infracciones`, {
             headers: { Authorization: `Bearer ${tokCom}` }
-        })).status).toBe(200);
+        });
+        expect(resMisInf.status).toBe(200);
+        const misInfJson = await resMisInf.json();
+        expect(Array.isArray(misInfJson.data)).toBe(true);
+        expect(misInfJson.data.length).toBeGreaterThanOrEqual(1);
+        expect(misInfJson.data[0].observacion).toContain('Observacion de prueba cobertura HTTP');
         expect((await fetch(`${baseUrl}/api/infracciones/todas`, {
             headers: { Authorization: `Bearer ${tokFisc}` }
         })).status).toBe(200);

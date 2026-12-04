@@ -290,7 +290,7 @@ async function verificarAutorizacionQR(qrInput, { usuario = null, ipOrigen = '12
         usuario_responsable: fiscalizadorId,
         modulo: 'FISCALIZACION',
         accion: 'QR_FISCALIZACION_CONFORME',
-        detalle: `Inspección conforme: Puesto ${codigoPuestoEscaneado} verificado formalmente. Titular: ${nombreTitular} (DNI ${dniEscaneado}). Carga: ${total_potencia_w} W.`,
+        detalle: `Inspección conforme: Puesto ${codigoPuestoEscaneado} verificado formalmente. Titular: ${nombreTitular} (DNI ${dniEscaneado}).`,
         ip_origen: ipOrigen
     });
 

@@ -3819,6 +3819,7 @@ function cargarPlanoFeriaComerciante(feria) {
 
     // Verificar si el comerciante ya tiene una reserva activa
     verificarReservaActivaComerciante();
+    verificarInfraccionesComerciante();
 
     // 2. Puestos en el mapa como polígonos vectoriales nativos (cuadrados geométricos)
     const puestos = feria.puestos || [];
@@ -4468,6 +4469,7 @@ function configurarModalReservaComerciante() {
                         cargarPlanoFeriaComerciante(feriaSeleccionadaComerciante);
                     }
                     verificarReservaActivaComerciante();
+    verificarInfraccionesComerciante();
                 } else if (res.status === 422 && data.codigo === 'SOBRECARGA_ELECTRICA_DEFENSA_CIVIL') {
                     // Criterio 2 HU-05: Tope Superado
                     if (bannerExitoReserva) bannerExitoReserva.classList.add('hidden');
@@ -4650,16 +4652,16 @@ async function verificarInfraccionesComerciante() {
             item.className = 'aviso-inf-item';
             item.innerHTML = `
                 <div class="aviso-inf-item-top">
-                    <span class="aviso-inf-num">${acta.numero_acta || 'ACTA'}</span>
-                    <span class="aviso-inf-grav">${gravedad}</span>
-                    <span class="aviso-inf-fecha">${fecha}</span>
+                    <span class="aviso-inf-num">${escaparHtmlSeguro(acta.numero_acta || 'ACTA')}</span>
+                    <span class="aviso-inf-grav">${escaparHtmlSeguro(gravedad)}</span>
+                    <span class="aviso-inf-fecha">${escaparHtmlSeguro(fecha)}</span>
                 </div>
-                <div class="aviso-inf-falta">${acta.infraccion_nombre || acta.tipo_infraccion}</div>
+                <div class="aviso-inf-falta">${escaparHtmlSeguro(acta.infraccion_nombre || acta.tipo_infraccion)}</div>
                 <div class="aviso-inf-meta">
-                    <strong>Puesto:</strong> ${acta.codigo_puesto || `P-${acta.id_puesto}`}
-                    ${acta.base_legal ? ` &bull; <span>${acta.base_legal}</span>` : ''}
+                    <strong>Puesto:</strong> ${escaparHtmlSeguro(acta.codigo_puesto || `P-${acta.id_puesto}`)}
+                    ${acta.base_legal ? ` &bull; <span>${escaparHtmlSeguro(acta.base_legal)}</span>` : ''}
                 </div>
-                <p class="aviso-inf-obs">"${acta.observacion || ''}"</p>
+                <p class="aviso-inf-obs">"${escaparHtmlSeguro(acta.observacion || '')}"</p>
             `;
             listaBox.appendChild(item);
         });
@@ -4688,6 +4690,7 @@ function iniciarTemporizador24h(fechaFin) {
                     if (res && res.expiradas_canceladas > 0) {
                         mostrarNotificacion('El plazo de 24 horas para adjuntar comprobante TUPA ha expirado. Su reserva fue cancelada.', true);
                         verificarReservaActivaComerciante();
+    verificarInfraccionesComerciante();
                         if (feriaSeleccionadaComerciante) cargarPlanoFeriaComerciante(feriaSeleccionadaComerciante);
                     }
                 })
@@ -6548,7 +6551,6 @@ function renderizarResultadoConforme(datos) {
     if (conformeTitularNombre) conformeTitularNombre.innerText = com.titular || '-';
     if (conformeTitularDni) conformeTitularDni.innerText = com.dni || '-';
     if (conformeGiroComercial) conformeGiroComercial.innerText = com.giro_comercial || 'GENERAL';
-    if (conformeSisfoh) conformeSisfoh.innerText = com.condicion_sisfoh || 'NO EVALUADO';
 
     // 2. Ficha de Puesto
     if (conformeCodigoPuesto) conformeCodigoPuesto.innerText = puesto.codigo_puesto || '-';

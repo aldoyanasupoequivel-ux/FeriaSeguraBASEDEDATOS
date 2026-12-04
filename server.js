@@ -1575,10 +1575,14 @@ app.get('/api/infracciones/mis-infracciones', requerirPermiso('PUESTO_POSTULAR')
             return res.json({ ok: true, data: [], resumen: { total_actas: 0 } });
         }
         const expediente = infraccionService.obtenerExpedienteComerciante(id_comerciante);
+        const actas = expediente.actas || expediente.actas_infraccion || [];
         return res.json({
             ok: true,
-            data: expediente.actas_infraccion || [],
-            resumen: expediente.resumen || { total_actas: 0 }
+            data: actas,
+            resumen: expediente.resumen || {
+                total_actas: actas.length,
+                infracciones_graves: expediente.infracciones_graves || 0
+            }
         });
     } catch (error) {
         return res.status(500).json({ ok: false, error: error.message });
