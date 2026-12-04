@@ -4721,9 +4721,21 @@ function actualizarGuiaMedioPagoTupa() {
     const selectMedio = document.getElementById('tupa-medio-pago');
     const lblTxt = document.getElementById('tupa-label-recibo-txt');
     const helperTxt = document.getElementById('tupa-helper-recibo-txt');
+    const destinoCard = document.getElementById('tupa-destino-info-card');
     if (!selectMedio) return;
 
     const medio = selectMedio.value;
+    const codPuesto = (reservaActivaComercianteCache && reservaActivaComercianteCache.codigo_puesto)
+        ? reservaActivaComercianteCache.codigo_puesto
+        : ((tupaResumenPuesto && tupaResumenPuesto.innerText) || 'PUESTO');
+    const montoStr = (reservaActivaComercianteCache && reservaActivaComercianteCache.precio_tupa)
+        ? Number(reservaActivaComercianteCache.precio_tupa).toFixed(2)
+        : '45.00';
+    const dniTitular = (sesionActiva && sesionActiva.usuario && sesionActiva.usuario.identificador)
+        ? sesionActiva.usuario.identificador
+        : 'COMERCIANTE';
+    const asuntoTexto = `Tasa TUPA - Puesto ${codPuesto} (DNI ${dniTitular})`;
+
     if (medio === 'YAPE') {
         if (lblTxt) lblTxt.innerText = 'Número de Operación de Yape (Mín. 4 caracteres)';
         if (inputTupaNumRecibo) inputTupaNumRecibo.placeholder = 'Ej. 09035084 (ubicado al pie del voucher Yape)';
@@ -4741,6 +4753,110 @@ function actualizarGuiaMedioPagoTupa() {
         if (inputTupaNumRecibo) inputTupaNumRecibo.placeholder = 'Ej. REC-2026-0045';
         if (helperTxt) helperTxt.innerHTML = 'Ingrese el código del recibo físico emitido en ventanilla de la Caja de la Municipalidad Provincial de Huamanga (mínimo 4 caracteres).';
     }
+
+    if (!destinoCard) return;
+    destinoCard.className = 'tupa-destino-card';
+
+    if (medio === 'YAPE') {
+        destinoCard.classList.add('is-yape');
+        destinoCard.innerHTML = `
+            <div class="tupa-destino-header">
+                <span class="tupa-destino-titulo">Pagar por Yape Oficial — Recaudación Municipal</span>
+            </div>
+            <div class="tupa-destino-body">
+                <div class="tupa-destino-datos">
+                    <div class="tupa-destino-row"><span>A nombre de:</span> <strong>Municipalidad Provincial de Huamanga</strong></div>
+                    <div class="tupa-destino-row">
+                        <span>Número Yape:</span>
+                        <span class="tupa-destino-dato-destacado">964 677 211</span>
+                        <button type="button" class="tupa-btn-copiar" data-copiar="964677211">Copiar</button>
+                    </div>
+                    <div class="tupa-destino-row"><span>Monto exacto:</span> <strong style="color:#15803D;">S/ ${escaparHtmlSeguro(montoStr)}</strong></div>
+                    <div class="tupa-destino-row">
+                        <span>Asunto:</span>
+                        <strong>${escaparHtmlSeguro(asuntoTexto)}</strong>
+                        <button type="button" class="tupa-btn-copiar" data-copiar="${escaparHtmlSeguro(asuntoTexto)}">Copiar</button>
+                    </div>
+                </div>
+                <div class="tupa-destino-qr-box">
+                    <img src="/imagenes/yape-qr-municipal.jpg" alt="QR Yape Municipalidad Provincial de Huamanga" class="tupa-destino-qr-img" id="tupa-qr-yape-img">
+                    <span class="tupa-destino-qr-caption">Clic para ampliar QR</span>
+                </div>
+            </div>
+        `;
+        const qrImg = destinoCard.querySelector('#tupa-qr-yape-img');
+        if (qrImg) {
+            qrImg.onclick = () => {
+                abrirVisorVoucherAdmin({
+                    voucher_foto_url: '/imagenes/yape-qr-municipal.jpg',
+                    titulo_personalizado: 'QR Yape — Municipalidad Provincial de Huamanga (964 677 211)'
+                }, false);
+            };
+        }
+    } else if (medio === 'PLIN') {
+        destinoCard.classList.add('is-plin');
+        destinoCard.innerHTML = `
+            <div class="tupa-destino-header">
+                <span class="tupa-destino-titulo">Pagar por Plin — Recaudación Municipal</span>
+            </div>
+            <div class="tupa-destino-datos">
+                <div class="tupa-destino-row"><span>A nombre de:</span> <strong>Municipalidad Provincial de Huamanga</strong></div>
+                <div class="tupa-destino-row">
+                    <span>Número Plin:</span>
+                    <span class="tupa-destino-dato-destacado">966 000 123</span>
+                    <button type="button" class="tupa-btn-copiar" data-copiar="966000123">Copiar</button>
+                </div>
+                <div class="tupa-destino-row"><span>Monto exacto:</span> <strong style="color:#15803D;">S/ ${escaparHtmlSeguro(montoStr)}</strong></div>
+                <div class="tupa-destino-row"><span>Asunto:</span> <strong>${escaparHtmlSeguro(asuntoTexto)}</strong></div>
+            </div>
+        `;
+    } else if (medio === 'TRANSFERENCIA_BCP_BN') {
+        destinoCard.innerHTML = `
+            <div class="tupa-destino-header">
+                <span class="tupa-destino-titulo">Cuentas Bancarias Municipales</span>
+            </div>
+            <div class="tupa-destino-datos">
+                <div class="tupa-destino-row"><span>Titular:</span> <strong>Municipalidad Provincial de Huamanga (RUC: 20143137296)</strong></div>
+                <div class="tupa-destino-row">
+                    <span>Banco de la Nación:</span>
+                    <span class="tupa-destino-dato-destacado">00-401-000123</span>
+                    <button type="button" class="tupa-btn-copiar" data-copiar="00-401-000123">Copiar</button>
+                    <small>(CCI: 018-401-000401000123-00)</small>
+                </div>
+                <div class="tupa-destino-row">
+                    <span>BCP Cuenta Corriente:</span>
+                    <span class="tupa-destino-dato-destacado">220-00012345-0-01</span>
+                    <button type="button" class="tupa-btn-copiar" data-copiar="220-00012345-0-01">Copiar</button>
+                </div>
+                <div class="tupa-destino-row"><span>Asunto / Referencia:</span> <strong>${escaparHtmlSeguro(asuntoTexto)}</strong> &bull; <span>Monto: <strong style="color:#15803D;">S/ ${escaparHtmlSeguro(montoStr)}</strong></span></div>
+            </div>
+        `;
+    } else {
+        destinoCard.innerHTML = `
+            <div class="tupa-destino-header">
+                <span class="tupa-destino-titulo">Pago Presencial en Ventanilla — Caja Municipal</span>
+            </div>
+            <div class="tupa-destino-datos">
+                <div class="tupa-destino-row"><span>Entidad Receptora:</span> <strong>Municipalidad Provincial de Huamanga — Caja Municipal</strong></div>
+                <div class="tupa-destino-row"><span>Ubicación:</span> <strong>Portal Municipal N° 44, Plaza Mayor de Huamanga</strong> (Lun–Vie 8:00 a.m. – 4:00 p.m.)</div>
+                <div class="tupa-destino-row"><span>Asunto / Tributo:</span> <strong>${escaparHtmlSeguro(asuntoTexto)}</strong> &bull; <span>Monto: <strong style="color:#15803D;">S/ ${escaparHtmlSeguro(montoStr)}</strong></span></div>
+            </div>
+        `;
+    }
+
+    destinoCard.querySelectorAll('.tupa-btn-copiar').forEach(btn => {
+        btn.onclick = async () => {
+            const val = btn.getAttribute('data-copiar') || '';
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(val);
+                }
+                mostrarNotificacion(`Copiado al portapapeles: ${val}`);
+            } catch (_) {
+                mostrarNotificacion(`Dato de pago: ${val}`);
+            }
+        };
+    });
 }
 
 function procesarArchivoVoucher(file) {

@@ -7974,6 +7974,145 @@ textarea:focus-visible {
     font-size: 0.85rem;
     padding: 2px 8px;
     border-radius: 4px;
+}
+
+.tupa-destino-card {
+    background: #F8FAFC;
+    border: 1px solid #CBD5E1;
+    border-left: 4px solid #183B46;
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+}
+
+.tupa-destino-card.is-yape {
+    background: #FAF5FF;
+    border-color: #D8B4FE;
+    border-left-color: #742284;
+}
+
+.tupa-destino-card.is-plin {
+    background: #ECFEFF;
+    border-color: #A5F3FC;
+    border-left-color: #0891B2;
+}
+
+.tupa-destino-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+}
+
+.tupa-destino-titulo {
+    font-size: 0.86rem;
+    font-weight: 800;
+    color: #183B46;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.tupa-destino-badge-demo {
+    font-size: 0.68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: #E2E8F0;
+    color: #334155;
+    padding: 2px 8px;
+    border-radius: 999px;
+}
+
+.tupa-destino-body {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.tupa-destino-datos {
+    flex: 1;
+    min-width: 220px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.82rem;
+    color: #1E293B;
+}
+
+.tupa-destino-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.tupa-destino-row strong {
+    color: #0F172A;
+}
+
+.tupa-destino-dato-destacado {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #183B46;
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    padding: 2px 8px;
+    border-radius: 6px;
+}
+
+.tupa-btn-copiar {
+    background: #183B46;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 6px;
+    padding: 3px 9px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.tupa-btn-copiar:hover {
+    background: #0F2A33;
+}
+
+.tupa-destino-qr-box {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    gap: 6px;
+    background: #FFFFFF;
+    border: 1px solid #E9D5FF;
+    border-radius: 10px;
+    padding: 8px;
+    margin: 0 auto;
+    flex-shrink: 0;
+}
+
+.tupa-destino-qr-img {
+    width: 112px;
+    height: 112px;
+    object-fit: cover;
+    object-position: 50% 42%;
+    background: #742284;
+    border-radius: 8px;
+    margin: 0 auto;
+    cursor: zoom-in;
+    display: block;
+}
+
+.tupa-destino-qr-caption {
+    font-size: 0.68rem;
+    color: #6B21A8;
+    font-weight: 700;
+    text-align: center;
+}
     border: 1px solid #FCD34D;
     font-family: monospace;
 }
