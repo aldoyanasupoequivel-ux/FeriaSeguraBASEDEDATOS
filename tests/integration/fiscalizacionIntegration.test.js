@@ -14,6 +14,8 @@ const app = require('../../server');
 const authService = require('../../src/services/authService');
 const credencialService = require('../../src/services/credencialService');
 const fiscalizacionService = require('../../src/services/fiscalizacionService');
+const auditoriaService = require('../../src/services/auditoriaService');
+const { closePool } = require('../../src/db/connection');
 const { db, reiniciarCatastro } = require('../../src/db');
 
 describe('Integración HTTP - Módulo de Fiscalización Móvil QR (FSAH-11)', () => {
@@ -80,6 +82,8 @@ describe('Integración HTTP - Módulo de Fiscalización Móvil QR (FSAH-11)', ()
         if (server) {
             await new Promise((resolve) => server.close(resolve));
         }
+        await auditoriaService.esperarSincronizacionesPendientes();
+        await closePool();
     });
 
     // ========================================================================

@@ -10,6 +10,13 @@
  * ============================================================================
  */
 
+jest.mock('../src/db/connection', () => ({
+    query: jest.fn().mockResolvedValue({ rows: [] }),
+    getClient: jest.fn(),
+    getPool: jest.fn(),
+    closePool: jest.fn().mockResolvedValue()
+}));
+
 const http = require('http');
 const app = require('../server');
 const { db, reiniciarCatastro, inicializarMatrizACL } = require('../src/db');
@@ -20,6 +27,7 @@ const pagoService = require('../src/services/pagoService');
 const infraccionService = require('../src/services/infraccionService');
 const reporteService = require('../src/services/reporteService');
 const authService = require('../src/services/authService');
+const auditoriaService = require('../src/services/auditoriaService');
 
 function peticionHttp(server, metodo, ruta, { token = null, body = null } = {}) {
     return new Promise((resolve, reject) => {
@@ -62,9 +70,12 @@ describe('FSAH-13 (HU-10): Reporte Analítico Consolidado de Ocupación, Energí
         server = app.listen(0, done);
     });
 
-    afterAll((done) => {
-        if (server) server.close(done);
-        else done();
+    afterAll(async () => {
+        if (server) {
+            await new Promise((resolve) => server.close(resolve));
+        }
+        await catastroService.esperarSincronizacionesPendientes();
+        await auditoriaService.esperarSincronizacionesPendientes();
     });
 
     beforeEach(() => {

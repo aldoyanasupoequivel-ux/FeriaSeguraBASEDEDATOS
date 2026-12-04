@@ -4,6 +4,37 @@
 // ============================================================================
 
 const { db } = require('../db');
+const defaultConnection = require('../db/connection');
+
+let connectionAdapter = defaultConnection;
+const sincronizacionesPendientes = new Set();
+let ultimoErrorSincronizacion = null;
+
+/**
+ * Permite inyectar un adaptador de conexión (mock en pruebas unitarias).
+ * @param {Object|null} adapter
+ */
+function setConnectionAdapter(adapter) {
+    connectionAdapter = adapter || defaultConnection;
+}
+
+/**
+ * Espera a que todas las sincronizaciones en segundo plano finalicen antes de cerrar el entorno.
+ * @returns {Promise<void>}
+ */
+async function esperarSincronizacionesPendientes() {
+    while (sincronizacionesPendientes.size > 0) {
+        await Promise.allSettled([...sincronizacionesPendientes]);
+    }
+}
+
+/**
+ * Retorna el último error registrado al sincronizar auditoría con PostgreSQL.
+ * @returns {Error|null}
+ */
+function obtenerUltimoErrorSincronizacion() {
+    return ultimoErrorSincronizacion;
+}
 
 /**
  * Registra un evento en la bitácora de auditoría inmutable del sistema.
@@ -24,15 +55,26 @@ function registrarEvento({ usuario_responsable = 'SISTEMA', modulo = 'GENERAL', 
 
     db.auditoria_seguridad.push(nuevoEvento);
 
-    // Intentar sincronizar con PostgreSQL en segundo plano si la conexión está disponible
-    try {
-        const connection = require('../db/connection');
-        connection.query(
-            `INSERT INTO auditoria_seguridad (usuario_responsable, accion, detalle, ip_origen, fecha_hora)
-             VALUES ($1, $2, $3, $4, $5)`,
-            [nuevoEvento.usuario_responsable, nuevoEvento.accion, `[${nuevoEvento.modulo}] ${nuevoEvento.detalle}`, nuevoEvento.ip_origen, nuevoEvento.fecha_hora]
-        ).catch(() => {});
-    } catch (_) {}
+    // Sincronizar con PostgreSQL cuando el adaptador de conexión esté disponible
+    if (connectionAdapter && typeof connectionAdapter.query === 'function') {
+        const syncPromise = Promise.resolve()
+            .then(() => connectionAdapter.query(
+                `INSERT INTO auditoria_seguridad (usuario_responsable, accion, detalle, ip_origen, fecha_hora)
+                 VALUES ($1, $2, $3, $4, $5)`,
+                [nuevoEvento.usuario_responsable, nuevoEvento.accion, `[${nuevoEvento.modulo}] ${nuevoEvento.detalle}`, nuevoEvento.ip_origen, nuevoEvento.fecha_hora]
+            ))
+            .catch((err) => {
+                ultimoErrorSincronizacion = err;
+                const esTestSinPg = process.env.NODE_ENV === 'test' && err && err.code === 'ECONNREFUSED';
+                if (!esTestSinPg) {
+                    console.error('[AUDITORIA-PG] Error al persistir evento:', err ? (err.code || err.message) : 'Error desconocido');
+                }
+            })
+            .finally(() => {
+                sincronizacionesPendientes.delete(syncPromise);
+            });
+        sincronizacionesPendientes.add(syncPromise);
+    }
 
     return nuevoEvento;
 }
@@ -66,5 +108,8 @@ function listarAuditoria({ modulo, busqueda, limite = 150 } = {}) {
 
 module.exports = {
     registrarEvento,
-    listarAuditoria
+    listarAuditoria,
+    setConnectionAdapter,
+    esperarSincronizacionesPendientes,
+    obtenerUltimoErrorSincronizacion
 };

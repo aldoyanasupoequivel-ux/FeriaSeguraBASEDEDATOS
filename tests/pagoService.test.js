@@ -20,7 +20,15 @@
  * ============================================================================
  */
 
+jest.mock('../src/db/connection', () => ({
+    query: jest.fn().mockResolvedValue({ rows: [] }),
+    getClient: jest.fn(),
+    getPool: jest.fn(),
+    closePool: jest.fn().mockResolvedValue()
+}));
+
 const { db, reiniciarCatastro } = require('../src/db');
+const auditoriaService = require('../src/services/auditoriaService');
 const {
     MONTO_TUPA_ESTANDAR,
     registrarComprobanteTupa,
@@ -33,11 +41,15 @@ const {
 
 describe('HU-06 / FSAH-9: Carga y Validación de Pagos TUPA (Edson Huaman)', () => {
 
-    const voucherValidoBase64 = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg"><text>Voucher Caja Municipal S/ 45.00</text></svg>';
+    const voucherValidoBase64 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
 
     beforeEach(() => {
         reiniciarCatastro();
         if (!db.auditoria_seguridad) db.auditoria_seguridad = [];
+    });
+
+    afterAll(async () => {
+        await auditoriaService.esperarSincronizacionesPendientes();
     });
 
     // ========================================================================

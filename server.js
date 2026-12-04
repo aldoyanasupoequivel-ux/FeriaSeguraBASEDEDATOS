@@ -22,68 +22,67 @@ const passwordService = require('./src/services/passwordService');
 const comerciantesRouter = require('./src/routes/comerciantes');
 const { db, inicializarMatrizACL } = require('./src/db');
 
+const {
+    crearRateLimiter,
+    securityHeadersMiddleware,
+    crearCorsOptions,
+    errorHandlerMiddleware
+} = require('./src/middleware/securityMiddleware');
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Middlewares globales
-app.use(cors());
-app.use(express.json({ limit: '15mb' }));
-app.use(express.urlencoded({ extended: true, limit: '15mb' }));
+app.disable('x-powered-by');
+
+// Middlewares globales de seguridad HTTP, CORS, límites de carga y estáticos (PATCH-005)
+app.use(securityHeadersMiddleware);
+app.use(cors(crearCorsOptions()));
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/imagenes', express.static(path.join(__dirname, 'imagenes')));
 
-// ----------------------------------------------------------------------------
-// MIDDLEWARE DE AUTORIZACIÓN DINÁMICA ACL
-// Verifica que la solicitud contenga un token y que el rol tenga el permiso activo
-// ----------------------------------------------------------------------------
-function requerirPermiso(clavePermiso) {
-    return (req, res, next) => {
-        const authHeader = req.headers['authorization'];
-        if (!authHeader) {
-            return res.status(401).json({
-                error: 'No autorizado',
-                mensaje: 'Debe iniciar sesión para acceder a este recurso.'
-            });
-        }
+const uploadJsonParser = express.json({ limit: '10mb' });
+const loginRateLimiter = crearRateLimiter({
+    windowMs: 60 * 1000,
+    max: Number(process.env.RATE_LIMIT_LOGIN_MAX) || 25,
+    keyPrefix: 'login',
+    mensaje: 'Demasiados intentos de inicio de sesión. Espere un minuto antes de reintentar.'
+});
+const sensitiveWriteLimiter = crearRateLimiter({
+    windowMs: 60 * 1000,
+    max: Number(process.env.RATE_LIMIT_WRITE_MAX) || 60,
+    keyPrefix: 'write',
+    mensaje: 'Límite de solicitudes de escritura excedido temporalmente.'
+});
+const apiGeneralLimiter = crearRateLimiter({
+    windowMs: 60 * 1000,
+    max: Number(process.env.RATE_LIMIT_API_MAX) || 300,
+    keyPrefix: 'api',
+    mensaje: 'Límite general de solicitudes a la API excedido.'
+});
 
-        try {
-            const token = authHeader.replace('Bearer ', '');
-            const payload = JSON.parse(Buffer.from(token, 'base64').toString('utf8'));
+app.use('/api', apiGeneralLimiter);
 
-            // Verificar si el token sigue vigente
-            if (payload.exp && Date.now() > payload.exp) {
-                return res.status(401).json({ error: 'Sesión expirada', mensaje: 'Su sesión ha vencido. Vuelva a ingresar.' });
-            }
-
-            // Consultar la Matriz ACL en tiempo real (Base de Datos)
-            const tienePermiso = aclService.verificarPermiso(payload.id_rol, clavePermiso);
-
-            if (!tienePermiso) {
-                // Registrar intento en auditoría
-                db.auditoria_seguridad.push({
-                    id_auditoria: db.auditoria_seguridad.length + 1,
-                    usuario_responsable: payload.identificador,
-                    accion: 'ACCESO_DENEGADO_ACL',
-                    detalle: `El usuario intentó ejecutar '${clavePermiso}' pero el permiso está REVOCADO en la Matriz ACL.`,
-                    ip_origen: req.ip || '127.0.0.1',
-                    fecha_hora: new Date()
-                });
-
-                return res.status(403).json({
-                    error: 'Acceso Denegado (403 Forbidden)',
-                    mensaje: `Su rol no cuenta con el permiso activo '${clavePermiso}' en la Matriz ACL. Consulte al Superadministrador.`,
-                    permiso_requerido: clavePermiso,
-                    id_rol: payload.id_rol
-                });
-            }
-
-            req.usuario = payload;
-            next();
-        } catch (err) {
-            return res.status(401).json({ error: 'Token inválido', mensaje: 'El token de autenticación no es válido.' });
-        }
-    };
+let ultimaVerificacionExpiracionMs = 0;
+const EXPIRACION_COOLDOWN_MS = 30 * 1000;
+function verificarExpiracionConCooldown(ipOrigen) {
+    const now = Date.now();
+    if (now - ultimaVerificacionExpiracionMs < EXPIRACION_COOLDOWN_MS) {
+        return;
+    }
+    ultimaVerificacionExpiracionMs = now;
+    pagoService.verificarExpiracionReservas({ ipOrigen: ipOrigen || '127.0.0.1' });
 }
+
+// ----------------------------------------------------------------------------
+// MIDDLEWARE CENTRALIZADO DE AUTENTICACIÓN Y AUTORIZACIÓN ACL (PATCH-003)
+// ----------------------------------------------------------------------------
+const {
+    requerirAutenticacion,
+    requerirPermiso,
+    requerirAccesoFiscalizacion
+} = require('./src/middleware/authMiddleware');
 
 // ============================================================================
 // RUTAS DE LA API (ENDPOINTS)
@@ -93,7 +92,7 @@ function requerirPermiso(clavePermiso) {
 app.use('/api/comerciantes', comerciantesRouter);
 
 // 1. Login Unificado (DNI o Código Institucional)
-app.post('/api/auth/login', async (req, res) => {
+app.post('/api/auth/login', loginRateLimiter, async (req, res) => {
     try {
         const { identificador, password } = req.body;
         const resultado = await authService.login(identificador, password);
@@ -108,6 +107,15 @@ app.post('/api/auth/login', async (req, res) => {
             error: err.message
         });
     }
+});
+
+// 1b. Cierre de sesión con revocación criptográfica de token en servidor
+app.post('/api/auth/logout', requerirAutenticacion(), (req, res) => {
+    authService.revocarToken(req.authToken);
+    return res.json({
+        ok: true,
+        mensaje: 'Sesión cerrada y token revocado correctamente.'
+    });
 });
 
 // 2. Obtener la Matriz Dinámica ACL completa (Filas: Roles / Columnas: Permisos)
@@ -142,7 +150,7 @@ app.put('/api/acl/toggle', requerirPermiso('ACL_GESTIONAR_MATRIZ'), (req, res) =
 });
 
 // 4. Simulador interactivo: Probar si un rol puede ejecutar una acción según la ACL
-app.post('/api/acl/probar-permiso', (req, res) => {
+app.post('/api/acl/probar-permiso', requerirPermiso('ACL_GESTIONAR_MATRIZ'), (req, res) => {
     try {
         const { id_rol, clave_permiso } = req.body;
         const autorizado = aclService.verificarPermiso(id_rol, clave_permiso);
@@ -540,7 +548,7 @@ function resolverIdComercianteAutenticado(usuario) {
 
 // 8. HISTORIA FSAH-7: RESERVAS CONCURRENTES Y ANTI-ACAPARAMIENTO (Erik Ayala)
 // Ruta protegida por la Matriz Dinámica ACL (Clave: PUESTO_POSTULAR)
-app.post('/api/reservas', requerirPermiso('PUESTO_POSTULAR'), async (req, res) => {
+app.post('/api/reservas', sensitiveWriteLimiter, requerirPermiso('PUESTO_POSTULAR'), async (req, res) => {
     try {
         let { id_puesto, id_comerciante, artefactos } = req.body;
 
@@ -580,22 +588,27 @@ app.post('/api/reservas', requerirPermiso('PUESTO_POSTULAR'), async (req, res) =
                 excedente_kw: error.excedente_kw
             });
         }
-        // Si el puesto ya fue tomado concurrentemente milisegundos antes
-        if (error.message.includes('acaba de ser tomado')) {
-            return res.status(409).json({ error: error.message, codigo: 'CONFLICTO_CONCURRENCIA' });
+        // Si el puesto ya fue tomado concurrentemente milisegundos antes o no está disponible
+        if (error.message.includes('acaba de ser tomado') || error.message.includes('no está disponible') || error.message.includes('BLOQUEADO')) {
+            return res.status(409).json({ ok: false, error: error.message, codigo: 'CONFLICTO_CONCURRENCIA' });
         }
-        // Si viola la regla anti-acaparamiento (1 puesto por DNI)
-        if (error.message.includes('Límite alcanzado')) {
-            return res.status(400).json({ error: error.message, codigo: 'LIMITE_PUESTO_EXCEDIDO' });
+        // Si el puesto no existe
+        if (error.message.includes('no encontrado')) {
+            return res.status(404).json({ ok: false, error: error.message, codigo: 'RECURSO_NO_ENCONTRADO' });
         }
-        return res.status(500).json({ error: error.message });
+        // Si viola la regla anti-acaparamiento (1 puesto por DNI) o parámetros inválidos
+        if (error.message.includes('Límite alcanzado') || error.message.includes('requerido') || error.message.includes('inválido')) {
+            return res.status(400).json({ ok: false, error: error.message, codigo: 'LIMITE_PUESTO_EXCEDIDO' });
+        }
+        const safeMsg = process.env.NODE_ENV === 'production' ? 'Error interno al procesar la reserva.' : error.message;
+        return res.status(500).json({ ok: false, error: safeMsg });
     }
 });
 
 // 8.b Consultar si el comerciante actual tiene una reserva activa
 app.get('/api/reservas/mi-reserva', requerirPermiso('PUESTO_POSTULAR'), async (req, res) => {
     try {
-        pagoService.verificarExpiracionReservas({ ipOrigen: req.ip || '127.0.0.1' });
+        verificarExpiracionConCooldown(req.ip);
 
         const id_comerciante = resolverIdComercianteAutenticado(req.usuario);
         const reserva = await reservaService.obtenerMiReserva(id_comerciante);
@@ -646,7 +659,7 @@ app.delete('/api/reservas/mi-reserva', requerirPermiso('PUESTO_POSTULAR'), async
 // Endpoint de consulta de puestos para el selector y grilla del comerciante
 app.get('/api/puestos', (req, res) => {
     try {
-        pagoService.verificarExpiracionReservas({ ipOrigen: req.ip || '127.0.0.1' });
+        verificarExpiracionConCooldown(req.ip);
         return res.json({ ok: true, data: db.puestos || [] });
     } catch (error) {
         return res.status(500).json({ ok: false, error: error.message });
@@ -696,13 +709,41 @@ app.post('/api/electricidad/declarar', requerirPermiso('CARGA_ELECTRICA_DECLARAR
         }
 
         if (!id_reserva) {
-            return res.status(400).json({ 
-                ok: false, 
-                error: 'No se especificó la reserva y el usuario no cuenta con una reserva activa.' 
+            return res.status(400).json({
+                ok: false,
+                error: 'No se especificó la reserva y el usuario no cuenta con una reserva activa.'
             });
         }
 
-        const resultado = controlElectricoService.declararCargaElectrica(id_reserva, artefactos || []);
+        const idReservaNum = parseInt(id_reserva, 10);
+        const reservaObjetivo = (db.reservas || []).find(r => Number(r.id_reserva) === idReservaNum);
+        if (!reservaObjetivo) {
+            return res.status(404).json({
+                ok: false,
+                error: 'Reserva no encontrada.'
+            });
+        }
+
+        const esGestorMunicipal =
+            aclService.verificarPermiso(req.usuario.id_rol, 'ACL_GESTIONAR_MATRIZ') ||
+            aclService.verificarPermiso(req.usuario.id_rol, 'FERIAS_CONFIGURAR');
+        const idComercianteUsuario = resolverIdComercianteAutenticado(req.usuario);
+        if (!esGestorMunicipal && Number(reservaObjetivo.id_comerciante) !== Number(idComercianteUsuario)) {
+            db.auditoria_seguridad.push({
+                id_auditoria: db.auditoria_seguridad.length + 1,
+                usuario_responsable: req.usuario.identificador,
+                accion: 'ACCESO_DENEGADO_IDOR',
+                detalle: `Intento indebido de declarar carga eléctrica sobre reserva ${idReservaNum} de otro comerciante.`,
+                ip_origen: req.ip || '127.0.0.1',
+                fecha_hora: new Date()
+            });
+            return res.status(403).json({
+                ok: false,
+                error: 'No tiene autorización para declarar artefactos eléctricos en la reserva de otro comerciante.'
+            });
+        }
+
+        const resultado = controlElectricoService.declararCargaElectrica(idReservaNum, artefactos || []);
         return res.json({
             ok: true,
             mensaje: resultado.mensaje,
@@ -764,14 +805,42 @@ function construirDatosCredencial(reserva) {
     };
 }
 
-// Descargar credencial oficial en PDF por ID de reserva
-app.get('/api/reservas/:id/credencial.pdf', async (req, res) => {
+// Descargar credencial oficial en PDF por ID de reserva (requiere sesión y pertenencia o rol autorizado)
+app.get('/api/reservas/:id/credencial.pdf', requerirAutenticacion(), async (req, res) => {
     try {
         const idReserva = parseInt(req.params.id, 10);
-        const reserva = (db.reservas || []).find(r => r.id_reserva === idReserva);
+        if (!Number.isInteger(idReserva) || idReserva <= 0) {
+            return res.status(400).json({ ok: false, error: 'Identificador de reserva inválido.' });
+        }
+
+        const reserva = (db.reservas || []).find(r => Number(r.id_reserva) === idReserva);
 
         if (!reserva) {
             return res.status(404).json({ ok: false, error: 'Reserva no encontrada en el sistema.' });
+        }
+
+        const idComercianteAuth = resolverIdComercianteAutenticado(req.usuario);
+        const esPropietario = idComercianteAuth && Number(reserva.id_comerciante) === Number(idComercianteAuth);
+        const esPersonalAutorizado =
+            aclService.verificarPermiso(req.usuario.id_rol, 'PAGOS_VALIDAR') ||
+            aclService.verificarPermiso(req.usuario.id_rol, 'AUDITORIA_CONSULTAR') ||
+            aclService.verificarPermiso(req.usuario.id_rol, 'QR_ESCANEAR_MOVIL') ||
+            aclService.verificarPermiso(req.usuario.id_rol, 'FERIAS_CONFIGURAR') ||
+            aclService.verificarPermiso(req.usuario.id_rol, 'ACL_GESTIONAR_MATRIZ');
+
+        if (!esPropietario && !esPersonalAutorizado) {
+            db.auditoria_seguridad.push({
+                id_auditoria: db.auditoria_seguridad.length + 1,
+                usuario_responsable: req.usuario.identificador,
+                accion: 'ACCESO_DENEGADO_IDOR',
+                detalle: `Intento de descarga no autorizada de credencial PDF para reserva ${idReserva}.`,
+                ip_origen: req.ip || '127.0.0.1',
+                fecha_hora: new Date()
+            });
+            return res.status(403).json({
+                ok: false,
+                error: 'No tiene autorización para descargar la credencial de otro comerciante.'
+            });
         }
 
         const estado = reserva.estado_reserva || reserva.estado;
@@ -806,24 +875,12 @@ app.get('/api/reservas/:id/credencial.pdf', async (req, res) => {
     }
 });
 
-// Descargar credencial activa en PDF del comerciante autenticado
-app.get('/api/reservas/mi-credencial/pdf', async (req, res) => {
+// Descargar credencial activa en PDF del comerciante autenticado (solo cabecera Bearer)
+app.get('/api/reservas/mi-credencial/pdf', requerirAutenticacion(), async (req, res) => {
     try {
-        // Soporte para token por query param (descarga directa) o cabecera Authorization
-        let token = req.query.token;
-        if (!token && req.headers.authorization && req.headers.authorization.startsWith('Bearer ')) {
-            token = req.headers.authorization.split(' ')[1];
-        }
-
-        let id_comerciante = null;
-        if (token) {
-            const dec = authService.verificarToken(token);
-            if (dec && dec.id_usuario) {
-                id_comerciante = resolverIdComercianteAutenticado(dec);
-            }
-        }
+        const id_comerciante = resolverIdComercianteAutenticado(req.usuario);
         if (!id_comerciante) {
-            return res.status(401).json({ ok: false, error: 'Debe iniciar sesión con una cuenta válida para descargar su credencial.' });
+            return res.status(401).json({ ok: false, error: 'Debe iniciar sesión con una cuenta de comerciante válida para descargar su credencial.' });
         }
 
         const reserva = (db.reservas || []).find(r =>
@@ -861,7 +918,7 @@ app.get('/api/reservas/mi-credencial/pdf', async (req, res) => {
 });
 
 // Endpoint de verificación criptográfica de QR (compatibilidad FSAH-10)
-app.post('/api/credenciales/verificar-qr', (req, res) => {
+app.post('/api/credenciales/verificar-qr', sensitiveWriteLimiter, (req, res) => {
     try {
         const { qrData } = req.body;
         if (!qrData) {
@@ -984,7 +1041,7 @@ app.post('/api/catastro/ferias/:id/plano', requerirPermiso('FERIAS_CONFIGURAR'),
 
 app.get('/api/catastro/ferias', (req, res) => {
     try {
-        pagoService.verificarExpiracionReservas({ ipOrigen: req.ip || '127.0.0.1' });
+        verificarExpiracionConCooldown(req.ip);
         const soloPublicadas = req.query.solo_publicadas === 'true' || (req.usuario && req.usuario.id_rol === 4);
         return res.json({ ok: true, data: catastroService.listarFerias(soloPublicadas) });
     } catch (err) {
@@ -995,7 +1052,7 @@ app.get('/api/catastro/ferias', (req, res) => {
 // 9.b Obtener datos y plano detallado de una feria individual
 app.get('/api/catastro/ferias/:id', (req, res) => {
     try {
-        pagoService.verificarExpiracionReservas({ ipOrigen: req.ip || '127.0.0.1' });
+        verificarExpiracionConCooldown(req.ip);
         const feria = catastroService.obtenerFeria(req.params.id);
         if (!feria) {
             return res.status(404).json({ ok: false, error: `Feria con ID ${req.params.id} no encontrada.` });
@@ -1009,7 +1066,7 @@ app.get('/api/catastro/ferias/:id', (req, res) => {
 // 9.c Consultar reserva activa de un puesto para el Administrador Municipal
 app.get('/api/catastro/puestos/:id_puesto/reserva', requerirPermiso('FERIAS_CONFIGURAR'), (req, res) => {
     try {
-        pagoService.verificarExpiracionReservas({ ipOrigen: req.ip || '127.0.0.1' });
+        verificarExpiracionConCooldown(req.ip);
         const idPuesto = parseInt(req.params.id_puesto, 10);
         const reserva = (db.reservas || []).find(r =>
             r.id_puesto === idPuesto &&
@@ -1256,11 +1313,28 @@ app.delete('/api/catastro/puestos/:id', requerirPermiso('PUESTOS_GENERAR_MASIVO'
 // ============================================================================
 
 // 1. Registrar o adjuntar comprobante de pago TUPA (Criterio 1: pasa a PAGO_EN_REVISION)
-app.post('/api/pagos/voucher', requerirPermiso('PAGOS_SUBIR_VOUCHER'), async (req, res) => {
+app.post('/api/pagos/voucher', sensitiveWriteLimiter, uploadJsonParser, requerirPermiso('PAGOS_SUBIR_VOUCHER'), async (req, res) => {
     try {
         const { id_reserva, numero_recibo, voucher_foto_url, medio_pago, monto } = req.body;
         const idComerciante = req.usuario ? resolverIdComercianteAutenticado(req.usuario) : null;
         const ipOrigen = req.ip || req.connection.remoteAddress;
+
+        const reservaObj = (db.reservas || []).find(r => Number(r.id_reserva) === Number(id_reserva));
+        if (!reservaObj) {
+            return res.status(404).json({
+                ok: false,
+                error: 'Reserva no encontrada.',
+                codigo: 'RESERVA_NO_ENCONTRADA'
+            });
+        }
+        const esValidador = aclService.verificarPermiso(req.usuario.id_rol, 'PAGOS_VALIDAR') || aclService.verificarPermiso(req.usuario.id_rol, 'ACL_GESTIONAR_MATRIZ');
+        if (!esValidador && Number(reservaObj.id_comerciante) !== Number(idComerciante)) {
+            return res.status(403).json({
+                ok: false,
+                error: 'No tiene autorización para adjuntar comprobantes a la reserva de otro comerciante.',
+                codigo: 'ACCESO_DENEGADO_IDOR'
+            });
+        }
 
         const resultado = await pagoService.registrarComprobanteTupa(id_reserva, {
             numero_recibo,
@@ -1283,21 +1357,9 @@ app.post('/api/pagos/voucher', requerirPermiso('PAGOS_SUBIR_VOUCHER'), async (re
 });
 
 // 2. Consultar comprobante y tiempo restante de una reserva (Protegido por sesión: titular o validador)
-app.get('/api/pagos/reserva/:id_reserva', async (req, res) => {
+app.get('/api/pagos/reserva/:id_reserva', requerirAutenticacion(), async (req, res) => {
     try {
-        const authHeader = req.headers['authorization'];
-        if (!authHeader) {
-            return res.status(401).json({ ok: false, error: 'No autorizado. Debe iniciar sesión.' });
-        }
-        let payload;
-        try {
-            payload = JSON.parse(Buffer.from(authHeader.replace('Bearer ', ''), 'base64').toString('utf8'));
-            if (payload.exp && Date.now() > payload.exp) {
-                return res.status(401).json({ ok: false, error: 'Sesión expirada.' });
-            }
-        } catch (_) {
-            return res.status(401).json({ ok: false, error: 'Token de autenticación inválido.' });
-        }
+        const payload = req.usuario;
 
         const idReserva = parseInt(req.params.id_reserva, 10);
         const reserva = (db.reservas || []).find(r => r.id_reserva === idReserva);
@@ -1325,7 +1387,7 @@ app.get('/api/pagos/reserva/:id_reserva', async (req, res) => {
 });
 
 // 3. Evaluar y ejecutar expiración de reservas de 24 horas (Criterio 2: cancela y libera puesto a DISPONIBLE)
-app.post('/api/pagos/verificar-expiracion', async (req, res) => {
+app.post('/api/pagos/verificar-expiracion', requerirPermiso('PAGOS_VALIDAR'), async (req, res) => {
     try {
         const ipOrigen = req.ip || req.connection.remoteAddress;
         const resultado = pagoService.verificarExpiracionReservas({ ipOrigen });
@@ -1349,7 +1411,7 @@ app.get('/api/pagos/pendientes', requerirPermiso('PAGOS_VALIDAR'), async (req, r
         }));
 
         // Reservas activas sin voucher TUPA subido aún (PENDIENTE_PAGO)
-        pagoService.verificarExpiracionReservas({ ipOrigen: req.ip || '127.0.0.1' });
+        verificarExpiracionConCooldown(req.ip);
         const reservasSinVoucher = (db.reservas || [])
             .filter(r => r.estado_reserva === 'PENDIENTE_PAGO')
             .map(r => {
@@ -1410,40 +1472,12 @@ app.post('/api/pagos/:id_pago/conciliar', requerirPermiso('PAGOS_VALIDAR'), asyn
     }
 });
 
+app.use(errorHandlerMiddleware);
+
 // Iniciar servidor solo si es ejecutado directamente (permite importarlo en pruebas Jest)
 // ============================================================================
 // ENDPOINTS: REGISTRO MÓVIL DE ACTAS DE INFRACCIÓN (FSAH-12 / HU-09 - Erik Ayala)
 // ============================================================================
-
-function requerirAccesoFiscalizacion(req, res, next) {
-    const authHeader = req.headers['authorization'];
-    if (!authHeader) {
-        return res.status(401).json({ ok: false, error: 'No autorizado. Debe iniciar sesión.' });
-    }
-    try {
-        const token = authHeader.replace('Bearer ', '');
-        const payload = JSON.parse(Buffer.from(token, 'base64').toString('utf8'));
-        if (payload.exp && Date.now() > payload.exp) {
-            return res.status(401).json({ ok: false, error: 'Sesión expirada.' });
-        }
-        const permitido =
-            aclService.verificarPermiso(payload.id_rol, 'ACTAS_LEVANTAR_SANCION') ||
-            aclService.verificarPermiso(payload.id_rol, 'QR_ESCANEAR_MOVIL') ||
-            aclService.verificarPermiso(payload.id_rol, 'AUDITORIA_CONSULTAR');
-
-        if (!permitido) {
-            return res.status(403).json({
-                ok: false,
-                error: 'Acceso Denegado (403 Forbidden)',
-                mensaje: 'Su rol no cuenta con permisos de fiscalización o auditoría en la Matriz ACL.'
-            });
-        }
-        req.usuario = payload;
-        next();
-    } catch (_) {
-        return res.status(401).json({ ok: false, error: 'Token inválido.' });
-    }
-}
 
 // 1. Catálogo oficial de infracciones tipificadas
 app.get('/api/infracciones/catalogo', (req, res) => {
@@ -1456,7 +1490,7 @@ app.get('/api/infracciones/catalogo', (req, res) => {
 });
 
 // 2. Registrar acta de infracción en vía pública con foto (Criterios 1 y 2 de HU-09)
-app.post('/api/infracciones/actas', requerirPermiso('ACTAS_LEVANTAR_SANCION'), (req, res) => {
+app.post('/api/infracciones/actas', sensitiveWriteLimiter, uploadJsonParser, requerirPermiso('ACTAS_LEVANTAR_SANCION'), (req, res) => {
     try {
         const { id_puesto, tipo_infraccion, observacion, foto_evidencia_url, foto_evidencia } = req.body;
         // Identidad tomada estrictamente del token autenticado (impide suplantación)
@@ -1578,7 +1612,7 @@ app.get('/api/reportes/filtros', requerirPermiso('DASHBOARD_CONSOLIDADO'), (req,
 
 app.get('/api/reportes/consolidado', requerirPermiso('DASHBOARD_CONSOLIDADO'), (req, res) => {
     try {
-        pagoService.verificarExpiracionReservas({ ipOrigen: req.ip || '127.0.0.1' });
+        verificarExpiracionConCooldown(req.ip);
 
         const { id_feria, id_via, id_sector } = req.query;
         const reporte = reporteService.generarReporteConsolidado({
@@ -1600,8 +1634,12 @@ app.get('/api/reportes/consolidado', requerirPermiso('DASHBOARD_CONSOLIDADO'), (
     }
 });
 
+app.use(errorHandlerMiddleware);
+
 // Iniciar servidor solo si es ejecutado directamente (permite importarlo en pruebas Jest)
 if (require.main === module) {
+    const { validateSecurityConfig } = require('./src/config/securityConfig');
+    validateSecurityConfig();
     app.listen(PORT, () => {
         console.log(`================================================================`);
         console.log(`SISTEMA FERIASEGURA AYACUCHO HUAMANGA (FSAH)`);

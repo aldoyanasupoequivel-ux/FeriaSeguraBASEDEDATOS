@@ -5,15 +5,18 @@
 // Criterio 2: Denegación formal con mensaje exacto si no está AUTORIZADO
 // ============================================================================
 
-const app = require('../server');
-const { db } = require('../src/db');
-const authService = require('../src/services/authService');
-const credencialService = require('../src/services/credencialService');
+const app = require('../../server');
+const { db } = require('../../src/db');
+const authService = require('../../src/services/authService');
+const credencialService = require('../../src/services/credencialService');
+const auditoriaService = require('../../src/services/auditoriaService');
+const { closePool } = require('../../src/db/connection');
 
 describe('FSAH-10: Integración HTTP de Emisión de Credencial y Validación TUPA', () => {
     let server;
     let baseUrl;
     let tokenComerciante;
+    let tokenAdmin;
 
     beforeAll(async () => {
         // Iniciar servidor en puerto efímero
@@ -25,12 +28,18 @@ describe('FSAH-10: Integración HTTP de Emisión de Credencial y Validación TUP
             });
         });
 
-        // Generar token para comerciante de prueba
+        // Generar token para comerciante de prueba y admin municipal
         tokenComerciante = authService.generarToken({
             id_usuario: 4,
             identificador: '45871234',
             id_rol: 4,
             rol: 'COMERCIANTE'
+        });
+        tokenAdmin = authService.generarToken({
+            id_usuario: 2,
+            identificador: 'ADM-2026-01',
+            id_rol: 2,
+            rol: 'ADMIN_MUNICIPAL'
         });
 
         // Sembrar puestos y ferias de prueba si no existen
@@ -53,6 +62,8 @@ describe('FSAH-10: Integración HTTP de Emisión de Credencial y Validación TUP
         if (server) {
             await new Promise((resolve) => server.close(resolve));
         }
+        await auditoriaService.esperarSincronizacionesPendientes();
+        await closePool();
     });
 
     describe('Criterio 2: Caso Borde - Intento de Descarga sin Pago Validado', () => {
@@ -68,7 +79,9 @@ describe('FSAH-10: Integración HTTP de Emisión de Credencial y Validación TUP
             };
             db.reservas.push(reservaPendiente);
 
-            const res = await fetch(`${baseUrl}/api/reservas/901/credencial.pdf`);
+            const res = await fetch(`${baseUrl}/api/reservas/901/credencial.pdf`, {
+                headers: { 'Authorization': `Bearer ${tokenComerciante}` }
+            });
             expect(res.status).toBe(403);
 
             const body = await res.json();
@@ -87,7 +100,9 @@ describe('FSAH-10: Integración HTTP de Emisión de Credencial y Validación TUP
             };
             db.reservas.push(reservaRevision);
 
-            const res = await fetch(`${baseUrl}/api/reservas/902/credencial.pdf`);
+            const res = await fetch(`${baseUrl}/api/reservas/902/credencial.pdf`, {
+                headers: { 'Authorization': `Bearer ${tokenAdmin}` }
+            });
             expect(res.status).toBe(403);
 
             const body = await res.json();
@@ -121,7 +136,9 @@ describe('FSAH-10: Integración HTTP de Emisión de Credencial y Validación TUP
             };
             db.reservas.push(reservaAutorizada);
 
-            const res = await fetch(`${baseUrl}/api/reservas/903/credencial.pdf`);
+            const res = await fetch(`${baseUrl}/api/reservas/903/credencial.pdf`, {
+                headers: { 'Authorization': `Bearer ${tokenComerciante}` }
+            });
             expect(res.status).toBe(200);
 
             // Verificar cabeceras HTTP de PDF

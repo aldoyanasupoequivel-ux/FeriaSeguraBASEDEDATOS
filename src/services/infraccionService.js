@@ -8,6 +8,7 @@
 
 const { db } = require('../db');
 const { registrarEvento } = require('./auditoriaService');
+const { validarImagenEvidencia } = require('../utils/uploadValidator');
 
 /**
  * Retorna el catálogo municipal de infracciones tipificadas según ordenanza
@@ -32,14 +33,37 @@ const obtenerInfraccionPorTipo = (tipoOcodigo) => {
 
 /**
  * Genera el siguiente número correlativo oficial de acta: ACTA-2026-XXXX
+ * Garantiza monotonicidad y unicidad aunque existan eliminaciones o concurrencia (PATCH-007).
  * @returns {string} Correlativo oficial único
  */
+const ultimoCorrelativoPorAnio = new Map();
+
 const generarNumeroActa = () => {
     const actas = db.actas_infraccion || [];
     const anio = new Date().getFullYear();
-    const correlativo = actas.length + 1;
-    const padding = String(correlativo).padStart(4, '0');
-    return `ACTA-${anio}-${padding}`;
+    const prefijo = `ACTA-${anio}-`;
+
+    let maxExistente = actas.length;
+    for (const acta of actas) {
+        if (acta && typeof acta.numero_acta === 'string' && acta.numero_acta.startsWith(prefijo)) {
+            const num = parseInt(acta.numero_acta.slice(prefijo.length), 10);
+            if (!Number.isNaN(num) && num > maxExistente) {
+                maxExistente = num;
+            }
+        }
+    }
+
+    const previo = ultimoCorrelativoPorAnio.get(anio) || 0;
+    let correlativo = Math.max(maxExistente, previo) + 1;
+    let candidato = `${prefijo}${String(correlativo).padStart(4, '0')}`;
+
+    while (actas.some(a => a.numero_acta === candidato)) {
+        correlativo += 1;
+        candidato = `${prefijo}${String(correlativo).padStart(4, '0')}`;
+    }
+
+    ultimoCorrelativoPorAnio.set(anio, correlativo);
+    return candidato;
 };
 
 /**
@@ -106,6 +130,9 @@ const registrarActaInfraccion = ({
         throw new Error('Debe ingresar una observación detallada del hecho constatado en campo (mínimo 5 caracteres).');
     }
 
+    // Validación estricta de evidencia fotográfica (si se adjunta)
+    const fotoValidada = validarImagenEvidencia(foto_evidencia_url, { obligatorio: false });
+
     // ------------------------------------------------------------------------
     // CRITERIO 1: VINCULACIÓN AL EXPEDIENTE DEL COMERCIANTE TITULAR
     // ------------------------------------------------------------------------
@@ -144,7 +171,7 @@ const registrarActaInfraccion = ({
         gravedad: infraccion.gravedad,
         base_legal: infraccion.base_legal,
         observacion: observacion.trim(),
-        foto_evidencia_url: foto_evidencia_url ? String(foto_evidencia_url) : null,
+        foto_evidencia_url: fotoValidada,
         // Datos del expediente del comerciante
         id_reserva: reservaActiva ? reservaActiva.id_reserva : null,
         id_comerciante: comerciante ? comerciante.id_comerciante : null,
