@@ -53,6 +53,62 @@ function sincronizarCatastroPg(sql, params) {
     return syncPromise;
 }
 
+const CONECTORES_MINUSCULA = new Set(['a', 'al', 'de', 'del', 'en', 'y', 'o', 'por', 'para', 'con']);
+
+function normalizarTituloEspanol(texto) {
+    const limpio = String(texto || '').trim().replace(/\s+/g, ' ');
+    if (!limpio) return '';
+    return limpio
+        .split(' ')
+        .map((palabra, idx) => {
+            if (!palabra) return palabra;
+            if (/^[-.,()/]+$/.test(palabra)) return palabra;
+            // Mantener siglas cortas en mayúscula (ej. MPH, TUPA, GIS, HTTP) si ya vienen así
+            if (/^[A-ZÁÉÍÓÚÜÑ0-9.-]{2,6}$/.test(palabra) && /[A-ZÁÉÍÓÚÜÑ]/.test(palabra) && !/[a-záéíóúüñ]/.test(palabra)) {
+                return palabra;
+            }
+            const lower = palabra.toLowerCase();
+            if (idx > 0 && CONECTORES_MINUSCULA.has(lower)) {
+                return lower;
+            }
+            return lower.replace(/[a-záéíóúüñ]/i, (ch) => ch.toUpperCase());
+        })
+        .join(' ');
+}
+
+function validarYNormalizarNombreFeria(nombre) {
+    if (!nombre || typeof nombre !== 'string' || !nombre.trim()) {
+        throw new Error('El nombre de la feria es obligatorio.');
+    }
+    const limpio = nombre.trim().replace(/\s+/g, ' ');
+    if (!/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9\s.,()\-°]+$/.test(limpio) || !/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/.test(limpio) || limpio.length < 2) {
+        throw new Error('El nombre de la feria solo admite letras, números, espacios, guiones y puntuación básica (Ej: Feria Huamanga Segura - Navidad 2026).');
+    }
+    return normalizarTituloEspanol(limpio);
+}
+
+function validarYNormalizarOrdenanza(ordenanza) {
+    if (!ordenanza || typeof ordenanza !== 'string' || !ordenanza.trim()) {
+        throw new Error('La ordenanza municipal de aprobación es obligatoria.');
+    }
+    const upper = ordenanza.trim().toUpperCase().replace(/\s+/g, '-');
+    if (!/^[A-Z0-9-]+$/.test(upper) || !/[A-Z]/.test(upper) || !/[0-9]/.test(upper) || upper.length < 4 || upper.length > 30) {
+        throw new Error('La ordenanza municipal debe usar solo letras mayúsculas, números y guiones (Ej: OM-045-2026-MPH).');
+    }
+    return upper;
+}
+
+function validarYNormalizarUbicacionFeria(ubicacion) {
+    const limpio = String(ubicacion || '').trim().replace(/\s+/g, ' ');
+    if (!limpio) {
+        throw new Error('La calle o zona referencial es obligatoria.');
+    }
+    if (!/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9\s.,\-°/]+$/.test(limpio) || !/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/.test(limpio) || limpio.length < 2) {
+        throw new Error('La calle o zona referencial solo admite letras, números, espacios, comas, puntos y guiones (Ej: Av. Mariscal Cáceres cuadras 8 a 11, Jr. 28 de Julio).');
+    }
+    return normalizarTituloEspanol(limpio);
+}
+
 /**
  * Validar y registrar una nueva feria municipal autorizada por ordenanza.
  */
@@ -70,26 +126,23 @@ function crearFeria(datos) {
         trazado_linea = null
     } = datos;
 
-    if (!nombre || !nombre.trim()) {
-        throw new Error('El nombre de la feria es obligatorio.');
-    }
-    if (!ordenanza_municipal || !ordenanza_municipal.trim()) {
-        throw new Error('La ordenanza municipal de aprobación es obligatoria.');
-    }
+    const nombreNormalizado = validarYNormalizarNombreFeria(nombre);
+    const ordenanzaNormalizada = validarYNormalizarOrdenanza(ordenanza_municipal);
+    const ubicacionNormalizada = validarYNormalizarUbicacionFeria(ubicacion_calle);
     if (!fecha_inicio || !fecha_fin) {
         throw new Error('Las fechas de inicio y fin de feria son obligatorias.');
     }
 
     const nuevaFeria = {
         id_feria: (db.ferias && db.ferias.length > 0) ? Math.max(...db.ferias.map(f => f.id_feria)) + 1 : 1,
-        nombre: nombre.trim(),
-        ordenanza_municipal: ordenanza_municipal.trim().toUpperCase(),
+        nombre: nombreNormalizado,
+        ordenanza_municipal: ordenanzaNormalizada,
         fecha_inicio,
         fecha_fin,
         descripcion: descripcion.trim(),
         giro_comercial: String(giro_comercial).trim().toUpperCase(),
         imagen_url: (imagen_url && typeof imagen_url === 'string') ? imagen_url.trim() : '',
-        ubicacion_calle: ubicacion_calle.trim(),
+        ubicacion_calle: ubicacionNormalizada,
         trazado_linea: trazado_linea || null,
         lineas: datos.lineas || [],
         activa: Boolean(activa),
@@ -132,14 +185,14 @@ function actualizarFeria(idFeria, datos) {
         throw new Error(`Feria con ID ${id} no encontrada.`);
     }
 
-    if (datos.nombre) feria.nombre = datos.nombre.trim();
-    if (datos.ordenanza_municipal) feria.ordenanza_municipal = datos.ordenanza_municipal.trim().toUpperCase();
+    if (datos.nombre !== undefined) feria.nombre = validarYNormalizarNombreFeria(datos.nombre);
+    if (datos.ordenanza_municipal !== undefined) feria.ordenanza_municipal = validarYNormalizarOrdenanza(datos.ordenanza_municipal);
     if (datos.fecha_inicio) feria.fecha_inicio = datos.fecha_inicio;
     if (datos.fecha_fin) feria.fecha_fin = datos.fecha_fin;
     if (datos.descripcion !== undefined) feria.descripcion = datos.descripcion.trim();
     if (datos.giro_comercial) feria.giro_comercial = datos.giro_comercial.trim().toUpperCase();
     if (datos.imagen_url) feria.imagen_url = datos.imagen_url.trim();
-    if (datos.ubicacion_calle) feria.ubicacion_calle = datos.ubicacion_calle.trim();
+    if (datos.ubicacion_calle !== undefined) feria.ubicacion_calle = validarYNormalizarUbicacionFeria(datos.ubicacion_calle);
     if (datos.trazado_linea !== undefined) feria.trazado_linea = datos.trazado_linea;
     if (datos.activa !== undefined) feria.activa = Boolean(datos.activa);
 

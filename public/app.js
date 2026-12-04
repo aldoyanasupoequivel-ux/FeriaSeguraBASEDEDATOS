@@ -3385,17 +3385,98 @@ function configurarModalCrearFeria() {
         };
     }
 
+    const CONECTORES_MIN = new Set(['a', 'al', 'de', 'del', 'en', 'y', 'o', 'por', 'para', 'con']);
+    const capitalizarTextoEspanol = (texto, esEnVivo = false) => {
+        const base = esEnVivo ? String(texto || '') : String(texto || '').trim().replace(/\s+/g, ' ');
+        if (!base) return '';
+        const partes = base.split(' ');
+        return partes.map((pal, idx) => {
+            if (!pal || /^[-.,()/]+$/.test(pal)) return pal;
+            if (/^[A-ZÁÉÍÓÚÜÑ0-9.-]{2,6}$/.test(pal) && /[A-ZÁÉÍÓÚÜÑ]/.test(pal) && !/[a-záéíóúüñ]/.test(pal)) {
+                return pal;
+            }
+            const lower = pal.toLowerCase();
+            if (idx > 0 && CONECTORES_MIN.has(lower)) return lower;
+            return lower.replace(/[a-záéíóúüñ]/i, ch => ch.toUpperCase());
+        }).join(' ');
+    };
+
+    const aplicarTransformacionConCursor = (inputEl, transformador) => {
+        const pos = inputEl.selectionStart;
+        const nuevo = transformador(inputEl.value);
+        if (inputEl.value !== nuevo) {
+            const diff = inputEl.value.length - nuevo.length;
+            inputEl.value = nuevo;
+            if (typeof pos === 'number') {
+                const nuevaPos = Math.max(0, pos - Math.max(0, diff));
+                inputEl.setSelectionRange(nuevaPos, nuevaPos);
+            }
+        }
+    };
+
+    if (wizFeriaNombre) {
+        wizFeriaNombre.addEventListener('input', () => {
+            aplicarTransformacionConCursor(wizFeriaNombre, (val) => {
+                const filtrado = val.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9\s.,()\-°]/g, '');
+                return capitalizarTextoEspanol(filtrado, true);
+            });
+        });
+        wizFeriaNombre.addEventListener('blur', () => {
+            wizFeriaNombre.value = capitalizarTextoEspanol(wizFeriaNombre.value, false);
+        });
+    }
+
+    if (wizFeriaOrdenanza) {
+        wizFeriaOrdenanza.addEventListener('input', () => {
+            aplicarTransformacionConCursor(wizFeriaOrdenanza, (val) =>
+                val.toUpperCase().replace(/[^A-Z0-9-]/g, '')
+            );
+        });
+    }
+
+    if (wizFeriaUbicacion) {
+        wizFeriaUbicacion.addEventListener('input', () => {
+            aplicarTransformacionConCursor(wizFeriaUbicacion, (val) => {
+                const filtrado = val.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9\s.,\-°/]/g, '');
+                return capitalizarTextoEspanol(filtrado, true);
+            });
+        });
+        wizFeriaUbicacion.addEventListener('blur', () => {
+            wizFeriaUbicacion.value = capitalizarTextoEspanol(wizFeriaUbicacion.value, false);
+        });
+    }
+
     if (formCrearFeriaModal) {
         formCrearFeriaModal.onsubmit = async (e) => {
             e.preventDefault();
 
-            const nombre = wizFeriaNombre.value.trim();
-            const ordenanza = wizFeriaOrdenanza.value.trim();
+            const nombre = capitalizarTextoEspanol(wizFeriaNombre.value);
+            const ordenanza = wizFeriaOrdenanza.value.trim().toUpperCase().replace(/\s+/g, '-');
             const inicio = wizFechaInicio.value;
             const fin = wizFechaFin.value;
             const giro = (wizFeriaGiro && wizFeriaGiro.value) ? wizFeriaGiro.value : 'MULTISECTORIAL';
-            const ubicacion = wizFeriaUbicacion.value.trim();
+            const ubicacion = capitalizarTextoEspanol(wizFeriaUbicacion.value);
             const desc = wizFeriaDesc.value.trim();
+
+            wizFeriaNombre.value = nombre;
+            wizFeriaOrdenanza.value = ordenanza;
+            wizFeriaUbicacion.value = ubicacion;
+
+            if ((nombre.match(/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g) || []).length < 3) {
+                mostrarNotificacion('Ingrese un Nombre Oficial válido (Ej: Feria Huamanga Segura - Navidad 2026).', true);
+                wizFeriaNombre.focus();
+                return;
+            }
+            if (!/^[A-Z0-9-]+$/.test(ordenanza) || !/[A-Z]/.test(ordenanza) || !/[0-9]/.test(ordenanza) || ordenanza.length < 4) {
+                mostrarNotificacion('La Ordenanza Municipal debe contener letras mayúsculas, números y guiones (Ej: OM-045-2026-MPH).', true);
+                wizFeriaOrdenanza.focus();
+                return;
+            }
+            if ((ubicacion.match(/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g) || []).length < 3) {
+                mostrarNotificacion('Ingrese una Calle o Zona Referencial válida (Ej: Av. Mariscal Cáceres cuadras 8 a 11, Jr. 28 de Julio).', true);
+                wizFeriaUbicacion.focus();
+                return;
+            }
 
             // Solo se asigna imagen si el usuario subió un archivo; caso contrario se registra vacía
             const imagen = (window.imagenFeriaSubida && window.imagenFeriaSubida.trim())
