@@ -576,6 +576,10 @@ app.post('/api/reservas', sensitiveWriteLimiter, requerirPermiso('PUESTO_POSTULA
 
         return res.status(201).json(resultado);
     } catch (error) {
+        // Si tiene una sanción o acta pendiente de pago de otra feria
+        if (error.codigo === 'SANCION_PENDIENTE_PAGO') {
+            return res.status(403).json({ ok: false, error: error.message, codigo: 'SANCION_PENDIENTE_PAGO' });
+        }
         // Si viola la capacidad eléctrica máxima de Defensa Civil (Criterio 2 HU-05)
         if (error.codigo === 'SOBRECARGA_ELECTRICA_DEFENSA_CIVIL') {
             return res.status(422).json({
@@ -1492,7 +1496,7 @@ app.get('/api/infracciones/catalogo', (req, res) => {
 // 2. Registrar acta de infracción en vía pública con foto (Criterios 1 y 2 de HU-09)
 app.post('/api/infracciones/actas', sensitiveWriteLimiter, uploadJsonParser, requerirPermiso('ACTAS_LEVANTAR_SANCION'), (req, res) => {
     try {
-        const { id_puesto, tipo_infraccion, observacion, foto_evidencia_url, foto_evidencia } = req.body;
+        const { id_puesto, tipo_infraccion, observacion, foto_evidencia_url, foto_evidencia, monto_multa } = req.body;
         // Identidad tomada estrictamente del token autenticado (impide suplantación)
         const id_fiscalizador = req.usuario.id_usuario;
 
@@ -1502,12 +1506,13 @@ app.post('/api/infracciones/actas', sensitiveWriteLimiter, uploadJsonParser, req
             tipo_infraccion,
             observacion,
             foto_evidencia_url: foto_evidencia_url || foto_evidencia || null,
+            monto_multa,
             ip_origen: req.ip || req.connection.remoteAddress || '127.0.0.1'
         });
 
         return res.status(201).json(resultado);
     } catch (error) {
-        if (error.codigo === 'TIPIFICACION_REQUERIDA' || error.codigo === 'TIPIFICACION_INVALIDA') {
+        if (error.codigo === 'TIPIFICACION_REQUERIDA' || error.codigo === 'TIPIFICACION_INVALIDA' || error.codigo === 'MONTO_SANCION_INVALIDO') {
             return res.status(422).json({
                 ok: false,
                 error: error.message,
@@ -1589,15 +1594,96 @@ app.get('/api/infracciones/mis-infracciones', requerirPermiso('PUESTO_POSTULAR')
     }
 });
 
-// 6. Listado general de actas (fiscalización y auditoría)
-app.get('/api/infracciones/todas', requerirAccesoFiscalizacion, (req, res) => {
+// 6. Listado general de actas (fiscalización, admin municipal y superadmin)
+app.get('/api/infracciones/todas', requerirAutenticacion(), (req, res) => {
     try {
+        const esAutorizado =
+            aclService.verificarPermiso(req.usuario.id_rol, 'ACTAS_LEVANTAR_SANCION') ||
+            aclService.verificarPermiso(req.usuario.id_rol, 'QR_ESCANEAR_MOVIL') ||
+            aclService.verificarPermiso(req.usuario.id_rol, 'AUDITORIA_CONSULTAR') ||
+            aclService.verificarPermiso(req.usuario.id_rol, 'PAGOS_VALIDAR') ||
+            aclService.verificarPermiso(req.usuario.id_rol, 'FERIAS_CONFIGURAR');
+        if (!esAutorizado) {
+            return res.status(403).json({ ok: false, error: 'No tiene autorización para consultar el listado de actas.' });
+        }
         const actas = infraccionService.listarTodasActas();
         return res.json({ ok: true, data: actas });
     } catch (error) {
         return res.status(500).json({ ok: false, error: error.message });
     }
 });
+
+// 7. Comerciante registra comprobante de pago de una infracción
+app.post('/api/infracciones/actas/:id_acta/pagar', sensitiveWriteLimiter, uploadJsonParser, requerirPermiso('PUESTO_POSTULAR'), (req, res) => {
+    try {
+        const { numero_recibo, voucher_foto_url, medio_pago } = req.body;
+        const id_comerciante = resolverIdComercianteAutenticado(req.usuario);
+        const resultado = infraccionService.registrarPagoInfraccion(req.params.id_acta, {
+            numero_recibo,
+            voucher_foto_url,
+            medio_pago,
+            id_comerciante,
+            ip_origen: req.ip || '127.0.0.1'
+        });
+        return res.status(201).json(resultado);
+    } catch (error) {
+        return res.status(error.status || 400).json({ ok: false, error: error.message });
+    }
+});
+
+// 8. Admin Municipal / Superadmin aprueba u observa el pago de una infracción
+app.post('/api/infracciones/actas/:id_acta/conciliar', requerirAutenticacion(), (req, res) => {
+    try {
+        const puedeValidar =
+            aclService.verificarPermiso(req.usuario.id_rol, 'PAGOS_VALIDAR') ||
+            aclService.verificarPermiso(req.usuario.id_rol, 'ACL_GESTIONAR_MATRIZ');
+        if (!puedeValidar) {
+            return res.status(403).json({ ok: false, error: 'Solo Administración Municipal o Superadmin pueden validar pagos de infracciones.' });
+        }
+        const { accion, motivo_observacion } = req.body;
+        const userObj = (db.usuarios || []).find(u => u.id_usuario === req.usuario.id_usuario);
+        const nombreFunc = userObj ? `${userObj.nombres} ${userObj.apellidos}`.trim() : req.usuario.identificador;
+        const resultado = infraccionService.conciliarPagoInfraccion(req.params.id_acta, {
+            accion,
+            id_funcionario: req.usuario.id_usuario,
+            identificador_funcionario: req.usuario.identificador,
+            nombre_funcionario: nombreFunc,
+            motivo_observacion,
+            ip_origen: req.ip || '127.0.0.1'
+        });
+        return res.json(resultado);
+    } catch (error) {
+        return res.status(error.status || 400).json({ ok: false, error: error.message });
+    }
+});
+
+// 9. Admin Municipal o Superadmin quita / anula una infracción emitida
+function manejarAnularActa(req, res) {
+    try {
+        const esAdminOSuper =
+            Number(req.usuario.id_rol) === 1 ||
+            Number(req.usuario.id_rol) === 2 ||
+            aclService.verificarPermiso(req.usuario.id_rol, 'PAGOS_VALIDAR') ||
+            aclService.verificarPermiso(req.usuario.id_rol, 'ACL_GESTIONAR_MATRIZ');
+        if (!esAdminOSuper) {
+            return res.status(403).json({ ok: false, error: 'Solo el Administrador Municipal o el Superadministrador pueden quitar infracciones emitidas.' });
+        }
+        const userObj = (db.usuarios || []).find(u => u.id_usuario === req.usuario.id_usuario);
+        const nombreFunc = userObj ? `${userObj.nombres} ${userObj.apellidos}`.trim() : req.usuario.identificador;
+        const motivo = (req.body && req.body.motivo) ? req.body.motivo : 'Retirada por Administración Municipal / Superadmin.';
+        const resultado = infraccionService.anularActaInfraccion(req.params.id_acta, {
+            identificador_funcionario: req.usuario.identificador,
+            nombre_funcionario: nombreFunc,
+            motivo,
+            ip_origen: req.ip || '127.0.0.1'
+        });
+        return res.json(resultado);
+    } catch (error) {
+        return res.status(error.status || 400).json({ ok: false, error: error.message });
+    }
+}
+app.delete('/api/infracciones/actas/:id_acta', requerirAutenticacion(), manejarAnularActa);
+app.post('/api/infracciones/actas/:id_acta/anular', requerirAutenticacion(), manejarAnularActa);
 
 // ============================================================================
 // ENDPOINTS: REPORTE ANALÍTICO CONSOLIDADO (FSAH-13 / HU-10 - Aldo Yanasupo)

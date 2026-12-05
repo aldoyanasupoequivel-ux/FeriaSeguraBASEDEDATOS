@@ -8,6 +8,7 @@
 
 const { pool, db } = require('../db');
 const auditoriaService = require('./auditoriaService');
+const infraccionService = require('./infraccionService');
 
 /**
  * Realiza la reserva atómica de un puesto ferial con control estricto de concurrencia
@@ -23,6 +24,20 @@ const reservarPuesto = async (id_puesto, id_comerciante) => {
 
     if (isNaN(idPuestoNum) || isNaN(idComercianteNum)) {
         throw new Error('Parámetros inválidos: id_puesto e id_comerciante deben ser numéricos.');
+    }
+
+    // Regla de sanciones: si tiene infracciones pendientes de pago de otra feria, bloquear nueva postulación
+    const puestoTarget = (db.puestos || []).find(p => Number(p.id_puesto) === idPuestoNum);
+    const sectorTarget = puestoTarget ? (db.sectores || []).find(s => Number(s.id_sector) === Number(puestoTarget.id_sector)) : null;
+    const idFeriaDestino = sectorTarget ? sectorTarget.id_feria : null;
+    const pendientes = infraccionService.obtenerInfraccionesPendientesComerciante(idComercianteNum, idFeriaDestino);
+    if (pendientes.length > 0) {
+        const primera = pendientes[0];
+        const montoTxt = Number(primera.monto_multa || 50).toFixed(2);
+        const err = new Error(`Tiene una infracción pendiente de pago (${primera.numero_acta} por S/ ${montoTxt}). Debe pagarla y ser validada antes de postular a otra feria.`);
+        err.codigo = 'SANCION_PENDIENTE_PAGO';
+        err.status = 403;
+        throw err;
     }
 
     const client = await pool.connect();

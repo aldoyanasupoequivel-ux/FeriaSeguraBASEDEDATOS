@@ -1750,10 +1750,17 @@ async function cargarBitacoraAuditoria(modulo = 'TODOS', busqueda = '') {
                     mod === 'CATASTRO' ? 'badge-mod-catastro' :
                         mod === 'RESERVAS' ? 'badge-mod-reservas' : 'badge-mod-empadronamiento';
 
+            const respNombre = item.nombre_responsable
+                ? `<div style="font-size:0.75rem;color:#475569;">${escaparHtmlSeguro(item.nombre_responsable)}</div>`
+                : '';
+            const respRol = item.rol_responsable
+                ? `<small style="color:#64748B;">(${escaparHtmlSeguro(item.rol_responsable)})</small>`
+                : '';
+
             tr.innerHTML = `
                 <td><code style="font-size:0.76rem;">#${escaparHtmlSeguro(item.id_auditoria)}</code></td>
                 <td><small style="font-size:0.78rem;">${escaparHtmlSeguro(fechaStr)}</small></td>
-                <td><strong>${escaparHtmlSeguro(item.usuario_responsable)}</strong></td>
+                <td><strong>${escaparHtmlSeguro(item.usuario_responsable)}</strong>${respNombre}${respRol}</td>
                 <td><span class="badge-audit-modulo ${badgeCls}">${escaparHtmlSeguro(mod)}</span></td>
                 <td><strong style="color:#183B46;">${escaparHtmlSeguro(item.accion)}</strong></td>
                 <td style="font-size:0.82rem;">${escaparHtmlSeguro(item.detalle)}</td>
@@ -4630,7 +4637,9 @@ async function verificarInfraccionesComerciante() {
             headers: { 'Authorization': `Bearer ${sesionActiva.token}` }
         });
         const data = await res.json();
-        const actas = (data.ok && Array.isArray(data.data)) ? data.data : [];
+        const actas = (data.ok && Array.isArray(data.data))
+            ? data.data.filter(a => a.estado_sancion !== 'ANULADA')
+            : [];
 
         if (actas.length === 0) {
             alertaBox.classList.add('hidden');
@@ -4648,21 +4657,41 @@ async function verificarInfraccionesComerciante() {
                 ? new Date(acta.fecha_hora).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })
                 : '-';
             const gravedad = (acta.gravedad || 'LEVE').replace('_', ' ');
+            const montoMulta = Number(acta.monto_multa || 50).toFixed(2);
+            const estadoSancion = acta.estado_sancion || 'PENDIENTE_PAGO';
+            const etiquetaEstado = estadoSancion === 'PAGADA' ? 'PAGADA (Subsanada)'
+                : estadoSancion === 'PAGO_EN_REVISION' ? 'PAGO EN REVISIÓN'
+                : estadoSancion === 'OBSERVADA' ? 'COMPROBANTE OBSERVADO'
+                : 'PENDIENTE DE PAGO';
+            const puedePagar = ['PENDIENTE_PAGO', 'OBSERVADA'].includes(estadoSancion);
+            const motivoObs = (estadoSancion === 'OBSERVADA' && acta.pago_sancion && acta.pago_sancion.motivo_observacion)
+                ? `<div style="margin-top:6px;padding:6px 10px;background:#FEF2F2;border-left:3px solid #B91C1C;border-radius:4px;font-size:0.80rem;color:#991B1B;"><strong>Observación Municipal:</strong> ${escaparHtmlSeguro(acta.pago_sancion.motivo_observacion)}</div>`
+                : '';
+
             const item = document.createElement('div');
             item.className = 'aviso-inf-item';
             item.innerHTML = `
                 <div class="aviso-inf-item-top">
                     <span class="aviso-inf-num">${escaparHtmlSeguro(acta.numero_acta || 'ACTA')}</span>
                     <span class="aviso-inf-grav">${escaparHtmlSeguro(gravedad)}</span>
+                    <span style="background:#FFF7ED;color:#9A3412;border:1px solid #FED7AA;padding:2px 8px;border-radius:999px;font-size:0.74rem;font-weight:700;">Multa: S/ ${escaparHtmlSeguro(montoMulta)}</span>
+                    <span style="background:${estadoSancion === 'PAGADA' ? '#DCFCE7' : '#FEF3C7'};color:${estadoSancion === 'PAGADA' ? '#166534' : '#92400E'};padding:2px 8px;border-radius:999px;font-size:0.74rem;font-weight:700;">${escaparHtmlSeguro(etiquetaEstado)}</span>
                     <span class="aviso-inf-fecha">${escaparHtmlSeguro(fecha)}</span>
                 </div>
                 <div class="aviso-inf-falta">${escaparHtmlSeguro(acta.infraccion_nombre || acta.tipo_infraccion)}</div>
                 <div class="aviso-inf-meta">
                     <strong>Puesto:</strong> ${escaparHtmlSeguro(acta.codigo_puesto || `P-${acta.id_puesto}`)}
+                    &bull; <strong>Emitida por:</strong> ${escaparHtmlSeguro(acta.fiscalizador_nombre || acta.fiscalizador_codigo || 'Fiscalizador Municipal')}
                     ${acta.base_legal ? ` &bull; <span>${escaparHtmlSeguro(acta.base_legal)}</span>` : ''}
                 </div>
                 <p class="aviso-inf-obs">"${escaparHtmlSeguro(acta.observacion || '')}"</p>
+                ${motivoObs}
+                ${puedePagar ? `<div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><small style="color:#9A3412;">Debe cancelar esta sanción para poder postular a una próxima feria.</small><button type="button" class="btn-tupa-cta-clean btn-pagar-infraccion-com" style="padding:7px 14px;font-size:0.82rem;">Pagar Sanción / Subir Voucher</button></div>` : ''}
             `;
+            const btnPagar = item.querySelector('.btn-pagar-infraccion-com');
+            if (btnPagar) {
+                btnPagar.onclick = () => abrirModalPagoInfraccion(acta);
+            }
             listaBox.appendChild(item);
         });
 
@@ -4801,6 +4830,8 @@ function inicializarModuloPagoTupa() {
     }
 }
 
+let actaPagoEnCurso = null;
+
 function actualizarGuiaMedioPagoTupa() {
     const selectMedio = document.getElementById('tupa-medio-pago');
     const lblTxt = document.getElementById('tupa-label-recibo-txt');
@@ -4809,16 +4840,23 @@ function actualizarGuiaMedioPagoTupa() {
     if (!selectMedio) return;
 
     const medio = selectMedio.value;
-    const codPuesto = (reservaActivaComercianteCache && reservaActivaComercianteCache.codigo_puesto)
-        ? reservaActivaComercianteCache.codigo_puesto
-        : ((tupaResumenPuesto && tupaResumenPuesto.innerText) || 'PUESTO');
-    const montoStr = (reservaActivaComercianteCache && reservaActivaComercianteCache.precio_tupa)
-        ? Number(reservaActivaComercianteCache.precio_tupa).toFixed(2)
-        : '45.00';
+    const esPagoInfraccion = Boolean(actaPagoEnCurso);
+    const codPuesto = esPagoInfraccion
+        ? (actaPagoEnCurso.numero_acta || `ACTA-${actaPagoEnCurso.id_acta}`)
+        : ((reservaActivaComercianteCache && reservaActivaComercianteCache.codigo_puesto)
+            ? reservaActivaComercianteCache.codigo_puesto
+            : ((tupaResumenPuesto && tupaResumenPuesto.innerText) || 'PUESTO'));
+    const montoStr = esPagoInfraccion
+        ? Number(actaPagoEnCurso.monto_multa || 50).toFixed(2)
+        : ((reservaActivaComercianteCache && reservaActivaComercianteCache.precio_tupa)
+            ? Number(reservaActivaComercianteCache.precio_tupa).toFixed(2)
+            : '45.00');
     const dniTitular = (sesionActiva && sesionActiva.usuario && sesionActiva.usuario.identificador)
         ? sesionActiva.usuario.identificador
         : 'COMERCIANTE';
-    const asuntoTexto = `Tasa TUPA - Puesto ${codPuesto} (DNI ${dniTitular})`;
+    const asuntoTexto = esPagoInfraccion
+        ? `Pago Multa ${codPuesto} (DNI ${dniTitular})`
+        : `Tasa TUPA - Puesto ${codPuesto} (DNI ${dniTitular})`;
 
     if (medio === 'YAPE') {
         if (lblTxt) lblTxt.innerText = 'Número de Operación de Yape (Mín. 4 caracteres)';
@@ -4980,7 +5018,38 @@ function ocultarErrorModalTupa() {
     if (tupaAlertaMensaje) tupaAlertaMensaje.classList.add('hidden');
 }
 
+function abrirModalPagoInfraccion(acta) {
+    if (!acta) return;
+    actaPagoEnCurso = acta;
+    ocultarErrorModalTupa();
+    const selectMedio = document.getElementById('tupa-medio-pago');
+
+    if (tupaResumenPuesto) tupaResumenPuesto.innerText = `${acta.numero_acta} (${acta.codigo_puesto || '-'})`;
+    if (tupaResumenMonto) tupaResumenMonto.innerText = `S/ ${Number(acta.monto_multa || 50).toFixed(2)}`;
+    if (tupaRelojModal) tupaRelojModal.innerText = 'SANCION';
+
+    const avisoObsModal = document.getElementById('tupa-aviso-observacion-previa');
+    const txtObsModal = document.getElementById('tupa-aviso-observacion-texto');
+    if (avisoObsModal) {
+        if (acta.estado_sancion === 'OBSERVADA' && acta.pago_sancion && acta.pago_sancion.motivo_observacion) {
+            if (txtObsModal) txtObsModal.innerText = acta.pago_sancion.motivo_observacion;
+            avisoObsModal.classList.remove('hidden');
+        } else {
+            avisoObsModal.classList.add('hidden');
+        }
+    }
+
+    if (selectMedio && acta.pago_sancion && acta.pago_sancion.medio_pago) {
+        selectMedio.value = acta.pago_sancion.medio_pago;
+    }
+    if (inputTupaNumRecibo) inputTupaNumRecibo.value = (acta.pago_sancion && acta.pago_sancion.numero_recibo) || '';
+    limpiarFotoVoucher();
+    actualizarGuiaMedioPagoTupa();
+    if (modalPagoTupa) modalPagoTupa.classList.remove('hidden');
+}
+
 function abrirModalPagoTupa() {
+    actaPagoEnCurso = null;
     if (!reservaActivaComercianteCache) {
         mostrarNotificacion('No se encontró una reserva activa para adjuntar pago.', true);
         return;
@@ -5076,28 +5145,44 @@ async function registrarPagoTupaSubmit() {
             btnConfirmarPagoTupa.innerText = 'Registrando...';
         }
 
-        const res = await fetch('/api/pagos/voucher', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${sesionActiva.token}`
-            },
-            body: JSON.stringify({
+        const esPagoInfraccion = Boolean(actaPagoEnCurso);
+        const endpointUrl = esPagoInfraccion
+            ? `/api/infracciones/actas/${actaPagoEnCurso.id_acta}/pagar`
+            : '/api/pagos/voucher';
+        const bodyPayload = esPagoInfraccion
+            ? {
+                numero_recibo: numRecibo,
+                medio_pago: medioPago,
+                voucher_foto_url: voucherFotoBase64Tupa
+            }
+            : {
                 id_reserva: idReserva,
                 numero_recibo: numRecibo,
                 medio_pago: medioPago,
                 voucher_foto_url: voucherFotoBase64Tupa,
                 monto: montoReal
-            })
+            };
+
+        const res = await fetch(endpointUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${sesionActiva.token}`
+            },
+            body: JSON.stringify(bodyPayload)
         });
 
         const data = await res.json();
 
         if (res.ok && data.ok) {
+            actaPagoEnCurso = null;
             cerrarModalPagoTupa();
             limpiarFotoVoucher();
-            mostrarNotificacion('¡Comprobante TUPA registrado con éxito! Su solicitud pasó a PAGO_EN_REVISION.');
+            mostrarNotificacion(esPagoInfraccion
+                ? '¡Comprobante de pago de sanción registrado! Quedó en revisión municipal.'
+                : '¡Comprobante TUPA registrado con éxito! Su solicitud pasó a PAGO_EN_REVISION.');
             await verificarReservaActivaComerciante();
+            await verificarInfraccionesComerciante();
             if (feriaSeleccionadaComerciante) {
                 cargarPlanoFeriaComerciante(feriaSeleccionadaComerciante);
             }
@@ -5482,8 +5567,140 @@ async function cargarBandejaPagosAdmin() {
 
         renderizarFilasBandejaPagosAdmin();
         renderizarReservasSinVoucherAdmin();
+        await cargarActasInfraccionAdmin();
     } catch (err) {
         console.error('Error al cargar bandeja de pagos TUPA:', err);
+    }
+}
+
+async function cargarActasInfraccionAdmin() {
+    const tbody = document.getElementById('admin-actas-infraccion-tbody');
+    const badge = document.getElementById('admin-actas-infraccion-badge');
+    if (!tbody || !sesionActiva || !sesionActiva.token) return;
+
+    try {
+        const res = await fetch('/api/infracciones/todas', {
+            headers: { 'Authorization': `Bearer ${sesionActiva.token}` }
+        });
+        const json = await res.json();
+        if (!res.ok || !json.ok || !Array.isArray(json.data)) return;
+
+        const actas = json.data;
+        if (badge) {
+            const enRevision = actas.filter(a => a.estado_sancion === 'PAGO_EN_REVISION').length;
+            badge.innerText = enRevision > 0 ? `${actas.length} actas (${enRevision} por validar)` : `${actas.length} actas`;
+        }
+
+        if (actas.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:22px; color:var(--muni-gray);">No hay actas de infracción registradas.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = '';
+        actas.forEach(a => {
+            const tr = document.createElement('tr');
+            const fechaStr = a.fecha_hora ? new Date(a.fecha_hora).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' }) : '-';
+            const estado = a.estado_sancion || 'PENDIENTE_PAGO';
+            const montoStr = Number(a.monto_multa || 50).toFixed(2);
+            const pagoInfo = a.pago_sancion
+                ? `<div style="margin-top:4px;font-size:0.76rem;"><code>${escaparHtmlSeguro(a.pago_sancion.numero_recibo)}</code> (${escaparHtmlSeguro(formatearEtiquetaMedioPago(a.pago_sancion.medio_pago))})</div>`
+                : '';
+
+            tr.innerHTML = `
+                <td>
+                    <strong>${escaparHtmlSeguro(a.numero_acta)}</strong><br>
+                    <small style="color:var(--muni-gray);">${escaparHtmlSeguro(fechaStr)}</small>
+                </td>
+                <td>
+                    <strong>${escaparHtmlSeguro(a.comerciante_nombre || 'No registrado')}</strong><br>
+                    <small style="color:var(--muni-gray);">Puesto ${escaparHtmlSeguro(a.codigo_puesto || `P-${a.id_puesto}`)} &bull; ${escaparHtmlSeguro(a.infraccion_nombre || a.tipo_infraccion)}</small>
+                </td>
+                <td>
+                    <strong>${escaparHtmlSeguro(a.fiscalizador_nombre || '-')}</strong><br>
+                    <small style="color:var(--muni-gray);">${escaparHtmlSeguro(a.fiscalizador_codigo || '')}</small>
+                </td>
+                <td><strong style="color:#9A3412;">S/ ${escaparHtmlSeguro(montoStr)}</strong></td>
+                <td>
+                    <span class="badge-pago-revision">${escaparHtmlSeguro(estado)}</span>
+                    ${pagoInfo}
+                </td>
+                <td class="text-right">
+                    <div style="display:inline-flex; gap:6px; justify-content:flex-end; flex-wrap:wrap;">
+                        ${(a.pago_sancion && a.pago_sancion.voucher_foto_url) ? '<button type="button" class="btn-ver-voucher-mini btn-acta-ver-voucher">Ver Voucher</button>' : ''}
+                        ${estado === 'PAGO_EN_REVISION' ? '<button type="button" class="btn-tupa-aprobar btn-acta-aprobar">Aprobar</button><button type="button" class="btn-tupa-observar btn-acta-observar">Observar</button>' : ''}
+                        ${estado !== 'ANULADA' ? '<button type="button" class="btn-tupa-observar btn-acta-quitar" style="background:#FEE2E2;color:#991B1B;border-color:#FCA5A5;">Quitar</button>' : '<small style="color:#64748B;">Anulada</small>'}
+                    </div>
+                </td>
+            `;
+
+            const btnVer = tr.querySelector('.btn-acta-ver-voucher');
+            if (btnVer) {
+                btnVer.onclick = () => abrirVisorVoucherAdmin({
+                    voucher_foto_url: a.pago_sancion.voucher_foto_url,
+                    titulo_personalizado: `Comprobante Multa ${a.numero_acta} (${a.pago_sancion.numero_recibo})`
+                }, false);
+            }
+
+            const btnAprobar = tr.querySelector('.btn-acta-aprobar');
+            if (btnAprobar) {
+                btnAprobar.onclick = async () => {
+                    const r = await fetch(`/api/infracciones/actas/${a.id_acta}/conciliar`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${sesionActiva.token}` },
+                        body: JSON.stringify({ accion: 'APROBAR' })
+                    });
+                    const d = await r.json();
+                    if (!r.ok || !d.ok) return mostrarNotificacion(d.error || 'Error al aprobar pago.', true);
+                    mostrarNotificacion(d.mensaje);
+                    cargarActasInfraccionAdmin();
+                };
+            }
+
+            const btnObservar = tr.querySelector('.btn-acta-observar');
+            if (btnObservar) {
+                btnObservar.onclick = async () => {
+                    const motivo = window.prompt(`Motivo de observación para ${a.numero_acta}:`, 'Comprobante ilegible o monto incorrecto.');
+                    if (!motivo) return;
+                    const r = await fetch(`/api/infracciones/actas/${a.id_acta}/conciliar`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${sesionActiva.token}` },
+                        body: JSON.stringify({ accion: 'OBSERVAR', motivo_observacion: motivo })
+                    });
+                    const d = await r.json();
+                    if (!r.ok || !d.ok) return mostrarNotificacion(d.error || 'Error al observar pago.', true);
+                    mostrarNotificacion(d.mensaje);
+                    cargarActasInfraccionAdmin();
+                };
+            }
+
+            const btnQuitar = tr.querySelector('.btn-acta-quitar');
+            if (btnQuitar) {
+                btnQuitar.onclick = async () => {
+                    const ok = await solicitarConfirmacionUI({
+                        titulo: `¿Quitar infracción ${a.numero_acta}?`,
+                        chip: 'Administración Municipal',
+                        mensaje: `Se anulará la multa de S/ ${montoStr} emitida a ${a.comerciante_nombre || 'este puesto'} y quedará registrada en auditoría.`,
+                        textoConfirmar: 'Sí, Quitar Infracción',
+                        textoCancelar: 'Cancelar',
+                        variante: 'warning'
+                    });
+                    if (!ok) return;
+                    const r = await fetch(`/api/infracciones/actas/${a.id_acta}`, {
+                        method: 'DELETE',
+                        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${sesionActiva.token}` },
+                        body: JSON.stringify({ motivo: 'Infracción retirada por Administración Municipal / Superadmin.' })
+                    });
+                    const d = await r.json();
+                    if (!r.ok || !d.ok) return mostrarNotificacion(d.error || 'No se pudo quitar la infracción.', true);
+                    mostrarNotificacion(d.mensaje);
+                    cargarActasInfraccionAdmin();
+                };
+            }
+
+            tbody.appendChild(tr);
+        });
+    } catch (err) {
+        console.error('Error al cargar actas en administración:', err);
     }
 }
 
@@ -6850,6 +7067,11 @@ function configurarEventosActasFiscalizacion() {
                 }
                 if (tipBaseLegal) tipBaseLegal.innerText = `Base Legal: ${inf.base_legal}`;
                 if (tipDesc) tipDesc.innerText = inf.descripcion;
+                const inputMontoMulta = document.getElementById('input-fisc-monto-multa');
+                if (inputMontoMulta) {
+                    const sugerido = inf.gravedad === 'MUY_GRAVE' ? '300.00' : (inf.gravedad === 'GRAVE' ? '150.00' : '50.00');
+                    inputMontoMulta.value = sugerido;
+                }
             }
         });
     }
@@ -7059,6 +7281,14 @@ function ejecutarLevantamientoActa() {
         return;
     }
 
+    const inputMonto = document.getElementById('input-fisc-monto-multa');
+    const montoMulta = inputMonto ? parseFloat(inputMonto.value) : 50;
+    if (!Number.isFinite(montoMulta) || montoMulta <= 0) {
+        mostrarAlertaFisc('Ingrese un monto de sanción válido mayor a S/ 0.00.', 'error');
+        if (inputMonto) inputMonto.focus();
+        return;
+    }
+
     if (btnGuardar) {
         btnGuardar.disabled = true;
         btnGuardar.innerHTML = '<span>Emitiendo Acta Oficial...</span>';
@@ -7068,6 +7298,7 @@ function ejecutarLevantamientoActa() {
         id_puesto: parseInt(idPuesto, 10),
         tipo_infraccion: tipoInfraccion,
         observacion: observacion,
+        monto_multa: montoMulta,
         foto_evidencia_url: fotoEvidenciaActual
     };
 
@@ -7199,12 +7430,14 @@ function agregarActaATimeline(acta, alInicio = true) {
             <span class="acta-fecha-tag">${escaparHtmlSeguro(fechaStr)}</span>
         </div>
         <div class="acta-falta-badge ${acta.gravedad === 'GRAVE' ? 'falta-grave' : ''}">
-            [${escaparHtmlSeguro(String(acta.gravedad || '').replace('_', ' '))}] ${escaparHtmlSeguro(acta.infraccion_nombre || acta.tipo_infraccion)}
+            [${escaparHtmlSeguro(String(acta.gravedad || '').replace('_', ' '))}] ${escaparHtmlSeguro(acta.infraccion_nombre || acta.tipo_infraccion)} &bull; Multa: S/ ${escaparHtmlSeguro(Number(acta.monto_multa || 50).toFixed(2))}
         </div>
         <div class="acta-puesto-info">
             <strong>Puesto:</strong> ${escaparHtmlSeguro(acta.codigo_puesto || `P-${acta.id_puesto}`)} &bull;
             <strong>Titular:</strong> ${escaparHtmlSeguro(acta.comerciante_nombre || 'No registrado')}
             ${acta.comerciante_dni ? `(DNI: ${escaparHtmlSeguro(acta.comerciante_dni)})` : ''}
+            &bull; <strong>Emitida por:</strong> ${escaparHtmlSeguro(acta.fiscalizador_nombre || acta.fiscalizador_codigo || 'Fiscalizador')}
+            &bull; <strong>Estado:</strong> ${escaparHtmlSeguro(acta.estado_sancion || 'PENDIENTE_PAGO')}
         </div>
         <p class="acta-obs-text">"${escaparHtmlSeguro(acta.observacion)}"</p>
         ${fotoHtml}

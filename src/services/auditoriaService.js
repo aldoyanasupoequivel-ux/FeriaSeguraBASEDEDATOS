@@ -40,12 +40,37 @@ function obtenerUltimoErrorSincronizacion() {
  * Registra un evento en la bitácora de auditoría inmutable del sistema.
  * @param {Object} evento - Datos del evento a auditar
  */
-function registrarEvento({ usuario_responsable = 'SISTEMA', modulo = 'GENERAL', accion, detalle, ip_origen = '127.0.0.1' }) {
+function registrarEvento({
+    usuario_responsable = 'SISTEMA',
+    nombre_responsable = null,
+    rol_responsable = null,
+    modulo = 'GENERAL',
+    accion,
+    detalle,
+    ip_origen = '127.0.0.1'
+}) {
     if (!db.auditoria_seguridad) db.auditoria_seguridad = [];
-    
+
+    let nombreResuelto = nombre_responsable;
+    let rolResuelto = rol_responsable;
+    if (!nombreResuelto && Array.isArray(db.usuarios)) {
+        const u = db.usuarios.find(usr =>
+            String(usr.identificador).toLowerCase() === String(usuario_responsable).toLowerCase()
+        );
+        if (u) {
+            nombreResuelto = `${u.nombres || ''} ${u.apellidos || ''}`.trim();
+            if (!rolResuelto && Array.isArray(db.roles)) {
+                const r = db.roles.find(rol => rol.id_rol === u.id_rol);
+                if (r) rolResuelto = r.nombre_rol;
+            }
+        }
+    }
+
     const nuevoEvento = {
         id_auditoria: db.auditoria_seguridad.length + 1,
         usuario_responsable: String(usuario_responsable),
+        nombre_responsable: nombreResuelto ? String(nombreResuelto) : null,
+        rol_responsable: rolResuelto ? String(rolResuelto) : null,
         modulo: String(modulo).toUpperCase(),
         accion: String(accion).toUpperCase(),
         detalle: String(detalle),

@@ -85,6 +85,7 @@ const registrarActaInfraccion = ({
     tipo_infraccion,
     observacion,
     foto_evidencia_url = null,
+    monto_multa = null,
     ip_origen = '127.0.0.1'
 }) => {
     // ------------------------------------------------------------------------
@@ -130,6 +131,20 @@ const registrarActaInfraccion = ({
         throw new Error('Debe ingresar una observación detallada del hecho constatado en campo (mínimo 5 caracteres).');
     }
 
+    // Validación de monto de sanción (por defecto según gravedad si no se especifica)
+    const MONTO_DEFECTO_POR_GRAVEDAD = { MUY_GRAVE: 300.00, GRAVE: 150.00, LEVE: 50.00 };
+    let montoFinal = MONTO_DEFECTO_POR_GRAVEDAD[infraccion.gravedad] || 50.00;
+    if (monto_multa !== undefined && monto_multa !== null && String(monto_multa).trim() !== '') {
+        const parsed = Number(monto_multa);
+        if (!Number.isFinite(parsed) || parsed <= 0 || parsed > 50000) {
+            const err = new Error('El monto de la sanción debe ser un valor numérico positivo mayor a S/ 0.00.');
+            err.status = 422;
+            err.codigo = 'MONTO_SANCION_INVALIDO';
+            throw err;
+        }
+        montoFinal = Number(parsed.toFixed(2));
+    }
+
     // Validación estricta de evidencia fotográfica (si se adjunta)
     const fotoValidada = validarImagenEvidencia(foto_evidencia_url, { obligatorio: false });
 
@@ -155,12 +170,14 @@ const registrarActaInfraccion = ({
         ? Math.max(...db.actas_infraccion.map(a => a.id_acta)) + 1 
         : 1;
 
+    const sectorPuesto = (db.sectores || []).find(s => s.id_sector === puesto.id_sector);
     const fechaActual = new Date();
 
     const actaRegistrada = {
         id_acta: nuevoIdActa,
         numero_acta,
         id_puesto: puesto.id_puesto,
+        id_feria: sectorPuesto ? sectorPuesto.id_feria : null,
         codigo_puesto: puesto.codigo_puesto,
         id_fiscalizador: fiscalizador.id_usuario,
         fiscalizador_codigo: fiscalizador.identificador,
@@ -170,6 +187,12 @@ const registrarActaInfraccion = ({
         infraccion_nombre: infraccion.nombre,
         gravedad: infraccion.gravedad,
         base_legal: infraccion.base_legal,
+        monto_multa: montoFinal,
+        estado_sancion: 'PENDIENTE_PAGO',
+        pago_sancion: null,
+        anulada_por: null,
+        anulada_en: null,
+        motivo_anulacion: null,
         observacion: observacion.trim(),
         foto_evidencia_url: fotoValidada,
         // Datos del expediente del comerciante
@@ -186,9 +209,10 @@ const registrarActaInfraccion = ({
     // Auditoría inmutable de seguridad
     registrarEvento({
         usuario_responsable: fiscalizador.identificador,
+        nombre_responsable: `${fiscalizador.nombres} ${fiscalizador.apellidos}`,
         modulo: 'FISCALIZACION',
         accion: 'ACTA_INFRACCION_REGISTRADA',
-        detalle: `Se emitió el ${numero_acta} por ${infraccion.tipo_infraccion} (${infraccion.gravedad}) en puesto ${puesto.codigo_puesto}. Comerciante: ${actaRegistrada.comerciante_nombre}`,
+        detalle: `Se emitió el ${numero_acta} por ${infraccion.tipo_infraccion} (${infraccion.gravedad}, Multa: S/ ${montoFinal.toFixed(2)}) en puesto ${puesto.codigo_puesto}. Comerciante: ${actaRegistrada.comerciante_nombre}`,
         ip_origen
     });
 
@@ -258,6 +282,184 @@ const listarTodasActas = () => {
     return [...(db.actas_infraccion || [])].sort((a, b) => new Date(b.fecha_hora) - new Date(a.fecha_hora));
 };
 
+const obtenerInfraccionesPendientesComerciante = (id_comerciante, idFeriaDestino = null) => {
+    const idComNum = parseInt(id_comerciante, 10);
+    if (isNaN(idComNum)) return [];
+    const estadosBloqueantes = new Set(['PENDIENTE_PAGO', 'PAGO_EN_REVISION', 'OBSERVADA']);
+    return (db.actas_infraccion || []).filter(a => {
+        if (Number(a.id_comerciante) !== idComNum) return false;
+        const estado = a.estado_sancion || 'PENDIENTE_PAGO';
+        if (!estadosBloqueantes.has(estado)) return false;
+        if (idFeriaDestino && a.id_feria && Number(a.id_feria) === Number(idFeriaDestino)) {
+            return false;
+        }
+        return true;
+    });
+};
+
+const registrarPagoInfraccion = (id_acta, {
+    numero_recibo,
+    voucher_foto_url,
+    medio_pago = 'YAPE',
+    id_comerciante = null,
+    ip_origen = '127.0.0.1'
+} = {}) => {
+    const idActaNum = parseInt(id_acta, 10);
+    const acta = (db.actas_infraccion || []).find(a => Number(a.id_acta) === idActaNum);
+    if (!acta) {
+        const err = new Error('Acta de infracción no encontrada.');
+        err.status = 404;
+        throw err;
+    }
+    if (acta.estado_sancion === 'ANULADA') {
+        const err = new Error('Esta infracción fue anulada por la administración municipal y no requiere pago.');
+        err.status = 400;
+        throw err;
+    }
+    if (acta.estado_sancion === 'PAGADA') {
+        const err = new Error('Esta infracción ya fue pagada y validada.');
+        err.status = 400;
+        throw err;
+    }
+    if (id_comerciante !== null && id_comerciante !== undefined && Number(acta.id_comerciante) !== Number(id_comerciante)) {
+        const err = new Error('No tiene autorización para pagar una infracción que pertenece a otro comerciante.');
+        err.status = 403;
+        throw err;
+    }
+    if (!numero_recibo || typeof numero_recibo !== 'string' || numero_recibo.trim().length < 4) {
+        const err = new Error('Debe ingresar un número de operación válido (mínimo 4 caracteres).');
+        err.status = 422;
+        throw err;
+    }
+    const numReciboLimpio = numero_recibo.trim().toUpperCase();
+    const duplicadoTupa = (db.pagos_tupa || []).some(p => p.numero_recibo === numReciboLimpio);
+    const duplicadoActa = (db.actas_infraccion || []).some(a =>
+        Number(a.id_acta) !== idActaNum && a.pago_sancion && a.pago_sancion.numero_recibo === numReciboLimpio
+    );
+    if (duplicadoTupa || duplicadoActa) {
+        const err = new Error('El número de operación ya fue utilizado en otro comprobante.');
+        err.status = 409;
+        throw err;
+    }
+
+    const voucherValidado = validarImagenEvidencia(voucher_foto_url, { obligatorio: true });
+    acta.estado_sancion = 'PAGO_EN_REVISION';
+    acta.pago_sancion = {
+        numero_recibo: numReciboLimpio,
+        voucher_foto_url: voucherValidado,
+        medio_pago: String(medio_pago || 'YAPE').trim().toUpperCase(),
+        monto: Number(acta.monto_multa || 50).toFixed(2),
+        fecha_registro: new Date().toISOString(),
+        motivo_observacion: null
+    };
+
+    registrarEvento({
+        usuario_responsable: acta.comerciante_dni || `COM-${acta.id_comerciante}`,
+        nombre_responsable: acta.comerciante_nombre,
+        modulo: 'FISCALIZACION',
+        accion: 'INFRACCION_VOUCHER_REGISTRADO',
+        detalle: `Comerciante registró comprobante ${numReciboLimpio} por S/ ${Number(acta.monto_multa || 50).toFixed(2)} para subsanar ${acta.numero_acta}.`,
+        ip_origen
+    });
+
+    return { ok: true, mensaje: `Comprobante registrado para ${acta.numero_acta}. Queda en revisión municipal.`, data: acta };
+};
+
+const conciliarPagoInfraccion = (id_acta, {
+    accion = 'APROBAR',
+    id_funcionario = null,
+    identificador_funcionario = 'ADMIN_MUNICIPAL',
+    nombre_funcionario = 'Administrador Municipal',
+    motivo_observacion = null,
+    ip_origen = '127.0.0.1'
+} = {}) => {
+    const idActaNum = parseInt(id_acta, 10);
+    const acta = (db.actas_infraccion || []).find(a => Number(a.id_acta) === idActaNum);
+    if (!acta) {
+        const err = new Error('Acta de infracción no encontrada.');
+        err.status = 404;
+        throw err;
+    }
+    if (!acta.pago_sancion || acta.estado_sancion !== 'PAGO_EN_REVISION') {
+        const err = new Error('Esta infracción no tiene un comprobante pendiente de revisión.');
+        err.status = 409;
+        throw err;
+    }
+
+    const accionUpper = String(accion).toUpperCase();
+    if (accionUpper === 'APROBAR' || accionUpper === 'CONCILIAR') {
+        acta.estado_sancion = 'PAGADA';
+        acta.pago_sancion.validado_por = id_funcionario;
+        acta.pago_sancion.validado_por_nombre = nombre_funcionario;
+        acta.pago_sancion.fecha_validacion = new Date().toISOString();
+        acta.pago_sancion.motivo_observacion = null;
+
+        registrarEvento({
+            usuario_responsable: identificador_funcionario,
+            nombre_responsable: nombre_funcionario,
+            modulo: 'FISCALIZACION',
+            accion: 'INFRACCION_PAGO_APROBADO',
+            detalle: `Pago de multa ${acta.numero_acta} (Recibo ${acta.pago_sancion.numero_recibo}, S/ ${acta.pago_sancion.monto}) APROBADO para ${acta.comerciante_nombre}.`,
+            ip_origen
+        });
+        return { ok: true, mensaje: `Pago de ${acta.numero_acta} aprobado. El comerciante queda habilitado.`, data: acta };
+    }
+
+    acta.estado_sancion = 'OBSERVADA';
+    acta.pago_sancion.validado_por = id_funcionario;
+    acta.pago_sancion.validado_por_nombre = nombre_funcionario;
+    acta.pago_sancion.fecha_validacion = new Date().toISOString();
+    acta.pago_sancion.motivo_observacion = (motivo_observacion && String(motivo_observacion).trim())
+        ? String(motivo_observacion).trim()
+        : 'Comprobante observado: verifique el monto o número de operación.';
+
+    registrarEvento({
+        usuario_responsable: identificador_funcionario,
+        nombre_responsable: nombre_funcionario,
+        modulo: 'FISCALIZACION',
+        accion: 'INFRACCION_PAGO_OBSERVADO',
+        detalle: `Pago de multa ${acta.numero_acta} OBSERVADO: ${acta.pago_sancion.motivo_observacion}`,
+        ip_origen
+    });
+    return { ok: true, mensaje: `Pago de ${acta.numero_acta} observado.`, data: acta };
+};
+
+const anularActaInfraccion = (id_acta, {
+    identificador_funcionario = 'ADMIN_MUNICIPAL',
+    nombre_funcionario = 'Administrador Municipal',
+    motivo = 'Infracción levantada / anulada por disposición municipal.',
+    ip_origen = '127.0.0.1'
+} = {}) => {
+    const idActaNum = parseInt(id_acta, 10);
+    const acta = (db.actas_infraccion || []).find(a => Number(a.id_acta) === idActaNum);
+    if (!acta) {
+        const err = new Error('Acta de infracción no encontrada.');
+        err.status = 404;
+        throw err;
+    }
+    if (acta.estado_sancion === 'ANULADA') {
+        const err = new Error('El acta ya fue anulada previamente.');
+        err.status = 400;
+        throw err;
+    }
+
+    acta.estado_sancion = 'ANULADA';
+    acta.anulada_por = nombre_funcionario;
+    acta.anulada_en = new Date().toISOString();
+    acta.motivo_anulacion = (motivo && String(motivo).trim()) ? String(motivo).trim() : 'Anulada por Administración Municipal.';
+
+    registrarEvento({
+        usuario_responsable: identificador_funcionario,
+        nombre_responsable: nombre_funcionario,
+        modulo: 'FISCALIZACION',
+        accion: 'ACTA_INFRACCION_ANULADA',
+        detalle: `Se quitó/anuló el ${acta.numero_acta} del comerciante ${acta.comerciante_nombre}. Motivo: ${acta.motivo_anulacion}`,
+        ip_origen
+    });
+
+    return { ok: true, mensaje: `Infracción ${acta.numero_acta} retirada/anulada correctamente.`, data: acta };
+};
+
 module.exports = {
     listarCatalogoInfracciones,
     obtenerInfraccionPorTipo,
@@ -266,5 +468,9 @@ module.exports = {
     listarActasPorPuesto,
     listarActasPorFiscalizador,
     obtenerExpedienteComerciante,
-    listarTodasActas
+    listarTodasActas,
+    obtenerInfraccionesPendientesComerciante,
+    registrarPagoInfraccion,
+    conciliarPagoInfraccion,
+    anularActaInfraccion
 };

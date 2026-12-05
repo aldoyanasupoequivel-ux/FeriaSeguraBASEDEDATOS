@@ -1120,6 +1120,8 @@
                                             <option value="CATASTRO">Catastro y Puestos</option>
                                             <option value="RESERVAS">Reservas y Concurrencia</option>
                                             <option value="EMPADRONAMIENTO">Empadronamiento DNI</option>
+                                            <option value="FISCALIZACION">Fiscalización y Actas</option>
+                                            <option value="TUPA">Pagos y Conciliación TUPA</option>
                                         </select>
                                     </div>
                                     <button type="button" id="btn-refrescar-auditoria" class="lte-btn-sm">
@@ -1322,6 +1324,34 @@
                                         </thead>
                                         <tbody id="admin-reservas-sin-voucher-tbody">
                                             <tr><td colspan="5" style="text-align:center; padding:22px; color:var(--muni-gray);">No hay reservas pendientes de voucher en este momento.</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Gestión de Actas de Infracción: Validación de Pagos y Anulación (Admin / Superadmin) -->
+                            <div class="lte-card" style="margin-top: 18px;" id="admin-card-actas-infraccion">
+                                <div class="lte-card-header admin-tupa-header">
+                                    <div>
+                                        <h3>Actas de Infracción y Pagos de Multas</h3>
+                                        <span class="sub-muted">Valide los comprobantes de pago de sanciones o retire/anule infracciones emitidas por fiscalización.</span>
+                                    </div>
+                                    <span id="admin-actas-infraccion-badge" class="badge-pago-revision">0 actas</span>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="lte-table admin-tupa-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Acta / Fecha</th>
+                                                <th>Comerciante y Puesto</th>
+                                                <th>Fiscalizador Emisor</th>
+                                                <th>Multa (S/)</th>
+                                                <th>Estado / Comprobante</th>
+                                                <th class="text-right">Acciones</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="admin-actas-infraccion-tbody">
+                                            <tr><td colspan="6" style="text-align:center; padding:22px; color:var(--muni-gray);">No hay actas de infracción registradas.</td></tr>
                                         </tbody>
                                     </table>
                                 </div>
@@ -1993,6 +2023,15 @@
                                         <span id="error-fisc-tipificacion" class="error-msg-fisc hidden">
                                             Debe seleccionar una infracción tipificada conforme a la ordenanza municipal.
                                         </span>
+                                    </div>
+
+                                    <div class="form-group-fisc">
+                                        <label for="input-fisc-monto-multa" class="label-fisc">
+                                            <svg class="ui-icon label-fisc-icon" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                                            <strong>Monto de la Sanción / Multa (S/)</strong> <span class="req">*</span>
+                                        </label>
+                                        <input type="number" id="input-fisc-monto-multa" class="input-standard" min="1" max="50000" step="0.50" value="50.00" placeholder="Ej. 50.00" required>
+                                        <small class="helper-text-fisc">Monto oficial a cancelar por el comerciante antes de poder postular a otra feria.</small>
                                     </div>
 
                                     <div class="form-group-fisc">
