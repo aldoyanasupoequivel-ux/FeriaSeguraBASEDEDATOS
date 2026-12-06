@@ -16721,7 +16721,7 @@ body.role-fiscalizador-mode .header-gob .btn-logout:hover {
    ============================================================================ */
 .com-view-nav {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
     background: #FFFFFF;
     border: 1px solid #E2E8F0;
