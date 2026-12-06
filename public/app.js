@@ -7766,4 +7766,165 @@ function inicializarLibroReclamaciones() {
 document.addEventListener('DOMContentLoaded', () => {
     inicializarBannerCookies();
     inicializarLibroReclamaciones();
+    inicializarMenuUsuarioYPerfil();
 });
+
+// ============================================================================
+// MENÚ DE 3 RAYITAS EN CABECERA (SOLO AL CLIC) Y MODAL "MI PERFIL"
+// ============================================================================
+function inicializarMenuUsuarioYPerfil() {
+    const btnHam = document.getElementById('btn-menu-usuario-header');
+    const panel = document.getElementById('menu-desplegable-usuario');
+    const btnPerfil = document.getElementById('btn-abrir-mi-perfil');
+    const modalPerfil = document.getElementById('modal-mi-perfil');
+    const formPerfil = document.getElementById('form-mi-perfil');
+
+    const cerrarMenu = () => {
+        if (panel) panel.classList.add('hidden');
+        if (btnHam) btnHam.setAttribute('aria-expanded', 'false');
+    };
+
+    if (btnHam && panel) {
+        btnHam.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const abierto = !panel.classList.contains('hidden');
+            if (abierto) {
+                cerrarMenu();
+            } else {
+                panel.classList.remove('hidden');
+                btnHam.setAttribute('aria-expanded', 'true');
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!panel.classList.contains('hidden') && !panel.contains(e.target) && !btnHam.contains(e.target)) {
+                cerrarMenu();
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                cerrarMenu();
+                if (modalPerfil) modalPerfil.classList.add('hidden');
+            }
+        });
+    }
+
+    const btnLogout = document.getElementById('btn-cerrar-sesion');
+    if (btnLogout) {
+        btnLogout.addEventListener('click', () => cerrarMenu());
+    }
+
+    const cerrarModalPerfil = () => {
+        if (modalPerfil) modalPerfil.classList.add('hidden');
+    };
+
+    document.getElementById('btn-cerrar-modal-perfil')?.addEventListener('click', cerrarModalPerfil);
+    document.getElementById('btn-cancelar-perfil')?.addEventListener('click', cerrarModalPerfil);
+    if (modalPerfil) {
+        modalPerfil.addEventListener('click', (e) => {
+            if (e.target === modalPerfil) cerrarModalPerfil();
+        });
+    }
+
+    if (btnPerfil && modalPerfil) {
+        btnPerfil.addEventListener('click', async () => {
+            cerrarMenu();
+            if (!sesionActiva || !sesionActiva.token) return;
+            try {
+                const res = await fetch('/api/perfil/me', {
+                    headers: { 'Authorization': `Bearer ${sesionActiva.token}` }
+                });
+                const json = await res.json();
+                if (!res.ok || !json.ok) throw new Error(json.error || 'No se pudo cargar su perfil.');
+
+                const p = json.data;
+                document.getElementById('perfil-identificador').value = p.identificador || '';
+                document.getElementById('perfil-rol').value = p.rol || '';
+                document.getElementById('perfil-nombres').value = p.nombres || '';
+                document.getElementById('perfil-apellidos').value = p.apellidos || '';
+                document.getElementById('perfil-email').value = p.email || '';
+                document.getElementById('perfil-pass-actual').value = '';
+                document.getElementById('perfil-pass-nueva').value = '';
+
+                const boxCom = document.getElementById('perfil-campos-comerciante');
+                const boxFunc = document.getElementById('perfil-campos-funcionario');
+                const esCom = p.id_rol === 4 || p.rol === 'COMERCIANTE';
+                const esFunc = p.id_rol === 2 || p.id_rol === 3 || p.rol === 'ADMIN_MUNICIPAL' || p.rol === 'FISCALIZADOR';
+
+                if (boxCom) boxCom.classList.toggle('hidden', !esCom);
+                if (boxFunc) boxFunc.classList.toggle('hidden', !esFunc);
+
+                if (esCom) {
+                    document.getElementById('perfil-telefono').value = p.telefono || '';
+                    document.getElementById('perfil-direccion').value = p.direccion || '';
+                    const selGiro = document.getElementById('perfil-giro');
+                    if (selGiro && p.giro_comercial) selGiro.value = p.giro_comercial;
+                }
+                if (esFunc) {
+                    document.getElementById('perfil-area').value = p.area_municipal || '';
+                    document.getElementById('perfil-cargo').value = p.cargo || '';
+                }
+
+                modalPerfil.classList.remove('hidden');
+            } catch (err) {
+                mostrarNotificacion(err.message, true);
+            }
+        });
+    }
+
+    if (formPerfil) {
+        formPerfil.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!sesionActiva || !sesionActiva.token) return;
+            const btnGuardar = document.getElementById('btn-guardar-perfil');
+            if (btnGuardar) btnGuardar.disabled = true;
+
+            try {
+                const payload = {
+                    nombres: document.getElementById('perfil-nombres').value.trim(),
+                    apellidos: document.getElementById('perfil-apellidos').value.trim(),
+                    email: document.getElementById('perfil-email').value.trim(),
+                    telefono: document.getElementById('perfil-telefono')?.value.trim() || '',
+                    direccion: document.getElementById('perfil-direccion')?.value.trim() || '',
+                    giro_comercial: document.getElementById('perfil-giro')?.value || '',
+                    area_municipal: document.getElementById('perfil-area')?.value.trim() || '',
+                    cargo: document.getElementById('perfil-cargo')?.value.trim() || '',
+                    password_actual: document.getElementById('perfil-pass-actual').value,
+                    nueva_password: document.getElementById('perfil-pass-nueva').value
+                };
+
+                const res = await fetch('/api/perfil/me', {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${sesionActiva.token}`
+                    },
+                    body: JSON.stringify(payload)
+                });
+                const json = await res.json();
+                if (!res.ok || !json.ok) throw new Error(json.error || 'No se pudo actualizar el perfil.');
+
+                // Actualizar nombre en sesión y cabecera inmediatamente
+                if (json.data && json.data.nombre_completo) {
+                    sesionActiva.usuario.nombre_completo = json.data.nombre_completo;
+                    if (sessionUserName) sessionUserName.innerText = json.data.nombre_completo;
+                    try {
+                        const saved = JSON.parse(localStorage.getItem('fsah_auth_session') || 'null');
+                        if (saved && saved.usuario) {
+                            saved.usuario.nombre_completo = json.data.nombre_completo;
+                            localStorage.setItem('fsah_auth_session', JSON.stringify(saved));
+                        }
+                    } catch { /* noop */ }
+                }
+
+                mostrarNotificacion(json.mensaje || 'Perfil actualizado correctamente.');
+                cerrarModalPerfil();
+            } catch (err) {
+                mostrarNotificacion(err.message, true);
+            } finally {
+                if (btnGuardar) btnGuardar.disabled = false;
+            }
+        });
+    }
+}

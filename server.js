@@ -140,6 +140,242 @@ app.post('/api/auth/logout', requerirAutenticacion(), (req, res) => {
     });
 });
 
+// 1c. Perfil propio del usuario autenticado (GET y PUT /api/perfil/me)
+app.get('/api/perfil/me', requerirAutenticacion(), async (req, res) => {
+    try {
+        const uAuth = req.usuario || {};
+        const ident = String(uAuth.identificador || '').trim();
+        let perfil = {
+            id_usuario: uAuth.id_usuario,
+            identificador: ident,
+            rol: uAuth.rol || uAuth.nombre_rol || 'USUARIO',
+            id_rol: uAuth.id_rol,
+            nombres: uAuth.nombres || '',
+            apellidos: uAuth.apellidos || '',
+            email: '',
+            telefono: '',
+            direccion: '',
+            giro_comercial: '',
+            area_municipal: '',
+            cargo: ''
+        };
+
+        // Intentar leer desde PostgreSQL primero
+        if (process.env.DATABASE_URL) {
+            try {
+                const dbConn = require('./src/db/connection');
+                const rU = await dbConn.query(
+                    'SELECT id_usuario, identificador, nombres, apellidos, email, id_rol FROM usuarios WHERE LOWER(identificador) = LOWER($1) LIMIT 1',
+                    [ident]
+                );
+                if (rU.rows && rU.rows[0]) {
+                    const row = rU.rows[0];
+                    perfil.id_usuario = row.id_usuario;
+                    perfil.nombres = row.nombres || perfil.nombres;
+                    perfil.apellidos = row.apellidos || perfil.apellidos;
+                    perfil.email = row.email || '';
+                    perfil.id_rol = row.id_rol || perfil.id_rol;
+
+                    const rC = await dbConn.query(
+                        'SELECT telefono, direccion, giro_comercial FROM comerciantes WHERE id_usuario = $1 OR dni = $2 LIMIT 1',
+                        [row.id_usuario, ident]
+                    );
+                    if (rC.rows && rC.rows[0]) {
+                        perfil.telefono = rC.rows[0].telefono || '';
+                        perfil.direccion = rC.rows[0].direccion || '';
+                        perfil.giro_comercial = rC.rows[0].giro_comercial || '';
+                    }
+
+                    const rF = await dbConn.query(
+                        'SELECT area_municipal, cargo FROM funcionarios_perfil WHERE id_usuario = $1 LIMIT 1',
+                        [row.id_usuario]
+                    );
+                    if (rF.rows && rF.rows[0]) {
+                        perfil.area_municipal = rF.rows[0].area_municipal || '';
+                        perfil.cargo = rF.rows[0].cargo || '';
+                    }
+                }
+            } catch {
+                // Fallback a memoria
+            }
+        }
+
+        // Completar desde memoria si faltan datos
+        const uMem = (db.usuarios || []).find(u => String(u.identificador).toLowerCase() === ident.toLowerCase());
+        if (uMem) {
+            if (!perfil.nombres) perfil.nombres = uMem.nombres || '';
+            if (!perfil.apellidos) perfil.apellidos = uMem.apellidos || '';
+            if (!perfil.email) perfil.email = uMem.email || '';
+        }
+        const cMem = (db.comerciantes || []).find(c => c.dni === ident || c.id_usuario === perfil.id_usuario);
+        if (cMem) {
+            if (!perfil.telefono) perfil.telefono = cMem.telefono || '';
+            if (!perfil.direccion) perfil.direccion = cMem.direccion || '';
+            if (!perfil.giro_comercial) perfil.giro_comercial = cMem.giro_comercial || '';
+        }
+        const fMem = (db.funcionarios_perfil || []).find(f => f.id_usuario === perfil.id_usuario);
+        if (fMem) {
+            if (!perfil.area_municipal) perfil.area_municipal = fMem.area_municipal || '';
+            if (!perfil.cargo) perfil.cargo = fMem.cargo || '';
+        }
+
+        const rolObj = (db.roles || []).find(r => r.id_rol === perfil.id_rol);
+        if (rolObj) perfil.rol = rolObj.nombre_rol;
+
+        return res.json({ ok: true, data: perfil });
+    } catch (err) {
+        return res.status(500).json({ ok: false, error: err.message });
+    }
+});
+
+app.put('/api/perfil/me', requerirAutenticacion(), async (req, res) => {
+    try {
+        const uAuth = req.usuario || {};
+        const ident = String(uAuth.identificador || '').trim();
+        const {
+            nombres,
+            apellidos,
+            email,
+            telefono,
+            direccion,
+            giro_comercial,
+            area_municipal,
+            cargo,
+            password_actual,
+            nueva_password
+        } = req.body || {};
+
+        const nomLimpio = String(nombres || '').trim();
+        const apeLimpio = String(apellidos || '').trim();
+        const emailLimpio = String(email || '').trim();
+        const telLimpio = String(telefono || '').trim();
+        const dirLimpio = String(direccion || '').trim();
+        const giroLimpio = String(giro_comercial || '').trim().toUpperCase();
+        const areaLimpia = String(area_municipal || '').trim();
+        const cargoLimpio = String(cargo || '').trim();
+
+        if (nomLimpio.length < 2 || apeLimpio.length < 2) {
+            return res.status(400).json({ ok: false, error: 'Ingrese nombres y apellidos válidos.' });
+        }
+        if (telLimpio && !/^9\d{8}$/.test(telLimpio)) {
+            return res.status(400).json({ ok: false, error: 'El celular debe tener exactamente 9 dígitos y empezar con 9.' });
+        }
+
+        let nuevoHash = null;
+        if (nueva_password && String(nueva_password).trim().length > 0) {
+            const nueva = String(nueva_password).trim();
+            const actual = String(password_actual || '').trim();
+            if (!actual) {
+                return res.status(400).json({ ok: false, error: 'Ingrese su contraseña actual para poder cambiarla.' });
+            }
+            if (nueva.length < 8) {
+                return res.status(400).json({ ok: false, error: 'La nueva contraseña debe tener al menos 8 caracteres.' });
+            }
+
+            // Verificar contraseña actual (PostgreSQL o memoria)
+            let storedHash = '';
+            if (process.env.DATABASE_URL) {
+                try {
+                    const dbConn = require('./src/db/connection');
+                    const rP = await dbConn.query('SELECT password_hash FROM usuarios WHERE LOWER(identificador) = LOWER($1) LIMIT 1', [ident]);
+                    if (rP.rows && rP.rows[0]) storedHash = rP.rows[0].password_hash || '';
+                } catch {
+                    // fallback
+                }
+            }
+            if (!storedHash) {
+                const uMem = (db.usuarios || []).find(u => String(u.identificador).toLowerCase() === ident.toLowerCase());
+                storedHash = uMem ? (uMem.password_hash || '') : '';
+            }
+
+            let actualValida = false;
+            if (storedHash.startsWith('scrypt$')) {
+                actualValida = await passwordService.verificarPassword(actual, storedHash);
+            } else {
+                actualValida = storedHash === actual;
+            }
+            if (!actualValida) {
+                return res.status(400).json({ ok: false, error: 'La contraseña actual ingresada es incorrecta.' });
+            }
+            nuevoHash = await passwordService.hashearPassword(nueva);
+        }
+
+        // Persistir en PostgreSQL si está activo
+        if (process.env.DATABASE_URL) {
+            try {
+                const dbConn = require('./src/db/connection');
+                if (nuevoHash) {
+                    await dbConn.query(
+                        'UPDATE usuarios SET nombres = $1, apellidos = $2, email = $3, password_hash = $4 WHERE LOWER(identificador) = LOWER($5)',
+                        [nomLimpio, apeLimpio, emailLimpio, nuevoHash, ident]
+                    );
+                } else {
+                    await dbConn.query(
+                        'UPDATE usuarios SET nombres = $1, apellidos = $2, email = $3 WHERE LOWER(identificador) = LOWER($4)',
+                        [nomLimpio, apeLimpio, emailLimpio, ident]
+                    );
+                }
+                if (uAuth.id_rol === 4) {
+                    await dbConn.query(
+                        'UPDATE comerciantes SET telefono = COALESCE(NULLIF($1, \'\'), telefono), direccion = COALESCE(NULLIF($2, \'\'), direccion), giro_comercial = COALESCE(NULLIF($3, \'\'), giro_comercial) WHERE id_usuario = $4 OR dni = $5',
+                        [telLimpio, dirLimpio, giroLimpio, uAuth.id_usuario, ident]
+                    );
+                } else if (uAuth.id_rol === 2 || uAuth.id_rol === 3) {
+                    await dbConn.query(
+                        'UPDATE funcionarios_perfil SET area_municipal = COALESCE(NULLIF($1, \'\'), area_municipal), cargo = COALESCE(NULLIF($2, \'\'), cargo) WHERE id_usuario = $3',
+                        [areaLimpia, cargoLimpio, uAuth.id_usuario]
+                    );
+                }
+            } catch (errPg) {
+                console.warn('[PERFIL-PG] Aviso al persistir perfil:', errPg.message);
+            }
+        }
+
+        // Sincronizar en memoria
+        const uMem = (db.usuarios || []).find(u => String(u.identificador).toLowerCase() === ident.toLowerCase());
+        if (uMem) {
+            uMem.nombres = nomLimpio;
+            uMem.apellidos = apeLimpio;
+            uMem.email = emailLimpio;
+            if (nuevoHash) uMem.password_hash = nuevoHash;
+        }
+        const cMem = (db.comerciantes || []).find(c => c.dni === ident || c.id_usuario === uAuth.id_usuario);
+        if (cMem) {
+            cMem.nombres = nomLimpio;
+            cMem.apellidos = apeLimpio;
+            if (telLimpio) cMem.telefono = telLimpio;
+            if (dirLimpio) cMem.direccion = dirLimpio;
+            if (giroLimpio) cMem.giro_comercial = giroLimpio;
+        }
+        const fMem = (db.funcionarios_perfil || []).find(f => f.id_usuario === uAuth.id_usuario);
+        if (fMem) {
+            if (areaLimpia) fMem.area_municipal = areaLimpia;
+            if (cargoLimpio) fMem.cargo = cargoLimpio;
+        }
+
+        auditoriaService.registrarEvento({
+            usuario: ident,
+            modulo: 'SEGURIDAD',
+            accion: 'PERFIL_ACTUALIZADO',
+            detalle: `El usuario ${ident} actualizó sus datos personales${nuevoHash ? ' y cambió su contraseña' : ''}.`
+        });
+
+        return res.json({
+            ok: true,
+            mensaje: nuevoHash ? 'Perfil y contraseña actualizados correctamente.' : 'Datos de perfil actualizados correctamente.',
+            data: {
+                identificador: ident,
+                nombres: nomLimpio,
+                apellidos: apeLimpio,
+                nombre_completo: `${nomLimpio} ${apeLimpio}`.trim(),
+                email: emailLimpio
+            }
+        });
+    } catch (err) {
+        return res.status(500).json({ ok: false, error: err.message });
+    }
+});
+
 // 2. Obtener la Matriz Dinámica ACL completa (Filas: Roles / Columnas: Permisos)
 app.get('/api/acl/matriz', requerirPermiso('ACL_GESTIONAR_MATRIZ'), (req, res) => {
     try {

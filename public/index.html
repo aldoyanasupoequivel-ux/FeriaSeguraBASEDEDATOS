@@ -7,7 +7,7 @@
     <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
     <link rel="alternate icon" type="image/webp" href="/assets/logocompleto.webp">
     <link rel="preload" as="image" href="/assets/fondo.webp">
-    <link rel="stylesheet" href="styles.css?v=40">
+    <link rel="stylesheet" href="styles.css?v=41">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -85,10 +85,22 @@
                     </div>
                 </div>
                 <span class="user-bar-divider" aria-hidden="true"></span>
-                <button id="btn-cerrar-sesion" class="btn-logout" type="button">
-                    <svg class="ui-icon" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-                    <span>Cerrar Sesión</span>
-                </button>
+                <div class="user-menu-anchor">
+                    <button id="btn-menu-usuario-header" class="btn-user-hamburger" type="button" aria-label="Menú de cuenta" aria-expanded="false" aria-haspopup="true">
+                        <svg class="ui-icon" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+                    </button>
+                    <div id="menu-desplegable-usuario" class="user-dropdown-panel hidden" role="menu">
+                        <button type="button" id="btn-abrir-mi-perfil" class="user-dropdown-item" role="menuitem">
+                            <svg class="ui-icon" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                            <span>Mi Perfil</span>
+                        </button>
+                        <div class="user-dropdown-sep"></div>
+                        <button type="button" id="btn-cerrar-sesion" class="user-dropdown-item user-dropdown-logout" role="menuitem">
+                            <svg class="ui-icon" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                            <span>Cerrar Sesión</span>
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
     </header>
@@ -3275,6 +3287,107 @@
         </div>
     </div>
 
-    <script src="app.js?v=39"></script>
+    <!-- ====================================================================== -->
+    <!-- MODAL: MI PERFIL DE USUARIO (DATOS PERSONALES Y CAMBIO DE CONTRASEÑA)  -->
+    <!-- ====================================================================== -->
+    <div id="modal-mi-perfil" class="modal-backdrop hidden" style="z-index: 10090;">
+        <div class="modal-dialog modal-dialog-md">
+            <div class="modal-header">
+                <div>
+                    <h3 style="display:flex; align-items:center; gap:8px;">
+                        <svg class="ui-icon" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                        Mi Perfil de Usuario
+                    </h3>
+                    <small id="perfil-modal-subtitulo" style="color:#64748b;">Consulte y actualice sus datos personales o contraseña de acceso.</small>
+                </div>
+                <button type="button" id="btn-cerrar-modal-perfil" class="btn-close-modal" aria-label="Cerrar">&times;</button>
+            </div>
+            <form id="form-mi-perfil">
+                <div class="modal-body" style="max-height:72vh; overflow-y:auto;">
+                    <div class="form-row-2">
+                        <div class="campo">
+                            <label for="perfil-identificador">DNI / Código de Acceso</label>
+                            <input type="text" id="perfil-identificador" readonly style="background:#F1F5F9; color:#475569; cursor:not-allowed;">
+                        </div>
+                        <div class="campo">
+                            <label for="perfil-rol">Rol Institucional</label>
+                            <input type="text" id="perfil-rol" readonly style="background:#F1F5F9; color:#475569; cursor:not-allowed;">
+                        </div>
+                    </div>
+                    <div class="form-row-2">
+                        <div class="campo">
+                            <label for="perfil-nombres">Nombres *</label>
+                            <input type="text" id="perfil-nombres" required maxlength="80">
+                        </div>
+                        <div class="campo">
+                            <label for="perfil-apellidos">Apellidos *</label>
+                            <input type="text" id="perfil-apellidos" required maxlength="80">
+                        </div>
+                    </div>
+                    <div class="campo">
+                        <label for="perfil-email">Correo Electrónico</label>
+                        <input type="email" id="perfil-email" maxlength="120" placeholder="correo@ejemplo.com">
+                    </div>
+
+                    <!-- Campos específicos para Comerciante -->
+                    <div id="perfil-campos-comerciante" class="hidden">
+                        <div class="form-row-2">
+                            <div class="campo">
+                                <label for="perfil-telefono">Celular (9 dígitos)</label>
+                                <input type="tel" id="perfil-telefono" maxlength="9" inputmode="numeric" pattern="9[0-9]{8}" placeholder="Ej. 966112233">
+                            </div>
+                            <div class="campo">
+                                <label for="perfil-giro">Giro Comercial</label>
+                                <select id="perfil-giro">
+                                    <option value="ARTESANIAS">Artesanías y Escultura</option>
+                                    <option value="TEXTILES">Textiles y Confecciones</option>
+                                    <option value="GASTRONOMIA">Gastronomía y Comidas Típicas</option>
+                                    <option value="BAZAR">Bazar y Artículos Varios</option>
+                                    <option value="OTROS">Otros</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="campo">
+                            <label for="perfil-direccion">Dirección / Domicilio</label>
+                            <input type="text" id="perfil-direccion" maxlength="150">
+                        </div>
+                    </div>
+
+                    <!-- Campos específicos para Funcionario -->
+                    <div id="perfil-campos-funcionario" class="hidden">
+                        <div class="form-row-2">
+                            <div class="campo">
+                                <label for="perfil-area">Área Municipal</label>
+                                <input type="text" id="perfil-area" maxlength="120">
+                            </div>
+                            <div class="campo">
+                                <label for="perfil-cargo">Cargo</label>
+                                <input type="text" id="perfil-cargo" maxlength="120">
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr style="border:none; border-top:1px solid #E2E8F0; margin:14px 0;">
+                    <div style="font-size:0.82rem; font-weight:800; color:#0B315E; margin-bottom:8px;">Cambiar Contraseña (Opcional)</div>
+                    <div class="form-row-2">
+                        <div class="campo">
+                            <label for="perfil-pass-actual">Contraseña Actual</label>
+                            <input type="password" id="perfil-pass-actual" autocomplete="current-password" placeholder="Solo si desea cambiarla">
+                        </div>
+                        <div class="campo">
+                            <label for="perfil-pass-nueva">Nueva Contraseña (Mín. 8)</label>
+                            <input type="password" id="perfil-pass-nueva" minlength="8" maxlength="64" autocomplete="new-password" placeholder="Dejar vacío para mantener">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:10px;">
+                    <button type="button" id="btn-cancelar-perfil" class="btn-secondary">Cancelar</button>
+                    <button type="submit" id="btn-guardar-perfil" class="btn-submit-alta">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="app.js?v=40"></script>
 </body>
 </html>

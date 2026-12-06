@@ -16486,3 +16486,119 @@ body.role-fiscalizador-mode .header-gob .btn-logout:hover {
     font-size: 0.86rem;
     resize: vertical;
 }
+
+/* ============================================================================
+   MENÚ DESPLEGABLE DE 3 RAYITAS EN CABECERA + MODAL MI PERFIL
+   ============================================================================ */
+.user-menu-anchor {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.btn-user-hamburger {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.08);
+    color: #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-user-hamburger:hover,
+.btn-user-hamburger[aria-expanded="true"] {
+    background: rgba(234, 94, 0, 0.9);
+    border-color: #EA5E00;
+}
+
+.btn-user-hamburger .ui-icon {
+    width: 20px;
+    height: 20px;
+}
+
+.user-dropdown-panel {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    min-width: 210px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 6px;
+    box-shadow: 0 18px 40px rgba(10, 34, 57, 0.24);
+    z-index: 10060;
+    transform-origin: top right;
+    animation: fsDropdownSlideDown 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes fsDropdownSlideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px) scaleY(0.94);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scaleY(1);
+    }
+}
+
+.user-dropdown-item {
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: #0F172A;
+    padding: 10px 12px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.14s ease, color 0.14s ease;
+}
+
+.user-dropdown-item:hover {
+    background: #F1F5F9;
+    color: #0B315E;
+}
+
+.user-dropdown-item .ui-icon {
+    width: 17px;
+    height: 17px;
+    color: #0B315E;
+}
+
+.user-dropdown-sep {
+    height: 1px;
+    background: #E2E8F0;
+    margin: 4px 6px;
+}
+
+.user-dropdown-logout {
+    color: #B91C1C;
+}
+
+.user-dropdown-logout .ui-icon {
+    color: #B91C1C;
+}
+
+.user-dropdown-logout:hover {
+    background: #FEF2F2;
+    color: #991B1B;
+}
+
+#modal-mi-perfil .modal-dialog {
+    width: min(600px, 94vw);
+    max-width: 600px;
+    background: #FFFFFF;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 24px 56px rgba(10, 34, 57, 0.35);
+}
