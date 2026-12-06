@@ -910,13 +910,21 @@ async function procesarLogin(identificador, password) {
 }
 
 // ============================================================================
-// CAPTCHA SVG INSTITUCIONAL (LOGIN Y EMPADRONAMIENTO)
+// CAPTCHA SVG INSTITUCIONAL (LOGIN Y EMPADRONAMIENTO — AUTO-REFRESCO ANTES DE EXPIRAR)
 // ============================================================================
+const captchaTimers = { login: null, reg: null };
+const captchaTimestamps = { login: 0, reg: 0 };
+
 async function cargarCaptchaUI(prefijo) {
     const img = document.getElementById(`${prefijo}-captcha-img`);
     const hiddenId = document.getElementById(`${prefijo}-captcha-id`);
     const input = document.getElementById(`${prefijo}-captcha-input`);
     if (!img || !hiddenId) return;
+
+    if (captchaTimers[prefijo]) {
+        clearTimeout(captchaTimers[prefijo]);
+        captchaTimers[prefijo] = null;
+    }
 
     try {
         const res = await fetch('/api/auth/captcha', { cache: 'no-store' });
@@ -924,12 +932,38 @@ async function cargarCaptchaUI(prefijo) {
         if (res.ok && json.ok && json.data) {
             img.src = json.data.svg_data_uri;
             hiddenId.value = json.data.captcha_id;
+            captchaTimestamps[prefijo] = Date.now();
             if (input) input.value = '';
+
+            // Auto-refrescar 10 segundos antes de que expire para que nunca muestre un código vencido
+            const ttlSeg = Number(json.data.expira_en_segundos || 180);
+            const refreshMs = Math.max(30000, (ttlSeg - 10) * 1000);
+            captchaTimers[prefijo] = setTimeout(() => {
+                // Solo refrescar si el usuario no está escribiendo activamente o si la pantalla de auth está visible
+                const secLogin = document.getElementById('seccion-login');
+                const secReg = document.getElementById('seccion-registro');
+                const visible = (prefijo === 'login' && secLogin && !secLogin.classList.contains('hidden')) ||
+                    (prefijo === 'reg' && secReg && !secReg.classList.contains('hidden'));
+                if (visible) {
+                    cargarCaptchaUI(prefijo);
+                }
+            }, refreshMs);
         }
     } catch (err) {
         console.error('Error cargando CAPTCHA:', err);
     }
 }
+
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    const ahora = Date.now();
+    if (captchaTimestamps.login && ahora - captchaTimestamps.login > 150000) {
+        cargarCaptchaUI('login');
+    }
+    if (captchaTimestamps.reg && ahora - captchaTimestamps.reg > 150000) {
+        cargarCaptchaUI('reg');
+    }
+});
 
 document.addEventListener('DOMContentLoaded', () => {
     cargarCaptchaUI('login');
