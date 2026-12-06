@@ -519,6 +519,129 @@ app.get('/api/openapi.json', (req, res) => {
     return res.sendFile(path.join(__dirname, 'docs', 'openapi.json'));
 });
 
+// 7.c Libro de Reclamaciones Digital (D.S. N° 007-2020-PCM) con trazabilidad en Auditoría
+app.post('/api/reclamos', (req, res) => {
+    try {
+        if (!db.reclamos) db.reclamos = [];
+        const {
+            dni,
+            nombre_completo,
+            contacto,
+            tipo = 'RECLAMO',
+            modulo_afectado = 'ATENCION_FERIAL',
+            detalle
+        } = req.body || {};
+
+        const dniLimpio = String(dni || '').trim();
+        const nombreLimpio = String(nombre_completo || '').trim();
+        const contactoLimpio = String(contacto || '').trim();
+        const detalleLimpio = String(detalle || '').trim();
+        const tipoLimpio = String(tipo || 'RECLAMO').toUpperCase() === 'QUEJA' ? 'QUEJA' : 'RECLAMO';
+
+        if (!/^\d{8}$/.test(dniLimpio)) {
+            return res.status(400).json({ ok: false, error: 'Ingrese un DNI válido de 8 dígitos numéricos.' });
+        }
+        if (nombreLimpio.length < 3) {
+            return res.status(400).json({ ok: false, error: 'Ingrese sus nombres y apellidos completos.' });
+        }
+        if (detalleLimpio.length < 10) {
+            return res.status(400).json({ ok: false, error: 'Describa su reclamo o queja con al menos 10 caracteres.' });
+        }
+
+        const idReclamo = db.reclamos.length + 1;
+        const codigoReclamo = `LR-2026-${String(idReclamo).padStart(4, '0')}`;
+        const nuevo = {
+            id_reclamo: idReclamo,
+            codigo_reclamo: codigoReclamo,
+            dni: dniLimpio,
+            nombre_completo: nombreLimpio,
+            contacto: contactoLimpio || '-',
+            tipo: tipoLimpio,
+            modulo_afectado: String(modulo_afectado || 'ATENCION_FERIAL').trim(),
+            detalle: detalleLimpio,
+            estado: 'PENDIENTE',
+            respuesta_municipal: '',
+            atendido_por: null,
+            fecha_registro: new Date().toISOString(),
+            fecha_respuesta: null
+        };
+
+        db.reclamos.push(nuevo);
+
+        auditoriaService.registrarEvento({
+            usuario: dniLimpio,
+            modulo: 'RECLAMOS',
+            accion: 'RECLAMO_REGISTRADO',
+            detalle: `Hoja ${codigoReclamo} (${tipoLimpio} — ${nuevo.modulo_afectado}) registrada por ${nombreLimpio} (DNI ${dniLimpio}).`
+        });
+
+        return res.status(201).json({
+            ok: true,
+            mensaje: `Hoja de Reclamación ${codigoReclamo} registrada correctamente.`,
+            data: nuevo
+        });
+    } catch (err) {
+        return res.status(500).json({ ok: false, error: err.message });
+    }
+});
+
+app.get('/api/reclamos', requerirAutenticacion(), (req, res) => {
+    try {
+        const lista = (db.reclamos || []).slice().reverse();
+        const rol = req.usuario ? req.usuario.rol : '';
+        const ident = req.usuario ? String(req.usuario.identificador || '').trim() : '';
+
+        if (rol === 'SUPERADMIN' || rol === 'ADMIN_MUNICIPAL') {
+            return res.json({ ok: true, total: lista.length, data: lista });
+        }
+
+        const propios = lista.filter(r => r.dni === ident);
+        return res.json({ ok: true, total: propios.length, data: propios });
+    } catch (err) {
+        return res.status(500).json({ ok: false, error: err.message });
+    }
+});
+
+app.put('/api/reclamos/:id/responder', requerirAutenticacion(), (req, res) => {
+    try {
+        const rol = req.usuario ? req.usuario.rol : '';
+        if (rol !== 'SUPERADMIN' && rol !== 'ADMIN_MUNICIPAL') {
+            return res.status(403).json({ ok: false, error: 'Solo Superadmin o Administrador Municipal pueden responder hojas de reclamación.' });
+        }
+
+        const idReclamo = Number(req.params.id);
+        const reclamo = (db.reclamos || []).find(r => r.id_reclamo === idReclamo);
+        if (!reclamo) {
+            return res.status(404).json({ ok: false, error: 'Hoja de reclamación no encontrada.' });
+        }
+
+        const respuesta = String((req.body && req.body.respuesta_municipal) || '').trim();
+        if (respuesta.length < 5) {
+            return res.status(400).json({ ok: false, error: 'Ingrese una respuesta municipal formal (mínimo 5 caracteres).' });
+        }
+
+        reclamo.respuesta_municipal = respuesta;
+        reclamo.estado = 'ATENDIDO';
+        reclamo.atendido_por = req.usuario.identificador;
+        reclamo.fecha_respuesta = new Date().toISOString();
+
+        auditoriaService.registrarEvento({
+            usuario: req.usuario.identificador,
+            modulo: 'RECLAMOS',
+            accion: 'RECLAMO_ATENDIDO',
+            detalle: `Hoja ${reclamo.codigo_reclamo} (DNI ${reclamo.dni}) atendida por ${req.usuario.identificador}.`
+        });
+
+        return res.json({
+            ok: true,
+            mensaje: `Hoja ${reclamo.codigo_reclamo} marcada como ATENDIDA.`,
+            data: reclamo
+        });
+    } catch (err) {
+        return res.status(500).json({ ok: false, error: err.message });
+    }
+});
+
 app.get('/api-docs', (req, res) => {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     return res.send(`<!DOCTYPE html>

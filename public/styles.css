@@ -16178,3 +16178,230 @@ body.role-fiscalizador-mode .header-gob .btn-logout:hover {
     font-weight: 500;
     color: #94A3B8;
 }
+
+/* ============================================================================
+   BANNER DE COOKIES (LEY N° 29733) Y LIBRO DE RECLAMACIONES (D.S. 007-2020-PCM)
+   ============================================================================ */
+.fs-reclamos-link {
+    margin-top: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: none;
+    background: transparent;
+    color: #475569;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+.fs-reclamos-link:hover {
+    color: #0B315E;
+}
+
+.fs-reclamos-link .ui-icon {
+    width: 14px;
+    height: 14px;
+}
+
+.reclamos-tabs-bar {
+    display: flex;
+    gap: 8px;
+    padding: 10px 20px 0;
+    border-bottom: 1px solid #E2E8F0;
+    background: #F8FAFC;
+}
+
+.reclamos-tab-btn {
+    border: none;
+    background: transparent;
+    padding: 8px 14px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #64748B;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+}
+
+.reclamos-tab-btn.active {
+    color: #0B315E;
+    border-bottom-color: #EA5E00;
+}
+
+.reclamos-bandeja-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.reclamo-card-item {
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 12px 14px;
+    background: #FFFFFF;
+}
+
+.reclamo-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+}
+
+.reclamo-tipo-pill,
+.reclamo-mod-pill,
+.reclamo-estado-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.69rem;
+    font-weight: 800;
+    margin-left: 5px;
+}
+
+.reclamo-tipo-pill { background: #EFF6FF; color: #1D4ED8; }
+.reclamo-mod-pill { background: #F1F5F9; color: #475569; }
+.reclamo-estado-pill.rec-pend { background: #FEF3C7; color: #B45309; }
+.reclamo-estado-pill.rec-ok { background: #DCFCE7; color: #15803D; }
+
+.reclamo-card-meta {
+    font-size: 0.76rem;
+    color: #64748B;
+    margin-bottom: 6px;
+}
+
+.reclamo-card-detalle {
+    margin: 0 0 8px;
+    font-size: 0.84rem;
+    color: #0F172A;
+    line-height: 1.45;
+}
+
+.reclamo-respuesta-box {
+    background: #ECFDF5;
+    border: 1px solid #A7F3D0;
+    color: #065F46;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.8rem;
+}
+
+.reclamo-responder-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.input-resp-reclamo {
+    flex: 1;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 0.8rem;
+}
+
+.btn-responder-reclamo {
+    border: none;
+    border-radius: 8px;
+    background: #0B315E;
+    color: #FFFFFF;
+    padding: 7px 12px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.btn-responder-reclamo:hover {
+    background: #EA5E00;
+}
+
+.fs-cookie-banner {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    z-index: 10070;
+    max-width: 960px;
+    margin: 0 auto;
+    background: #0B315E;
+    color: #F8FAFC;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 14px;
+    padding: 13px 18px;
+    box-shadow: 0 14px 32px rgba(10, 34, 57, 0.34);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.fs-cookie-content {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    min-width: 240px;
+}
+
+.fs-cookie-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: rgba(234, 94, 0, 0.22);
+    color: #FDBA74;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.fs-cookie-icon .ui-icon {
+    width: 18px;
+    height: 18px;
+}
+
+.fs-cookie-text {
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    color: #E2E8F0;
+}
+
+.fs-cookie-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.fs-cookie-btn-sec {
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    background: transparent;
+    color: #FFFFFF;
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.fs-cookie-btn-pri {
+    border: none;
+    background: #EA5E00;
+    color: #FFFFFF;
+    border-radius: 8px;
+    padding: 7px 16px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.fs-cookie-btn-pri:hover {
+    background: #D95300;
+}

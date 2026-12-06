@@ -1049,6 +1049,7 @@ function cerrarSesion() {
     }
     seccionSuperadmin.classList.add('hidden');
     seccionOperativa.classList.add('hidden');
+    if (typeof cargarCaptchaUI === 'function') cargarCaptchaUI('login');
     if (seccionRegistro) seccionRegistro.classList.add('hidden');
     document.body.classList.add('auth-landing-mode');
     seccionLogin.classList.remove('hidden');
@@ -7521,3 +7522,198 @@ function actualizarContadorActas() {
     if (badgeCount) badgeCount.innerText = `${count} ${count === 1 ? 'Acta' : 'Actas'}`;
     if (lblProx) lblProx.innerText = `ACTA-${new Date().getFullYear()}-${String(count + 1).padStart(4, '0')}`;
 }
+
+// ============================================================================
+// BANNER DE COOKIES (LEY N° 29733) Y LIBRO DE RECLAMACIONES (D.S. 007-2020-PCM)
+// ============================================================================
+function inicializarBannerCookies() {
+    const banner = document.getElementById('fs-cookie-banner');
+    if (!banner) return;
+    if (!localStorage.getItem('fsah_cookies_consent')) {
+        banner.classList.remove('hidden');
+    }
+    const aceptar = (nivel) => {
+        localStorage.setItem('fsah_cookies_consent', JSON.stringify({ nivel, fecha: new Date().toISOString() }));
+        banner.classList.add('hidden');
+    };
+    const btnOk = document.getElementById('btn-cookie-aceptar');
+    const btnMin = document.getElementById('btn-cookie-esenciales');
+    if (btnOk) btnOk.addEventListener('click', () => aceptar('TODAS'));
+    if (btnMin) btnMin.addEventListener('click', () => aceptar('ESENCIALES'));
+}
+
+async function cargarBandejaReclamosUI() {
+    const listaEl = document.getElementById('lista-bandeja-reclamos');
+    if (!listaEl || !sesionActiva || !sesionActiva.token) return;
+    listaEl.innerHTML = '<p style="text-align:center; color:#64748b; padding:16px;">Cargando hojas de reclamación...</p>';
+
+    try {
+        const res = await fetch('/api/reclamos', {
+            headers: { 'Authorization': `Bearer ${sesionActiva.token}` }
+        });
+        const json = await res.json();
+        if (!res.ok || !json.ok) throw new Error(json.error || 'No se pudo cargar la bandeja.');
+
+        const items = json.data || [];
+        if (items.length === 0) {
+            listaEl.innerHTML = '<p style="text-align:center; color:#64748b; padding:20px;">No hay hojas de reclamación registradas todavía.</p>';
+            return;
+        }
+
+        const esGestor = sesionActiva.usuario && (sesionActiva.usuario.rol === 'SUPERADMIN' || sesionActiva.usuario.rol === 'ADMIN_MUNICIPAL');
+        listaEl.innerHTML = '';
+        items.forEach(r => {
+            const card = document.createElement('div');
+            card.className = 'reclamo-card-item';
+            const fecha = new Date(r.fecha_registro).toLocaleString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+            const esAtendido = r.estado === 'ATENDIDO';
+
+            card.innerHTML = `
+                <div class="reclamo-card-head">
+                    <div>
+                        <strong>${escaparHtmlSeguro(r.codigo_reclamo)}</strong>
+                        <span class="reclamo-tipo-pill">${escaparHtmlSeguro(r.tipo)}</span>
+                        <span class="reclamo-mod-pill">${escaparHtmlSeguro(r.modulo_afectado)}</span>
+                    </div>
+                    <span class="reclamo-estado-pill ${esAtendido ? 'rec-ok' : 'rec-pend'}">${escaparHtmlSeguro(r.estado)}</span>
+                </div>
+                <div class="reclamo-card-meta">
+                    <strong>${escaparHtmlSeguro(r.nombre_completo)}</strong> &bull; DNI: <code>${escaparHtmlSeguro(r.dni)}</code> &bull; Contacto: ${escaparHtmlSeguro(r.contacto)} &bull; ${fecha}
+                </div>
+                <p class="reclamo-card-detalle">${escaparHtmlSeguro(r.detalle)}</p>
+                ${esAtendido
+                    ? `<div class="reclamo-respuesta-box"><strong>Respuesta Municipal (${escaparHtmlSeguro(r.atendido_por || 'MPH')}):</strong> ${escaparHtmlSeguro(r.respuesta_municipal)}</div>`
+                    : (esGestor
+                        ? `<div class="reclamo-responder-row">
+                               <input type="text" class="input-resp-reclamo" placeholder="Escriba la respuesta oficial municipal para cerrar esta hoja..." data-rec-id="${r.id_reclamo}">
+                               <button type="button" class="btn-responder-reclamo" data-rec-id="${r.id_reclamo}">Atender y Responder</button>
+                           </div>`
+                        : '<small style="color:#94a3b8;">En espera de atención y respuesta municipal.</small>'
+                    )
+                }
+            `;
+            listaEl.appendChild(card);
+        });
+
+        listaEl.querySelectorAll('.btn-responder-reclamo').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const idRec = Number(btn.getAttribute('data-rec-id'));
+                const input = listaEl.querySelector(`.input-resp-reclamo[data-rec-id="${idRec}"]`);
+                const respuesta_municipal = input ? input.value.trim() : '';
+                if (respuesta_municipal.length < 5) {
+                    mostrarNotificacion('Escriba una respuesta municipal de al menos 5 caracteres.', true);
+                    return;
+                }
+                btn.disabled = true;
+                try {
+                    const resPut = await fetch(`/api/reclamos/${idRec}/responder`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${sesionActiva.token}`
+                        },
+                        body: JSON.stringify({ respuesta_municipal })
+                    });
+                    const jsonPut = await resPut.json();
+                    if (!resPut.ok || !jsonPut.ok) throw new Error(jsonPut.error || 'No se pudo responder.');
+                    mostrarNotificacion(jsonPut.mensaje || 'Reclamo atendido y registrado en auditoría.');
+                    await cargarBandejaReclamosUI();
+                } catch (err) {
+                    mostrarNotificacion(err.message, true);
+                } finally {
+                    btn.disabled = false;
+                }
+            });
+        });
+    } catch (err) {
+        listaEl.innerHTML = `<p style="color:#B91C1C; padding:12px;">${escaparHtmlSeguro(err.message)}</p>`;
+    }
+}
+
+function inicializarLibroReclamaciones() {
+    const modal = document.getElementById('modal-libro-reclamaciones');
+    const form = document.getElementById('form-libro-reclamaciones');
+    const panelBandeja = document.getElementById('panel-bandeja-reclamos');
+    const tabNuevo = document.getElementById('tab-btn-reclamo-nuevo');
+    const tabBandeja = document.getElementById('tab-btn-reclamo-bandeja');
+    const confBox = document.getElementById('rec-confirmacion-box');
+    const confTxt = document.getElementById('rec-confirmacion-texto');
+    if (!modal || !form) return;
+
+    const cambiarTab = (cual) => {
+        const verBandeja = cual === 'bandeja' && Boolean(sesionActiva && sesionActiva.token);
+        if (tabNuevo) tabNuevo.classList.toggle('active', !verBandeja);
+        if (tabBandeja) tabBandeja.classList.toggle('active', verBandeja);
+        form.classList.toggle('hidden', verBandeja);
+        if (panelBandeja) panelBandeja.classList.toggle('hidden', !verBandeja);
+        if (verBandeja) cargarBandejaReclamosUI();
+    };
+
+    const abrirModal = (tabPreferido = 'nuevo') => {
+        if (confBox) confBox.classList.add('hidden');
+        const tieneSesion = Boolean(sesionActiva && sesionActiva.token);
+        if (tabBandeja) tabBandeja.classList.toggle('hidden', !tieneSesion);
+
+        if (tieneSesion && sesionActiva.usuario) {
+            const ident = String(sesionActiva.usuario.identificador || '');
+            if (/^\d{8}$/.test(ident)) document.getElementById('rec-dni').value = ident;
+            if (sesionActiva.usuario.nombre_completo) document.getElementById('rec-nombre').value = sesionActiva.usuario.nombre_completo;
+        }
+        cambiarTab(tabPreferido);
+        modal.classList.remove('hidden');
+    };
+
+    const cerrarModal = () => modal.classList.add('hidden');
+
+    document.querySelectorAll('.btn-abrir-libro-reclamaciones').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const pref = btn.getAttribute('data-reclamos-tab') || 'nuevo';
+            abrirModal(pref);
+        });
+    });
+
+    if (tabNuevo) tabNuevo.addEventListener('click', () => cambiarTab('nuevo'));
+    if (tabBandeja) tabBandeja.addEventListener('click', () => cambiarTab('bandeja'));
+    document.getElementById('btn-cerrar-modal-reclamos')?.addEventListener('click', cerrarModal);
+    document.getElementById('btn-cancelar-reclamo')?.addEventListener('click', cerrarModal);
+    document.getElementById('btn-refrescar-reclamos')?.addEventListener('click', cargarBandejaReclamosUI);
+    modal.addEventListener('click', (e) => { if (e.target === modal) cerrarModal(); });
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btnEnviar = document.getElementById('btn-enviar-reclamo');
+        if (btnEnviar) btnEnviar.disabled = true;
+        try {
+            const res = await fetch('/api/reclamos', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    dni: document.getElementById('rec-dni').value.trim(),
+                    nombre_completo: document.getElementById('rec-nombre').value.trim(),
+                    contacto: document.getElementById('rec-contacto').value.trim(),
+                    tipo: document.getElementById('rec-tipo').value,
+                    modulo_afectado: document.getElementById('rec-modulo').value,
+                    detalle: document.getElementById('rec-detalle').value.trim()
+                })
+            });
+            const json = await res.json();
+            if (!res.ok || !json.ok) throw new Error(json.error || 'No se pudo registrar la hoja de reclamación.');
+
+            if (confTxt) {
+                confTxt.innerHTML = `<strong>${escaparHtmlSeguro(json.data.codigo_reclamo)}</strong> registrada exitosamente y auditada en el sistema municipal.`;
+            }
+            if (confBox) confBox.classList.remove('hidden');
+            document.getElementById('rec-detalle').value = '';
+            mostrarNotificacion(`Hoja de Reclamación ${json.data.codigo_reclamo} registrada.`);
+        } catch (err) {
+            mostrarNotificacion(err.message, true);
+        } finally {
+            if (btnEnviar) btnEnviar.disabled = false;
+        }
+    });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    inicializarBannerCookies();
+    inicializarLibroReclamaciones();
+});
