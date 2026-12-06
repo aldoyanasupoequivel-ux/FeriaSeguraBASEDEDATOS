@@ -7,7 +7,7 @@
     <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
     <link rel="alternate icon" type="image/webp" href="/assets/logocompleto.webp">
     <link rel="preload" as="image" href="/assets/fondo.webp">
-    <link rel="stylesheet" href="styles.css?v=39">
+    <link rel="stylesheet" href="styles.css?v=40">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -256,10 +256,6 @@
                                 <button type="button" id="btn-ir-a-registro" class="fs-empadronamiento-link">
                                     Empadronamiento Digital Aquí
                                 </button>
-                                <button type="button" class="fs-reclamos-link btn-abrir-libro-reclamaciones">
-                                    <svg class="ui-icon" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-                                    Libro de Reclamaciones Digital (D.S. 007-2020-PCM)
-                                </button>
                             </div>
                         </form>
                     </div>
@@ -323,8 +319,8 @@
 
                     <!-- Grilla 3x2 de Servicios Ciudadanos -->
                     <div class="fs-feature-grid">
-                        <!-- 1. Elegir Puesto -->
-                        <button type="button" class="fs-feature-card" data-feature-action="login">
+                        <!-- 1. Elegir Puesto (Informativa con deslizamiento) -->
+                        <div class="fs-feature-card fs-feature-info-card" tabindex="0">
                             <span class="fs-feature-icon-pill" aria-hidden="true">
                                 <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="M5 13L7.5 6h17L27 13"/>
@@ -335,10 +331,14 @@
                             </span>
                             <strong class="fs-feature-title">Elegir Puesto</strong>
                             <span class="fs-feature-desc">Consulta el mapa y selecciona tu ubicación.</span>
-                        </button>
+                            <div class="fs-feature-drawer">
+                                <strong>¿Cómo elegir tu puesto?</strong>
+                                <p>Inicia sesión con tu DNI, entra al catálogo de ferias y haz clic en cualquier casillero <b>verde (2×2 m)</b> disponible.</p>
+                            </div>
+                        </div>
 
-                        <!-- 2. Mis Reservas -->
-                        <button type="button" class="fs-feature-card" data-feature-action="login">
+                        <!-- 2. Mis Reservas (Informativa con deslizamiento) -->
+                        <div class="fs-feature-card fs-feature-info-card" tabindex="0">
                             <span class="fs-feature-icon-pill" aria-hidden="true">
                                 <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                                     <rect x="5" y="7" width="22" height="20" rx="3"/>
@@ -350,10 +350,14 @@
                             </span>
                             <strong class="fs-feature-title">Mis Reservas</strong>
                             <span class="fs-feature-desc">Revisa tus puestos reservados.</span>
-                        </button>
+                            <div class="fs-feature-drawer">
+                                <strong>Control de tu reserva</strong>
+                                <p>Se permite <b>1 puesto por DNI</b>. Al reservar tienes <b>24 horas</b> para subir tu comprobante TUPA y obtener tu Ficha PDF con QR.</p>
+                            </div>
+                        </div>
 
-                        <!-- 3. Pagos -->
-                        <button type="button" class="fs-feature-card" data-feature-action="login">
+                        <!-- 3. Pagos (Informativa con deslizamiento) -->
+                        <div class="fs-feature-card fs-feature-info-card" tabindex="0">
                             <span class="fs-feature-icon-pill" aria-hidden="true">
                                 <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                                     <rect x="4" y="8" width="24" height="16" rx="3"/>
@@ -363,10 +367,14 @@
                             </span>
                             <strong class="fs-feature-title">Pagos</strong>
                             <span class="fs-feature-desc">Consulta y registra tus pagos.</span>
-                        </button>
+                            <div class="fs-feature-drawer">
+                                <strong>Validación de Tasa TUPA</strong>
+                                <p>Adjunta la foto de tu voucher (Yape, Plin, Banco o Caja Municipal). Una vez aprobado, tu puesto pasa a <b>AUTORIZADO</b>.</p>
+                            </div>
+                        </div>
 
-                        <!-- 4. Mi Perfil -->
-                        <button type="button" class="fs-feature-card" data-feature-action="registro">
+                        <!-- 4. Mi Perfil (Informativa con deslizamiento) -->
+                        <div class="fs-feature-card fs-feature-info-card" tabindex="0">
                             <span class="fs-feature-icon-pill" aria-hidden="true">
                                 <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                                     <circle cx="16" cy="11" r="5"/>
@@ -375,22 +383,26 @@
                             </span>
                             <strong class="fs-feature-title">Mi Perfil</strong>
                             <span class="fs-feature-desc">Actualiza tus datos como comerciante.</span>
-                        </button>
+                            <div class="fs-feature-drawer">
+                                <strong>Empadronamiento Digital</strong>
+                                <p>Si aún no tienes cuenta, haz clic en <b>Empadronamiento Digital Aquí</b> en el panel izquierdo con tu DNI de 8 dígitos.</p>
+                            </div>
+                        </div>
 
-                        <!-- 5. Notificaciones -->
-                        <button type="button" class="fs-feature-card" data-feature-action="login">
-                            <span class="fs-feature-icon-pill" aria-hidden="true">
+                        <!-- 5. Libro de Reclamaciones (Interactivo: abre modal) -->
+                        <button type="button" class="fs-feature-card fs-feature-reclamos-card btn-abrir-libro-reclamaciones">
+                            <span class="fs-feature-icon-pill fs-icon-reclamos" aria-hidden="true">
                                 <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M24 19v-5a8 8 0 1 0-16 0v5l-2.5 3h21L24 19Z"/>
-                                    <path d="M13.5 25a2.8 2.8 0 0 0 5 0"/>
+                                    <path d="M5 7.5A3.5 3.5 0 0 1 8.5 4H16v22H8.5A3.5 3.5 0 0 0 5 29.5V7.5Z"/>
+                                    <path d="M27 7.5A3.5 3.5 0 0 0 23.5 4H16v22h7.5a3.5 3.5 0 0 1 3.5 3.5V7.5Z"/>
                                 </svg>
                             </span>
-                            <strong class="fs-feature-title">Notificaciones</strong>
-                            <span class="fs-feature-desc">Recibe avisos importantes de la feria.</span>
+                            <strong class="fs-feature-title">Libro de Reclamaciones</strong>
+                            <span class="fs-feature-desc">Registra tu reclamo o queja (D.S. 007-2020-PCM).</span>
                         </button>
 
-                        <!-- 6. Mesa de Ayuda -->
-                        <button type="button" class="fs-feature-card btn-abrir-terminos" data-feature-action="ayuda">
+                        <!-- 6. Mesa de Ayuda (Informativa con deslizamiento) -->
+                        <div class="fs-feature-card fs-feature-info-card" tabindex="0">
                             <span class="fs-feature-icon-pill" aria-hidden="true">
                                 <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="M16 5C9.9 5 5 9.3 5 14.6c0 2.9 1.5 5.5 3.9 7.3L7.5 27l5.5-2.1c1 .2 2 .3 3 .3 6.1 0 11-4.3 11-9.6S22.1 5 16 5Z"/>
@@ -399,8 +411,12 @@
                                 </svg>
                             </span>
                             <strong class="fs-feature-title">Mesa de Ayuda</strong>
-                            <span class="fs-feature-desc">¿Tienes dudas? Contáctanos aquí.</span>
-                        </button>
+                            <span class="fs-feature-desc">¿Tienes dudas? Orientación municipal.</span>
+                            <div class="fs-feature-drawer">
+                                <strong>Atención al Ciudadano</strong>
+                                <p>Subgerencia de Comercio y Mercados — Portal Municipal N° 44, Huamanga. Horario: Lun–Vie 8:00 a. m. a 4:00 p. m.</p>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -3163,7 +3179,7 @@
     <!-- ====================================================================== -->
     <!-- MODAL: LIBRO DE RECLAMACIONES DIGITAL (D.S. N° 007-2020-PCM)           -->
     <!-- ====================================================================== -->
-    <div id="modal-libro-reclamaciones" class="modal-overlay hidden" style="z-index: 10080;">
+    <div id="modal-libro-reclamaciones" class="modal-backdrop hidden" style="z-index: 10080;">
         <div class="modal-dialog modal-dialog-lg">
             <div class="modal-header">
                 <div>
@@ -3259,6 +3275,6 @@
         </div>
     </div>
 
-    <script src="app.js?v=35"></script>
+    <script src="app.js?v=36"></script>
 </body>
 </html>

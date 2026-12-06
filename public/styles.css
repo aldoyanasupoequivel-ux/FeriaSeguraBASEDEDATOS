@@ -16405,3 +16405,84 @@ body.role-fiscalizador-mode .header-gob .btn-logout:hover {
 .fs-cookie-btn-pri:hover {
     background: #D95300;
 }
+
+/* Tarjetas informativas con deslizamiento hacia arriba en la portada */
+.fs-feature-info-card {
+    position: relative;
+    overflow: hidden;
+    cursor: default;
+}
+
+.fs-feature-drawer {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(155deg, #0B315E 0%, #103F75 100%);
+    color: #F8FAFC;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 6px;
+    transform: translateY(102%);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    border-radius: inherit;
+}
+
+.fs-feature-info-card:hover .fs-feature-drawer,
+.fs-feature-info-card:focus .fs-feature-drawer,
+.fs-feature-info-card:focus-within .fs-feature-drawer {
+    transform: translateY(0);
+}
+
+.fs-feature-drawer strong {
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: #FDBA74;
+}
+
+.fs-feature-drawer p {
+    margin: 0;
+    font-size: 0.76rem;
+    line-height: 1.42;
+    color: #E2E8F0;
+}
+
+.fs-feature-drawer b {
+    color: #FFFFFF;
+}
+
+.fs-feature-reclamos-card {
+    cursor: pointer;
+    border: 1.5px solid rgba(234, 94, 0, 0.35) !important;
+}
+
+.fs-feature-reclamos-card:hover {
+    border-color: #EA5E00 !important;
+}
+
+.fs-icon-reclamos {
+    background: #FFF1E6 !important;
+    color: #EA5E00 !important;
+}
+
+#modal-libro-reclamaciones .modal-dialog {
+    width: min(680px, 94vw);
+    max-width: 680px;
+    background: #FFFFFF;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 24px 56px rgba(10, 34, 57, 0.35);
+}
+
+#modal-libro-reclamaciones textarea#rec-detalle {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    padding: 9px 11px;
+    font-family: inherit;
+    font-size: 0.86rem;
+    resize: vertical;
+}
