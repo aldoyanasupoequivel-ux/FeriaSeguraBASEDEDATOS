@@ -544,6 +544,9 @@ app.post('/api/reclamos', (req, res) => {
         if (nombreLimpio.length < 3) {
             return res.status(400).json({ ok: false, error: 'Ingrese sus nombres y apellidos completos.' });
         }
+        if (!/^9\d{8}$/.test(contactoLimpio)) {
+            return res.status(400).json({ ok: false, error: 'Ingrese un número de celular válido de Perú (9 dígitos empezando con 9).' });
+        }
         if (detalleLimpio.length < 10) {
             return res.status(400).json({ ok: false, error: 'Describa su reclamo o queja con al menos 10 caracteres.' });
         }
@@ -588,10 +591,12 @@ app.post('/api/reclamos', (req, res) => {
 app.get('/api/reclamos', requerirAutenticacion(), (req, res) => {
     try {
         const lista = (db.reclamos || []).slice().reverse();
-        const rol = req.usuario ? req.usuario.rol : '';
-        const ident = req.usuario ? String(req.usuario.identificador || '').trim() : '';
+        const u = req.usuario || {};
+        const rolStr = String(u.rol || u.nombre_rol || '').toUpperCase();
+        const esGestor = u.id_rol === 1 || u.id_rol === 2 || rolStr === 'SUPERADMIN' || rolStr === 'ADMIN_MUNICIPAL';
+        const ident = String(u.identificador || '').trim();
 
-        if (rol === 'SUPERADMIN' || rol === 'ADMIN_MUNICIPAL') {
+        if (esGestor) {
             return res.json({ ok: true, total: lista.length, data: lista });
         }
 
@@ -604,8 +609,10 @@ app.get('/api/reclamos', requerirAutenticacion(), (req, res) => {
 
 app.put('/api/reclamos/:id/responder', requerirAutenticacion(), (req, res) => {
     try {
-        const rol = req.usuario ? req.usuario.rol : '';
-        if (rol !== 'SUPERADMIN' && rol !== 'ADMIN_MUNICIPAL') {
+        const u = req.usuario || {};
+        const rolStr = String(u.rol || u.nombre_rol || '').toUpperCase();
+        const esGestor = u.id_rol === 1 || u.id_rol === 2 || rolStr === 'SUPERADMIN' || rolStr === 'ADMIN_MUNICIPAL';
+        if (!esGestor) {
             return res.status(403).json({ ok: false, error: 'Solo Superadmin o Administrador Municipal pueden responder hojas de reclamación.' });
         }
 
