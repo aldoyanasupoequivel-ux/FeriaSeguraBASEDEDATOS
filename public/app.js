@@ -796,6 +796,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     regExitoBox.classList.remove('hidden');
                     mostrarNotificacion('Comerciante empadronado exitosamente.');
+                    if (typeof cargarCaptchaUI === 'function') cargarCaptchaUI('reg');
+
+                    // Deslizar suavemente hacia arriba hasta la tarjeta de confirmación
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    setTimeout(() => {
+                        regExitoBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 80);
 
                     // Preconfigurar en el login
                     inputIdentificador.value = data.data.dni;
@@ -804,9 +811,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     regAlertaDniDuplicado.classList.remove('hidden');
                     regAlertaDniTexto.innerText = data.error || 'El DNI ingresado ya cuenta con un registro activo en el sistema';
                     regAlertaDniDuplicado.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    if (typeof cargarCaptchaUI === 'function') cargarCaptchaUI('reg');
                 } else {
                     regErrorGeneral.innerText = data.error || (data.detalles ? data.detalles.join(' ') : 'Error al registrar.');
                     regErrorGeneral.classList.remove('hidden');
+                    if (typeof cargarCaptchaUI === 'function') cargarCaptchaUI('reg');
                 }
             } catch (err) {
                 regErrorGeneral.innerText = 'Error de conexión con el servidor. Verifique si el servicio está activo.';
