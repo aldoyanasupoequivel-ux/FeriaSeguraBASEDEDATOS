@@ -19,6 +19,7 @@ const pagoService = require('./src/services/pagoService');
 const infraccionService = require('./src/services/infraccionService');
 const reporteService = require('./src/services/reporteService');
 const passwordService = require('./src/services/passwordService');
+const captchaService = require('./src/services/captchaService');
 const comerciantesRouter = require('./src/routes/comerciantes');
 const { db, inicializarMatrizACL } = require('./src/db');
 
@@ -91,10 +92,30 @@ const {
 // Rutas de Empadronamiento Digital de Comerciantes (FSAH-6 / FSAH-15)
 app.use('/api/comerciantes', comerciantesRouter);
 
+// 0. Generación de CAPTCHA SVG de un solo uso (Anti-Bot / Anti-Fuerza Bruta)
+app.get('/api/auth/captcha', (req, res) => {
+    const captcha = captchaService.generarCaptcha();
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    return res.json({
+        ok: true,
+        data: captcha
+    });
+});
+
 // 1. Login Unificado (DNI o Código Institucional)
 app.post('/api/auth/login', loginRateLimiter, async (req, res) => {
     try {
-        const { identificador, password } = req.body;
+        const { identificador, password, captcha_id, captcha_codigo } = req.body || {};
+        if (captchaService.debeExigirCaptcha(req.body)) {
+            const valCap = captchaService.validarCaptcha(captcha_id, captcha_codigo);
+            if (!valCap.ok) {
+                return res.status(400).json({
+                    ok: false,
+                    code: 'CAPTCHA_INVALIDO',
+                    error: valCap.error
+                });
+            }
+        }
         const resultado = await authService.login(identificador, password);
         return res.json({
             ok: true,

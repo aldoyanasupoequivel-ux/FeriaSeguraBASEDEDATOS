@@ -7,7 +7,7 @@
     <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
     <link rel="alternate icon" type="image/webp" href="/assets/logocompleto.webp">
     <link rel="preload" as="image" href="/assets/fondo.webp">
-    <link rel="stylesheet" href="styles.css?v=37">
+    <link rel="stylesheet" href="styles.css?v=38">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -221,6 +221,21 @@
                                         <line x1="2" y1="2" x2="22" y2="22"/>
                                     </svg>
                                 </button>
+                            </div>
+
+                            <!-- Verificación CAPTCHA Institucional -->
+                            <div class="fs-captcha-group">
+                                <label for="login-captcha-input" class="fs-captcha-label">Ingrese el código de verificación que aparece en el recuadro</label>
+                                <div class="fs-captcha-box">
+                                    <div class="fs-captcha-img-wrap">
+                                        <img id="login-captcha-img" src="" alt="Código de verificación">
+                                    </div>
+                                    <button type="button" id="btn-refresh-login-captcha" class="fs-captcha-refresh" title="Generar nuevo código" aria-label="Generar nuevo código">
+                                        <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                                    </button>
+                                    <input type="text" id="login-captcha-input" class="fs-captcha-input" placeholder="Digite" maxlength="5" autocomplete="off" spellcheck="false" required aria-label="Código de verificación">
+                                </div>
+                                <input type="hidden" id="login-captcha-id" value="">
                             </div>
 
                             <div id="error-login-msg" class="msg-error fs-login-error hidden" role="alert"></div>
@@ -513,6 +528,21 @@
                             <input type="checkbox" id="reg-terminos-check" required>
                             <span>Declaro bajo juramento la veracidad de los datos y acepto los <a href="#" class="link-terminos-legales btn-abrir-terminos">Términos y Condiciones del Uso del Espacio Público Ferial</a> (Ley N° 27972 y Ley N° 29733 de Protección de Datos Personales).</span>
                         </label>
+                    </div>
+
+                    <!-- Verificación CAPTCHA Institucional (Empadronamiento) -->
+                    <div class="campo fs-captcha-group">
+                        <label for="reg-captcha-input" class="fs-captcha-label">Ingrese el código de verificación que aparece en el recuadro *</label>
+                        <div class="fs-captcha-box">
+                            <div class="fs-captcha-img-wrap">
+                                <img id="reg-captcha-img" src="" alt="Código de verificación">
+                            </div>
+                            <button type="button" id="btn-refresh-reg-captcha" class="fs-captcha-refresh" title="Generar nuevo código" aria-label="Generar nuevo código">
+                                <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                            </button>
+                            <input type="text" id="reg-captcha-input" class="fs-captcha-input" placeholder="Digite" maxlength="5" autocomplete="off" spellcheck="false" required aria-label="Código de verificación">
+                        </div>
+                        <input type="hidden" id="reg-captcha-id" value="">
                     </div>
 
                     <!-- Mensaje de Error General de Validación -->
@@ -3120,6 +3150,6 @@
     <!-- Notificación Flotante con Diseño FeriaSegura -->
     <div id="toast-notificacion" class="toast-box toast-fs-card hidden" role="status" aria-live="polite"></div>
 
-    <script src="app.js?v=33"></script>
+    <script src="app.js?v=34"></script>
 </body>
 </html>

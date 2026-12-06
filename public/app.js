@@ -765,6 +765,8 @@ document.addEventListener('DOMContentLoaded', () => {
             btnSubmitRegistro.innerText = 'Registrando en PostgreSQL...';
 
             try {
+                const regCaptchaId = document.getElementById('reg-captcha-id')?.value || '';
+                const regCaptchaCodigo = (document.getElementById('reg-captcha-input')?.value || '').trim();
                 const res = await fetch('/api/comerciantes/registro', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -775,7 +777,9 @@ document.addEventListener('DOMContentLoaded', () => {
                         telefono,
                         direccion,
                         giro_comercial,
-                        password
+                        password,
+                        captcha_id: regCaptchaId,
+                        captcha_codigo: regCaptchaCodigo
                     })
                 });
 
@@ -869,10 +873,17 @@ async function procesarLogin(identificador, password) {
     }
 
     try {
+        const loginCaptchaId = document.getElementById('login-captcha-id')?.value || '';
+        const loginCaptchaCodigo = (document.getElementById('login-captcha-input')?.value || '').trim();
         const respuesta = await fetch('/api/auth/login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ identificador, password })
+            body: JSON.stringify({
+                identificador,
+                password,
+                captcha_id: loginCaptchaId,
+                captcha_codigo: loginCaptchaCodigo
+            })
         });
 
         const datos = await respuesta.json();
@@ -887,6 +898,7 @@ async function procesarLogin(identificador, password) {
     } catch (err) {
         errorLoginMsg.innerText = err.message;
         errorLoginMsg.classList.remove('hidden');
+        if (typeof cargarCaptchaUI === 'function') cargarCaptchaUI('login');
     } finally {
         btnEntrar.disabled = false;
         if (lblBtnEntrar) {
@@ -896,6 +908,45 @@ async function procesarLogin(identificador, password) {
         }
     }
 }
+
+// ============================================================================
+// CAPTCHA SVG INSTITUCIONAL (LOGIN Y EMPADRONAMIENTO)
+// ============================================================================
+async function cargarCaptchaUI(prefijo) {
+    const img = document.getElementById(`${prefijo}-captcha-img`);
+    const hiddenId = document.getElementById(`${prefijo}-captcha-id`);
+    const input = document.getElementById(`${prefijo}-captcha-input`);
+    if (!img || !hiddenId) return;
+
+    try {
+        const res = await fetch('/api/auth/captcha', { cache: 'no-store' });
+        const json = await res.json();
+        if (res.ok && json.ok && json.data) {
+            img.src = json.data.svg_data_uri;
+            hiddenId.value = json.data.captcha_id;
+            if (input) input.value = '';
+        }
+    } catch (err) {
+        console.error('Error cargando CAPTCHA:', err);
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    cargarCaptchaUI('login');
+    cargarCaptchaUI('reg');
+
+    const btnRefLogin = document.getElementById('btn-refresh-login-captcha');
+    if (btnRefLogin) btnRefLogin.addEventListener('click', () => cargarCaptchaUI('login'));
+
+    const btnRefReg = document.getElementById('btn-refresh-reg-captcha');
+    if (btnRefReg) btnRefReg.addEventListener('click', () => cargarCaptchaUI('reg'));
+
+    const btnIrReg = document.getElementById('btn-ir-a-registro');
+    if (btnIrReg) btnIrReg.addEventListener('click', () => cargarCaptchaUI('reg'));
+
+    const btnVolverLogin = document.getElementById('btn-volver-login');
+    if (btnVolverLogin) btnVolverLogin.addEventListener('click', () => cargarCaptchaUI('login'));
+});
 
 function iniciarSesionEnUI(usuario, token, permisos) {
     sesionActiva = { usuario, token, permisos };

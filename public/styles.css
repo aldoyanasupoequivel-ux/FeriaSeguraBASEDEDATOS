@@ -16088,3 +16088,93 @@ body.role-fiscalizador-mode .header-gob .btn-logout:hover {
         align-items: flex-start;
     }
 }
+
+/* ============================================================================
+   CAPTCHA SVG INSTITUCIONAL (LOGIN Y EMPADRONAMIENTO)
+   ============================================================================ */
+.fs-captcha-group {
+    margin: 10px 0 12px;
+    text-align: left;
+}
+
+.fs-captcha-label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 6px;
+}
+
+.fs-captcha-box {
+    display: grid;
+    grid-template-columns: 138px 46px 1fr;
+    align-items: stretch;
+    height: 46px;
+    border: 1.5px solid #CBD5E1;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #FFFFFF;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.fs-captcha-box:focus-within {
+    border-color: #0B315E;
+    box-shadow: 0 0 0 3px rgba(11, 49, 94, 0.12);
+}
+
+.fs-captcha-img-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #FFFFFF;
+    user-select: none;
+    overflow: hidden;
+}
+
+.fs-captcha-img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.fs-captcha-refresh {
+    border: none;
+    background: #0B315E;
+    color: #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.fs-captcha-refresh:hover {
+    background: #EA5E00;
+}
+
+.fs-captcha-refresh .ui-icon {
+    width: 18px;
+    height: 18px;
+}
+
+.fs-captcha-input {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    padding: 0 12px !important;
+    font-size: 0.95rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #0F172A !important;
+    background: #FFFFFF !important;
+    min-width: 0;
+}
+
+.fs-captcha-input::placeholder {
+    text-transform: none;
+    letter-spacing: normal;
+    font-weight: 500;
+    color: #94A3B8;
+}

@@ -7,6 +7,7 @@
 
 const express = require('express');
 const router = express.Router();
+const captchaService = require('../services/captchaService');
 const {
     registrarComerciante,
     existeDni,
@@ -182,6 +183,16 @@ router.get('/validar-dni/:dni', rateLimiterDni, async (req, res) => {
 // ----------------------------------------------------------------------------
 router.post('/registro', rateLimiterRegistro, async (req, res) => {
     try {
+        if (captchaService.debeExigirCaptcha(req.body)) {
+            const valCap = captchaService.validarCaptcha(req.body && req.body.captcha_id, req.body && req.body.captcha_codigo);
+            if (!valCap.ok) {
+                return res.status(400).json({
+                    ok: false,
+                    code: 'CAPTCHA_INVALIDO',
+                    error: valCap.error
+                });
+            }
+        }
         const resultado = await registrarComerciante(req.body);
 
         return res.status(201).json({
