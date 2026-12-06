@@ -56,17 +56,27 @@ function cargarVariablesEntorno() {
 
 cargarVariablesEntorno();
 
-// Configuracion segura del pool desde variables de entorno
-const poolConfig = {
-    host: process.env.PGHOST || '127.0.0.1',
-    port: parseInt(process.env.PGPORT, 10) || 5432,
-    database: process.env.PGDATABASE || 'feriasegura_test',
-    user: process.env.PGUSER || 'postgres',
-    password: String(process.env.PGPASSWORD || ''),
-    max: 10,
-    idleTimeoutMillis: 30000,
-    connectionTimeoutMillis: 5000
-};
+// Configuracion segura del pool desde variables de entorno (soporta DATABASE_URL en Render/Cloud)
+const poolConfig = process.env.DATABASE_URL
+    ? {
+        connectionString: process.env.DATABASE_URL,
+        ssl: (process.env.PGSSLMODE === 'require' || process.env.NODE_ENV === 'production')
+            ? { rejectUnauthorized: false }
+            : undefined,
+        max: 10,
+        idleTimeoutMillis: 30000,
+        connectionTimeoutMillis: 8000
+    }
+    : {
+        host: process.env.PGHOST || '127.0.0.1',
+        port: parseInt(process.env.PGPORT, 10) || 5432,
+        database: process.env.PGDATABASE || 'feriasegura_test',
+        user: process.env.PGUSER || 'postgres',
+        password: String(process.env.PGPASSWORD || ''),
+        max: 10,
+        idleTimeoutMillis: 30000,
+        connectionTimeoutMillis: 5000
+    };
 
 // Instancia singleton del pool de conexiones (inicialización perezosa para aislar pruebas unitarias)
 let pool = null;

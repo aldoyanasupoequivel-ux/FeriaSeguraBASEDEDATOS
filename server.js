@@ -1913,10 +1913,38 @@ app.get('/api/reportes/consolidado', requerirPermiso('DASHBOARD_CONSOLIDADO'), (
 
 app.use(errorHandlerMiddleware);
 
+async function inicializarEsquemaPostgreSQL() {
+    if (!process.env.DATABASE_URL || process.env.NODE_ENV === 'test') return;
+    try {
+        const fs = require('fs');
+        const dbConn = require('./src/db/connection');
+        const check = await dbConn.query("SELECT to_regclass('public.comerciantes') AS tabla");
+        if (check.rows && check.rows[0] && check.rows[0].tabla) {
+            console.log('[PG-INIT] Esquema PostgreSQL ya inicializado.');
+            return;
+        }
+        const dbDir = path.join(__dirname, 'database');
+        if (!fs.existsSync(dbDir)) return;
+        const archivos = fs.readdirSync(dbDir).filter(f => f.endsWith('.sql')).sort();
+        for (const archivo of archivos) {
+            const sql = fs.readFileSync(path.join(dbDir, archivo), 'utf8');
+            try {
+                await dbConn.query(sql);
+                console.log(`[PG-INIT] Script ejecutado: ${archivo}`);
+            } catch (errSql) {
+                console.warn(`[PG-INIT] Aviso en ${archivo}: ${errSql.message}`);
+            }
+        }
+    } catch (err) {
+        console.error('[PG-INIT] No se pudo inicializar PostgreSQL:', err.message);
+    }
+}
+
 // Iniciar servidor solo si es ejecutado directamente (permite importarlo en pruebas Jest)
 if (require.main === module) {
     const { validateSecurityConfig } = require('./src/config/securityConfig');
     validateSecurityConfig();
+    inicializarEsquemaPostgreSQL();
     app.listen(PORT, () => {
         console.log(`================================================================`);
         console.log(`SISTEMA FERIASEGURA AYACUCHO HUAMANGA (FSAH)`);

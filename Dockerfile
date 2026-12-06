@@ -22,6 +22,7 @@ COPY package.json server.js ./
 COPY src ./src
 COPY public ./public
 COPY docs ./docs
+COPY database ./database
 COPY imagenes ./imagenes
 
 RUN chown -R node:node /app
