@@ -798,11 +798,18 @@ document.addEventListener('DOMContentLoaded', () => {
                     mostrarNotificacion('Comerciante empadronado exitosamente.');
                     if (typeof cargarCaptchaUI === 'function') cargarCaptchaUI('reg');
 
-                    // Deslizar suavemente hacia arriba hasta la tarjeta de confirmación
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                    setTimeout(() => {
-                        regExitoBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    }, 80);
+                    // Deslizar suavemente hacia arriba hasta la tarjeta de confirmación (cubre contenedor interno y ventana)
+                    requestAnimationFrame(() => {
+                        if (seccionRegistro && typeof seccionRegistro.scrollTo === 'function') {
+                            seccionRegistro.scrollTo({ top: 0, behavior: 'smooth' });
+                        }
+                        const regScrollWrap = regExitoBox.closest('.fs-registro-stage, .registro-container, .fs-registro-body');
+                        if (regScrollWrap && typeof regScrollWrap.scrollTo === 'function') {
+                            regScrollWrap.scrollTo({ top: 0, behavior: 'smooth' });
+                        }
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                        regExitoBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    });
 
                     // Preconfigurar en el login
                     inputIdentificador.value = data.data.dni;
