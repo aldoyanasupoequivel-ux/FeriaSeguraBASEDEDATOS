@@ -16594,11 +16594,103 @@ body.role-fiscalizador-mode .header-gob .btn-logout:hover {
     color: #991B1B;
 }
 
-#modal-mi-perfil .modal-dialog {
-    width: min(600px, 94vw);
-    max-width: 600px;
+#modal-mi-perfil .modal-dialog,
+#modal-libro-reclamaciones .modal-dialog {
+    width: min(620px, 94vw);
+    max-width: 620px;
+    max-height: 90dvh;
     background: #FFFFFF;
     border-radius: 16px;
     overflow: hidden;
+    display: flex;
+    flex-direction: column;
     box-shadow: 0 24px 56px rgba(10, 34, 57, 0.35);
+}
+
+#modal-mi-perfil .modal-header,
+#modal-libro-reclamaciones .modal-header {
+    flex-shrink: 0;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+    gap: 12px;
+}
+
+#modal-mi-perfil .btn-close-modal,
+#modal-libro-reclamaciones .btn-close-modal {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.14);
+    color: #FFFFFF;
+    font-size: 1.55rem;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    margin-left: auto;
+    transition: background 0.15s ease;
+}
+
+#modal-mi-perfil .btn-close-modal:hover,
+#modal-libro-reclamaciones .btn-close-modal:hover {
+    background: #EA5E00;
+    border-color: #EA5E00;
+}
+
+#modal-mi-perfil form#form-mi-perfil {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    flex: 1 1 auto;
+}
+
+#modal-mi-perfil .modal-body,
+#modal-libro-reclamaciones .modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    max-height: none !important;
+    -webkit-overflow-scrolling: touch;
+}
+
+#modal-mi-perfil .modal-footer {
+    flex-shrink: 0;
+    padding: 12px 18px;
+    background: #F8FAFC;
+    border-top: 1px solid #E2E8F0;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.perfil-inline-error {
+    display: block;
+    margin-top: 5px;
+    color: #DC2626;
+    font-size: 0.78rem;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.input-error-inline {
+    border-color: #DC2626 !important;
+    background: #FEF2F2 !important;
+}
+
+@media (max-width: 560px) {
+    #modal-mi-perfil .modal-footer {
+        flex-direction: row;
+        justify-content: stretch;
+    }
+    #modal-mi-perfil .modal-footer button {
+        flex: 1 1 0;
+        min-height: 44px;
+    }
 }

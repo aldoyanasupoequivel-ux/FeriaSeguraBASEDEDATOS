@@ -1393,7 +1393,21 @@ function inicializarModalEditarUsuarioSa() {
                 await cargarDirectorioServidores();
                 cargarDashboardMetricasSuperadmin();
             } catch (err) {
-                mostrarNotificacion(err.message, true);
+                const msg = err.message || 'Error al actualizar el perfil.';
+                if (msg.toLowerCase().includes('contraseña')) {
+                    const errPass = document.getElementById('perfil-pass-error');
+                    const inpPass = document.getElementById('perfil-pass-actual');
+                    if (errPass) {
+                        errPass.innerText = msg;
+                        errPass.classList.remove('hidden');
+                    }
+                    if (inpPass) {
+                        inpPass.classList.add('input-error-inline');
+                        inpPass.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                } else {
+                    mostrarNotificacion(msg, true);
+                }
             } finally {
                 if (btnGuardar) btnGuardar.disabled = false;
             }
@@ -7846,6 +7860,12 @@ function inicializarMenuUsuarioYPerfil() {
                 document.getElementById('perfil-email').value = p.email || '';
                 document.getElementById('perfil-pass-actual').value = '';
                 document.getElementById('perfil-pass-nueva').value = '';
+                const errPassOpen = document.getElementById('perfil-pass-error');
+                if (errPassOpen) {
+                    errPassOpen.innerText = '';
+                    errPassOpen.classList.add('hidden');
+                }
+                document.getElementById('perfil-pass-actual')?.classList.remove('input-error-inline');
 
                 const boxCom = document.getElementById('perfil-campos-comerciante');
                 const boxFunc = document.getElementById('perfil-campos-funcionario');
@@ -7878,6 +7898,13 @@ function inicializarMenuUsuarioYPerfil() {
             e.preventDefault();
             if (!sesionActiva || !sesionActiva.token) return;
             const btnGuardar = document.getElementById('btn-guardar-perfil');
+            const errPassEl = document.getElementById('perfil-pass-error');
+            const inputPassActual = document.getElementById('perfil-pass-actual');
+            if (errPassEl) {
+                errPassEl.innerText = '';
+                errPassEl.classList.add('hidden');
+            }
+            if (inputPassActual) inputPassActual.classList.remove('input-error-inline');
             if (btnGuardar) btnGuardar.disabled = true;
 
             try {
@@ -7921,7 +7948,21 @@ function inicializarMenuUsuarioYPerfil() {
                 mostrarNotificacion(json.mensaje || 'Perfil actualizado correctamente.');
                 cerrarModalPerfil();
             } catch (err) {
-                mostrarNotificacion(err.message, true);
+                const msg = err.message || 'Error al actualizar el perfil.';
+                if (msg.toLowerCase().includes('contraseña')) {
+                    const errPass = document.getElementById('perfil-pass-error');
+                    const inpPass = document.getElementById('perfil-pass-actual');
+                    if (errPass) {
+                        errPass.innerText = msg;
+                        errPass.classList.remove('hidden');
+                    }
+                    if (inpPass) {
+                        inpPass.classList.add('input-error-inline');
+                        inpPass.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                } else {
+                    mostrarNotificacion(msg, true);
+                }
             } finally {
                 if (btnGuardar) btnGuardar.disabled = false;
             }
