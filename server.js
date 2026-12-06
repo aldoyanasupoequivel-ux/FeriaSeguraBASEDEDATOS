@@ -455,7 +455,7 @@ app.put('/api/superadmin/usuarios/:id', requerirPermiso('USUARIOS_GESTIONAR'), a
         }
 
         if (nueva_password && String(nueva_password).trim().length >= 6) {
-            usuario.password_hash = await passwordService.hashPassword(String(nueva_password).trim());
+            usuario.password_hash = await passwordService.hashearPassword(String(nueva_password).trim());
         }
 
         // Actualizar perfil asociado (funcionario o comerciante)
@@ -1940,7 +1940,7 @@ async function inicializarEsquemaPostgreSQL() {
         const sinHash = await dbConn.query("SELECT id_usuario, identificador, password_hash FROM usuarios WHERE password_hash IS NOT NULL AND password_hash NOT LIKE 'scrypt$%'");
         if (sinHash.rows && sinHash.rows.length > 0) {
             for (const row of sinHash.rows) {
-                const hashed = await passwordService.hashPassword(String(row.password_hash));
+                const hashed = await passwordService.hashearPassword(String(row.password_hash));
                 await dbConn.query('UPDATE usuarios SET password_hash = $1 WHERE id_usuario = $2', [hashed, row.id_usuario]);
             }
             console.log(`[PG-INIT] ${sinHash.rows.length} cuenta(s) semilla migradas a hash scrypt$.`);
