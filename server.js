@@ -1920,21 +1920,30 @@ async function inicializarEsquemaPostgreSQL() {
         const fs = require('fs');
         const dbConn = require('./src/db/connection');
         const check = await dbConn.query("SELECT to_regclass('public.comerciantes') AS tabla");
-        if (check.rows && check.rows[0] && check.rows[0].tabla) {
-            console.log('[PG-INIT] Esquema PostgreSQL ya inicializado.');
-            return;
-        }
-        const dbDir = path.join(__dirname, 'database');
-        if (!fs.existsSync(dbDir)) return;
-        const archivos = fs.readdirSync(dbDir).filter(f => f.endsWith('.sql')).sort();
-        for (const archivo of archivos) {
-            const sql = fs.readFileSync(path.join(dbDir, archivo), 'utf8');
-            try {
-                await dbConn.query(sql);
-                console.log(`[PG-INIT] Script ejecutado: ${archivo}`);
-            } catch (errSql) {
-                console.warn(`[PG-INIT] Aviso en ${archivo}: ${errSql.message}`);
+        if (!check.rows || !check.rows[0] || !check.rows[0].tabla) {
+            const dbDir = path.join(__dirname, 'database');
+            if (fs.existsSync(dbDir)) {
+                const archivos = fs.readdirSync(dbDir).filter(f => f.endsWith('.sql')).sort();
+                for (const archivo of archivos) {
+                    const sql = fs.readFileSync(path.join(dbDir, archivo), 'utf8');
+                    try {
+                        await dbConn.query(sql);
+                        console.log(`[PG-INIT] Script ejecutado: ${archivo}`);
+                    } catch (errSql) {
+                        console.warn(`[PG-INIT] Aviso en ${archivo}: ${errSql.message}`);
+                    }
+                }
             }
+        }
+
+        // Migrar automáticamente contraseñas semilla en texto plano a hash OWASP scrypt$ (requerido en producción)
+        const sinHash = await dbConn.query("SELECT id_usuario, identificador, password_hash FROM usuarios WHERE password_hash IS NOT NULL AND password_hash NOT LIKE 'scrypt$%'");
+        if (sinHash.rows && sinHash.rows.length > 0) {
+            for (const row of sinHash.rows) {
+                const hashed = await passwordService.hashPassword(String(row.password_hash));
+                await dbConn.query('UPDATE usuarios SET password_hash = $1 WHERE id_usuario = $2', [hashed, row.id_usuario]);
+            }
+            console.log(`[PG-INIT] ${sinHash.rows.length} cuenta(s) semilla migradas a hash scrypt$.`);
         }
     } catch (err) {
         console.error('[PG-INIT] No se pudo inicializar PostgreSQL:', err.message);
