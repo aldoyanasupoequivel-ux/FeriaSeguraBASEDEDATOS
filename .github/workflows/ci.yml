@@ -1,0 +1,48 @@
+name: CI/CD — FeriaSegura Ayacucho Huamanga
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test-and-security:
+    name: Pruebas Unitarias, Cobertura y Auditoría SAST
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Instalar dependencias limpias
+        run: npm ci
+
+      - name: Verificar sintaxis JavaScript (Backend y Frontend)
+        run: |
+          node -c server.js
+          node -c public/app.js
+
+      - name: Ejecutar pruebas unitarias y cobertura (Jest + pruebas.js)
+        run: npm test
+
+      - name: Auditoría de vulnerabilidades en dependencias (npm audit)
+        run: npm audit --audit-level=high
+
+  docker-build:
+    name: Validar Imagen Docker Multi-Stage
+    runs-on: ubuntu-latest
+    needs: test-and-security
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Construir imagen Docker multi-stage
+        run: docker build -t feriasegura-huamanga:ci .

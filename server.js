@@ -493,6 +493,42 @@ app.get('/api/salud', (req, res) => {
     });
 });
 
+// 7.b Documentación viva OpenAPI 3.0 y Swagger UI (/api/openapi.json y /api-docs)
+app.get('/api/openapi.json', (req, res) => {
+    return res.sendFile(path.join(__dirname, 'docs', 'openapi.json'));
+});
+
+app.get('/api-docs', (req, res) => {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    return res.send(`<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API Docs (OpenAPI 3.0) — FeriaSegura Huamanga</title>
+  <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css">
+  <style>
+    body { margin: 0; background: #F8FAFC; }
+    .topbar { background: #0B315E !important; }
+  </style>
+</head>
+<body>
+  <div id="swagger-ui"></div>
+  <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+  <script>
+    window.onload = function () {
+      SwaggerUIBundle({
+        url: '/api/openapi.json',
+        dom_id: '#swagger-ui',
+        deepLinking: true,
+        presets: [SwaggerUIBundle.presets.apis]
+      });
+    };
+  </script>
+</body>
+</html>`);
+});
+
 // Helper: Resolver de forma estricta y aislada el id_comerciante único de cada ciudadano autenticado (soporta miles de usuarios sin colisión)
 function resolverIdComercianteAutenticado(usuario) {
     if (!usuario) return null;

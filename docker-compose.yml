@@ -18,6 +18,25 @@ services:
       timeout: 5s
       retries: 5
 
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: feriasegura_app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: 3000
+      DATABASE_URL: ${DATABASE_URL:-postgres://postgres:postgrespassword2026@postgres:5432/feriasegura_db}
+      AUTH_TOKEN_SECRET: ${AUTH_TOKEN_SECRET:-cambia_este_secreto_en_produccion_min_32_chars}
+      QR_HMAC_SECRET: ${QR_HMAC_SECRET:-cambia_este_secreto_qr_en_produccion_min_32_chars}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
+
 volumes:
   pgdata:
     driver: local

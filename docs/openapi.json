@@ -1,0 +1,202 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "FeriaSegura Ayacucho Huamanga (FSAH) API",
+    "version": "1.0.0",
+    "description": "API REST institucional de la Municipalidad Provincial de Huamanga para gestión de ferias temporales, catastro 2x2 m, empadronamiento por DNI, reservas concurrentes, recaudación TUPA, credenciales PDF con QR HMAC-SHA256, fiscalización móvil y gobernanza ACL."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3000",
+      "description": "Servidor Local"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "HMAC-SHA256 Token"
+      }
+    }
+  },
+  "tags": [
+    { "name": "Salud", "description": "Estado y monitoreo de la API" },
+    { "name": "Autenticación", "description": "Login unificado (DNI / Código Institucional) y cierre de sesión" },
+    { "name": "Superadmin & ACL", "description": "Matriz dinámica ACL, directorio de usuarios, métricas y auditoría" },
+    { "name": "Catastro", "description": "Ferias municipales, vías y puestos reglamentarios 2x2 m" },
+    { "name": "Comerciantes & Reservas", "description": "Empadronamiento ciudadano y reservas concurrentes (1 por DNI)" },
+    { "name": "Pagos TUPA & Credencial PDF", "description": "Carga/conciliación de vouchers y emisión de Ficha PDF con QR" },
+    { "name": "Fiscalización & Reportes", "description": "Escaneo QR en campo, actas de infracción y reporte consolidado" }
+  ],
+  "paths": {
+    "/api/salud": {
+      "get": {
+        "tags": ["Salud"],
+        "summary": "Verificar estado de salud de la API",
+        "responses": { "200": { "description": "API operativa" } }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": ["Autenticación"],
+        "summary": "Iniciar sesión por DNI (8 dígitos) o Código Institucional (ADM/FIS/superadmin)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["identificador", "password"],
+                "properties": {
+                  "identificador": { "type": "string", "example": "45871234" },
+                  "password": { "type": "string", "example": "Muni2026#" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Autenticación exitosa con token firmado HMAC-SHA256" },
+          "401": { "description": "Credenciales inválidas" }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "tags": ["Autenticación"],
+        "summary": "Revocar token de sesión activo",
+        "security": [{ "BearerAuth": [] }],
+        "responses": { "200": { "description": "Sesión cerrada y token revocado" } }
+      }
+    },
+    "/api/acl/matriz": {
+      "get": {
+        "tags": ["Superadmin & ACL"],
+        "summary": "Consultar matriz dinámica de permisos por rol",
+        "security": [{ "BearerAuth": [] }],
+        "responses": { "200": { "description": "Matriz ACL actual" } }
+      }
+    },
+    "/api/superadmin/dashboard-metricas": {
+      "get": {
+        "tags": ["Superadmin & ACL"],
+        "summary": "Obtener métricas ejecutivas, series semanales, seguridad e infraestructura",
+        "security": [{ "BearerAuth": [] }],
+        "responses": { "200": { "description": "Métricas consolidadas" } }
+      }
+    },
+    "/api/superadmin/usuarios": {
+      "get": {
+        "tags": ["Superadmin & ACL"],
+        "summary": "Listar y buscar usuarios/servidores por DNI, código, nombre o rol",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" } },
+          { "name": "rol", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "Lista de cuentas del sistema" } }
+      }
+    },
+    "/api/superadmin/usuarios/{id}": {
+      "put": {
+        "tags": ["Superadmin & ACL"],
+        "summary": "Editar identificador, perfil, rol, estado o contraseña de cualquier cuenta",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": { "200": { "description": "Cuenta actualizada y auditada" } }
+      }
+    },
+    "/api/auditoria": {
+      "get": {
+        "tags": ["Superadmin & ACL"],
+        "summary": "Consultar bitácora inmutable de auditoría de seguridad",
+        "security": [{ "BearerAuth": [] }],
+        "responses": { "200": { "description": "Registros de auditoría" } }
+      }
+    },
+    "/api/catastro/ferias": {
+      "get": {
+        "tags": ["Catastro"],
+        "summary": "Listar ferias municipales registradas",
+        "responses": { "200": { "description": "Listado de ferias" } }
+      },
+      "post": {
+        "tags": ["Catastro"],
+        "summary": "Registrar nueva feria municipal",
+        "security": [{ "BearerAuth": [] }],
+        "responses": { "201": { "description": "Feria creada" } }
+      }
+    },
+    "/api/catastro/puestos": {
+      "get": {
+        "tags": ["Catastro"],
+        "summary": "Listar puestos catastrados (2x2 m) con estado y titular asignado",
+        "responses": { "200": { "description": "Listado de puestos" } }
+      }
+    },
+    "/api/comerciantes/registro": {
+      "post": {
+        "tags": ["Comerciantes & Reservas"],
+        "summary": "Empadronar nuevo comerciante con DNI único de 8 dígitos",
+        "responses": { "201": { "description": "Comerciante empadronado" } }
+      }
+    },
+    "/api/reservas": {
+      "post": {
+        "tags": ["Comerciantes & Reservas"],
+        "summary": "Reservar puesto disponible (regla anti-acaparamiento 1 por DNI)",
+        "security": [{ "BearerAuth": [] }],
+        "responses": { "201": { "description": "Reserva creada con plazo de 24h" } }
+      }
+    },
+    "/api/pagos": {
+      "post": {
+        "tags": ["Pagos TUPA & Credencial PDF"],
+        "summary": "Adjuntar comprobante/voucher de pago de tasa TUPA",
+        "security": [{ "BearerAuth": [] }],
+        "responses": { "201": { "description": "Voucher enviado a conciliación" } }
+      }
+    },
+    "/api/credenciales/{id_reserva}/pdf": {
+      "get": {
+        "tags": ["Pagos TUPA & Credencial PDF"],
+        "summary": "Descargar Ficha Municipal Oficial en PDF con código QR firmado HMAC-SHA256",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          { "name": "id_reserva", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Archivo PDF oficial" },
+          "403": { "description": "Pago TUPA no validado o acceso no autorizado" }
+        }
+      }
+    },
+    "/api/fiscalizacion/validar-qr": {
+      "post": {
+        "tags": ["Fiscalización & Reportes"],
+        "summary": "Validar firma criptográfica HMAC-SHA256 de una credencial en campo",
+        "security": [{ "BearerAuth": [] }],
+        "responses": { "200": { "description": "Resultado de verificación" } }
+      }
+    },
+    "/api/infracciones": {
+      "post": {
+        "tags": ["Fiscalización & Reportes"],
+        "summary": "Registrar acta de infracción con evidencia fotográfica",
+        "security": [{ "BearerAuth": [] }],
+        "responses": { "201": { "description": "Acta registrada" } }
+      }
+    },
+    "/api/reportes/consolidado": {
+      "get": {
+        "tags": ["Fiscalización & Reportes"],
+        "summary": "Obtener reporte analítico consolidado de ocupación, recaudación y fiscalización",
+        "security": [{ "BearerAuth": [] }],
+        "responses": { "200": { "description": "Reporte consolidado" } }
+      }
+    }
+  }
+}
