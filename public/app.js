@@ -7781,7 +7781,51 @@ document.addEventListener('DOMContentLoaded', () => {
     inicializarBannerCookies();
     inicializarLibroReclamaciones();
     inicializarMenuUsuarioYPerfil();
+    inicializarTabsComerciante();
 });
+
+function inicializarTabsComerciante() {
+    const tabs = document.querySelectorAll('.com-view-tab[data-com-tab]');
+    if (!tabs.length) return;
+
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            const cual = tab.getAttribute('data-com-tab');
+            if (cual === 'reclamos') {
+                const btnRec = document.querySelector('.btn-abrir-libro-reclamaciones');
+                if (btnRec) btnRec.click();
+                return;
+            }
+
+            tabs.forEach(t => t.classList.toggle('active', t === tab));
+
+            if (cual === 'ferias') {
+                const vistaCat = document.getElementById('comerciante-view-catalogo');
+                const vistaMapa = document.getElementById('comerciante-view-mapa');
+                if (vistaCat) vistaCat.classList.remove('hidden');
+                if (vistaMapa) vistaMapa.classList.add('hidden');
+                if (typeof cargarFeriasDisponiblesComerciante === 'function') {
+                    cargarFeriasDisponiblesComerciante();
+                }
+            } else if (cual === 'reserva') {
+                const bannerExito = document.getElementById('banner-exito-reserva-cat');
+                const bannerActiva = document.getElementById('banner-reserva-activa-comerciante');
+                if (reservaActivaComercianteCache) {
+                    const objetivo = (bannerExito && !bannerExito.classList.contains('hidden'))
+                        ? bannerExito
+                        : bannerActiva;
+                    if (objetivo && !objetivo.classList.contains('hidden')) {
+                        objetivo.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    } else if (typeof abrirModalPagoTupa === 'function') {
+                        abrirModalPagoTupa();
+                    }
+                } else {
+                    mostrarNotificacion('Aún no tienes una reserva activa. Selecciona una feria en "Ferias y Mapa" para elegir tu puesto.');
+                }
+            }
+        });
+    });
+}
 
 // ============================================================================
 // MENÚ DE 3 RAYITAS EN CABECERA (SOLO AL CLIC) Y MODAL "MI PERFIL"
