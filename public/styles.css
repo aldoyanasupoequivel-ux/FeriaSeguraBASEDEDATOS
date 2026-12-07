@@ -16531,9 +16531,18 @@ body.role-fiscalizador-mode .header-gob .btn-logout:hover {
     border-radius: 12px;
     padding: 6px;
     box-shadow: 0 18px 40px rgba(10, 34, 57, 0.24);
-    z-index: 10060;
+    z-index: 10095;
     transform-origin: top right;
     animation: fsDropdownSlideDown 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Asegurar que el menú desplegable nunca quede recortado por el header del Fiscalizador */
+.header-gob,
+body.role-fiscalizador-mode .header-gob,
+.header-gob .header-inner,
+body.role-fiscalizador-mode .header-gob .header-inner {
+    overflow: visible !important;
+    z-index: 10040 !important;
 }
 
 @keyframes fsDropdownSlideDown {
