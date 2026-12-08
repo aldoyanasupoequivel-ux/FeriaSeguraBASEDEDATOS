@@ -16808,3 +16808,63 @@ body.role-fiscalizador-mode .header-gob .header-inner {
         color: #FFFFFF !important;
     }
 }
+
+/* ============================================================================
+   MÓVIL: MOSTRAR TARJETAS INFORMATIVAS Y LIBRO DE RECLAMACIONES DEBAJO DEL LOGIN
+   ============================================================================ */
+@media (max-width: 960px) {
+    .fs-login-stage {
+        height: auto !important;
+        min-height: 100dvh !important;
+        overflow-y: auto !important;
+        display: flex !important;
+        flex-direction: column !important;
+    }
+
+    .fs-login-shell {
+        display: flex !important;
+        flex-direction: column !important;
+        height: auto !important;
+        min-height: 0 !important;
+    }
+
+    .fs-login-hero {
+        display: flex !important;
+        flex-direction: column !important;
+        padding: 20px 16px 96px !important;
+        min-height: auto !important;
+    }
+
+    .fs-hero-copy {
+        text-align: center;
+        margin-bottom: 16px;
+    }
+
+    .fs-hero-title {
+        font-size: 1.55rem !important;
+    }
+
+    .fs-hero-subtitle {
+        font-size: 0.9rem !important;
+    }
+
+    .fs-feature-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+        width: 100% !important;
+    }
+
+    .fs-feature-card {
+        padding: 14px 10px !important;
+        min-height: 138px !important;
+    }
+
+    .fs-feature-title {
+        font-size: 0.88rem !important;
+    }
+
+    .fs-feature-desc {
+        font-size: 0.74rem !important;
+    }
+}
