@@ -1,70 +1,109 @@
-# FeriaSegura Huamanga (FSH)
-**Sistema de Gestión, Carga Eléctrica y Fiscalización QR para Ferias Municipales**  
-*Curso:* Construcción y Evolución de Software (Semestre 2026-II)  
-*Municipalidad Provincial de Huamanga - Ayacucho, Perú*
+# Guía de Inicio y Trabajo en Equipo (Con Antigravity) — FeriaSegura IS-382 (Grupo 10)
+
+**Repositorio oficial:** https://github.com/aldoyanasupoequivel-ux/FeriaSeguraBASEDEDATOS.git  
+**Documentos clave del equipo:**
+- Distribución del informe (25 secciones): `docs/DISTRIBUCION_INFORME_IS382_GRUPO10.md`
+- Guion de sustentación (8 bloques): `docs/GUION_SUSTENTACION_IS382_GRUPO10.md`
+- Comandos de prueba JSON/XML y ACID: `docs/GUIA_PRUEBAS_IS382_GRUPO10.md`
 
 ---
 
-## 👥 Equipo de Desarrollo (Scrum)
-* **Aldo Marcos Yanasupo Esquivel** (`AE`) - Product Owner / Developer
-* **Jhover Erickson Vasquez Quispe** (`JQ`) - Scrum Master / Developer
-* **Edson Huaman Huacre** (`EH`) - Developer
-* **Erik Hernando Ayala Cisneros** (`EC`) - Developer
+## 1. Requisitos previos en tu PC (Windows)
+1. **Node.js 18+** (`node -v`) y **Git** (`git --version`).
+2. **SQL Server** (Developer o Express) + **SSMS** (SQL Server Management Studio).
+3. **Antigravity** abierto en la carpeta del proyecto clonado.
 
 ---
 
-## 🚀 Alcance del Sprint 1 (Entregable Actual)
+## 2. Clonar el repositorio e instalar dependencias
+Abre PowerShell o la terminal de Antigravity y ejecuta:
 
-### 📌 Historias e Incidencias Cubiertas:
-* **`FSH-7`**: Configuración del repositorio base, contenedor Docker con PostgreSQL y suite de pruebas unitarias.
-* **`FSH-28`**: Modelo de Base de Datos relacional en PostgreSQL con esquema `auth_acl` y `feria_core`, migraciones, RLS y tests de inmutabilidad.
-* **`FSH-24`**: Inicio de sesión unificado de Comerciante empadronado con DNI (8 dígitos) y contraseña.
-* **`FSH-22`**: Inicio de sesión unificado de funcionarios municipales (Fiscalizador de Serenazgo, Administrador MPH, Tesorería, Defensa Civil).
-* **`FSH-10` / `FSH-36`**: Validación de formato, unicidad y empadronamiento de comerciantes con DNI único.
-
----
-
-## 🏛️ Aplicación de Principios de Ingeniería de Software
-
-### 1. Principios SOLID
-* **S (Single Responsibility Principle):**
-  * `ValidadorDni`: Su única responsabilidad es verificar que el DNI cumpla la regla de 8 dígitos numéricos peruanos.
-  * `ControladorAccesoACL`: Su única responsabilidad es administrar la matriz de roles y evaluar si un usuario tiene permisos sobre un recurso.
-  * `AlmacenUsuarios`: Su única responsabilidad es la persistencia en memoria y búsqueda de usuarios.
-  * `ServicioAutenticacion`: Su única responsabilidad es orquestar el flujo de autenticación y empadronamiento.
-* **D (Dependency Inversion Principle):**
-  * El servicio de autenticación recibe por inyección de dependencias el almacén y el evaluador ACL, sin acoplamiento rígido.
-
-### 2. Control de Acceso Centralizado con ACL (Access Control List)
-* **Eliminación de la selección manual de roles:** El usuario no clasifica su rol en la UI (lo cual representaba un riesgo de seguridad y mala práctica de UX). Existe un **único formulario de acceso** que acepta DNI o usuario institucional.
-* **Determinación automática y permisos por ACL:** Al autenticar la identidad y contraseña, el sistema consulta el catálogo de roles y permisos (alineado con `auth_acl.roles` y `auth_acl.permisos` de la base de datos PostgreSQL) y autoriza únicamente las acciones correspondientes a cada perfil:
-  * **Comerciante:** Postulación, consulta de cuadrícula, reserva de puestos, declaración de artefactos eléctricos y comprobantes TUPA.
-  * **Fiscalizador:** Escaneo de credenciales QR y registro de actas de infracción en campo.
-  * **Administrador MPH:** Administración total de catastro, ferias, sectores y usuarios.
-
-### 3. TDD (Test-Driven Development)
-* Suite de **15 pruebas unitarias automatizadas** (`pruebas.js`) ejecutables con el motor nativo de Node.js.
-* Cobertura de caminos felices, casos borde, reglas de unicidad y evaluación estricta de permisos ACL.
-* **100% de pruebas en verde cumpliendo la Definition of Done (DoD).**
-
----
-
-## 💻 Instrucciones de Uso y Ejecución
-
-### 1. Ejecutar las Pruebas Unitarias (TDD)
-```bash
-npm test
-# o directamente:
-node pruebas.js
-```
-
-### 2. Ver la Interfaz Web (Portal de Acceso Centralizado)
-Simplemente abre el archivo **`index.html`** en cualquier navegador web o ejecuta en PowerShell:
 ```powershell
-Start-Process index.html
+git clone https://github.com/aldoyanasupoequivel-ux/FeriaSeguraBASEDEDATOS.git
+cd FeriaSeguraBASEDEDATOS
+npm install
 ```
 
-### 3. Credenciales Demo de Prueba (para evaluación y sustentación):
-* **Comerciante Empadronado:** DNI `45871234` | Clave: `123456`
-* **Fiscalizador de Serenazgo:** Usuario: `fiscalizador` | Clave: `123456`
-* **Administrador MPH:** Usuario: `admin` | Clave: `admin123`
+---
+
+## 3. Levantar `FeriaSeguraDB` en tu propio SQL Server / SSMS
+
+### Paso A: Habilitar TCP/IP (solo se hace una vez en tu PC)
+1. Abre **Administrador de configuración de SQL Server** (*SQL Server Configuration Manager*).
+2. En **Configuración de red de SQL Server** → **Protocolos de tu instancia** → clic derecho en **TCP/IP** → **Habilitar**.
+3. En **Servicios de SQL Server**:
+   - Inicia **SQL Server Browser** (si tu servidor tiene instancia nombrada como `TU_PC\SQLEXPRESS` o `TU_PC\INSTANCIA`).
+   - **Reinicia** el servicio principal de **SQL Server**.
+
+### Paso B: Ejecutar los scripts T-SQL
+Abre **SSMS** con tu usuario `sa` y ejecuta en orden los scripts de la carpeta `database/sqlserver/`:
+1. `01_crear_bd_y_esquemas.sql`
+2. `02_tablas_y_restricciones.sql`
+3. `03_datos_iniciales.sql`
+4. `04_vistas_y_funciones.sql`
+5. `05_procedimientos_transaccionales.sql`
+6. `06_integracion_xml_json.sql`
+7. `07_auditoria_y_triggers.sql`
+8. `08_seguridad_roles_permisos.sql`
+9. `09_backup_y_restore.sql` *(crea los respaldos `FULL`, `DIFF` y `LOG`)*
+10. `10_mantenimiento_y_diagnostico.sql` *(integridad, estadísticas y plan de ejecución)*
+
+*(Opcional: también puedes ejecutar del `01` al `08` en un solo paso con `.\database\sqlserver\instalar_bd.ps1 -Server "TU_SERVIDOR"`).*
+
+---
+
+## 4. Configurar tu `.env` local y encender el sistema
+1. Crea tu archivo `.env` a partir de la plantilla:
+   ```powershell
+   copy .env.example .env
+   ```
+2. Edita `.env` y coloca el nombre de **tu** servidor SQL Server (el mismo que ves al abrir SSMS):
+   ```env
+   PORT=3000
+   NODE_ENV=development
+   DB_SERVER=TU_PC\TU_INSTANCIA
+   DB_DATABASE=FeriaSeguraDB
+   DB_USER=superadmin_login
+   DB_PASSWORD="Super#2026!"
+   DB_ENCRYPT=true
+   DB_TRUST_SERVER_CERTIFICATE=true
+   ```
+   > **Importante:** Mantén las **comillas dobles** en `DB_PASSWORD="Super#2026!"` para que el símbolo `#` no se corte como comentario.
+3. Inicia el sistema:
+   ```powershell
+   npm start
+   ```
+4. Verifica en tu navegador:
+   - Interfaz web: `http://localhost:3000`
+   - API REST en JSON: `http://localhost:3000/api/v1/health`
+   - API REST en XML: `http://localhost:3000/api/v1/health?formato=xml`
+   - Padrón nativo XML: `http://localhost:3000/api/v1/integracion/padron?formato=xml`
+
+### Cuentas de prueba en la web (`http://localhost:3000`)
+- `SUPERADMIN`: `superadmin` / `Admin2026#`
+- `ADMIN_MUNICIPAL`: `ADM-2026-01` / `Muni2026#`
+- `FISCALIZADOR`: `FIS-2026-05` / `Muni2026#`
+- `COMERCIANTE`: `45871234` / `Muni2026#`
+
+---
+
+## 5. Cómo trabajar tu parte con Antigravity y Git
+1. **Antes de empezar cada sesión**, actualiza tu copia local:
+   ```powershell
+   git pull origin main
+   ```
+2. **Trabaja en tu propia rama** para evitar conflictos:
+   ```powershell
+   git checkout -b informe/tu-nombre
+   ```
+3. **Qué pedirle a Antigravity** (abre la carpeta del proyecto en Antigravity y dale contexto claro):
+   - *"Lee `docs/DISTRIBUCION_INFORME_IS382_GRUPO10.md` y `docs/GUION_SUSTENTACION_IS382_GRUPO10.md`. Soy [Tu Nombre] y quiero redactar mis secciones / preparar mis capturas y consultas SQL de prueba."*
+4. **Reglas del repositorio:**
+   - **Nunca subas `.env` ni `node_modules/`** (ya están ignorados en `.gitignore`).
+   - **No modifiques** `database/sqlserver/01_` a `10_` ni `src/config/sqlServerPool.js` sin coordinar antes con el grupo.
+   - Sube tus avances con commits claros:
+     ```powershell
+     git add .
+     git commit -m "docs(informe): avance secciones de [Tu Nombre]"
+     git push -u origin informe/tu-nombre
+     ```
