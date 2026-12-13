@@ -87,23 +87,13 @@ Abre **SSMS** con tu usuario `sa` y ejecuta en orden los scripts de la carpeta `
 
 ---
 
-## 5. Cómo trabajar tu parte con Antigravity y Git
+## 5. Cómo trabajar tu parte con Antigravity
 1. **Antes de empezar cada sesión**, actualiza tu copia local:
    ```powershell
    git pull origin main
    ```
-2. **Trabaja en tu propia rama** para evitar conflictos:
-   ```powershell
-   git checkout -b informe/tu-nombre
-   ```
-3. **Qué pedirle a Antigravity** (abre la carpeta del proyecto en Antigravity y dale contexto claro):
+2. **Qué pedirle a Antigravity** (abre la carpeta del proyecto en Antigravity y dale contexto claro):
    - *"Lee `docs/DISTRIBUCION_INFORME_IS382_GRUPO10.md` y `docs/GUION_SUSTENTACION_IS382_GRUPO10.md`. Soy [Tu Nombre] y quiero redactar mis secciones / preparar mis capturas y consultas SQL de prueba."*
-4. **Reglas del repositorio:**
-   - **Nunca subas `.env` ni `node_modules/`** (ya están ignorados en `.gitignore`).
+3. **Reglas importantes:**
    - **No modifiques** `database/sqlserver/01_` a `10_` ni `src/config/sqlServerPool.js` sin coordinar antes con el grupo.
-   - Sube tus avances con commits claros:
-     ```powershell
-     git add .
-     git commit -m "docs(informe): avance secciones de [Tu Nombre]"
-     git push -u origin informe/tu-nombre
-     ```
+   - Comparte tus avances del informe y capturas directamente para la revisión continua del equipo.
