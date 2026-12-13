@@ -1,166 +1,87 @@
-// ============================================================================
-// CONEXION A BASE DE DATOS POSTGRESQL (POOL DE CONEXIONES)
-// Historia: FSAH-6 (HU-03) | Subtarea: FSAH-15
-// Modulo: Empadronamiento Digital Ciudadano
-// ============================================================================
+const { sql, getPool } = require('../config/sqlServerPool');
 
-const fs = require('fs');
-const path = require('path');
-const { Pool } = require('pg');
+function traducirSqlServer(text) {
+  let tsql = text.trim();
+  // Prefijar esquemas oficiales de FeriaSeguraDB cuando no estén calificados
+  tsql = tsql.replace(/(?<!\.)\b(comerciantes|reservas|pagos_tupa|actas_infraccion|infracciones_catalogo)\b/gi, 'operaciones.$1');
+  tsql = tsql.replace(/(?<!\.)\b(usuarios|roles|permisos|matriz_acl_rol|funcionarios_perfil)\b/gi, 'seguridad.$1');
+  tsql = tsql.replace(/(?<!\.)\b(ferias|vias|sectores|puestos)\b/gi, 'catastro.$1');
+  tsql = tsql.replace(/(?<!\.)\b(auditoria_seguridad|auditoria_operaciones)\b/gi, 'auditoria.$1');
+  // Traducir RETURNING ... al final de INSERT -> OUTPUT INSERTED.* antes de VALUES
+  const returningMatch = tsql.match(/\bRETURNING\s+(.+?);?$/i);
+  if (returningMatch && /^INSERT\s+INTO/i.test(tsql)) {
+    tsql = tsql.replace(/\bRETURNING\s+.+;?$/i, '').trim();
+    tsql = tsql.replace(/\bVALUES\b/i, 'OUTPUT INSERTED.* VALUES');
+  }
+  // Idiomas básicos PG -> T-SQL
+  tsql = tsql.replace(/\bLIMIT\s+(\d+)\b/gi, '');
+  tsql = tsql.replace(/\bTRUE\b/gi, '1').replace(/\bFALSE\b/gi, '0');
+  return tsql;
+}
 
-// Carga nativa de variables de entorno (Node.js v20.6.0+) con fallback robusto
-// Evita dependencias externas innecesarias como dotenv
-function cargarVariablesEntorno() {
-    // Buscar .env tanto en cwd como relativo al archivo actual
-    const posiblesRutas = [
-        path.resolve(process.cwd(), '.env'),
-        path.resolve(__dirname, '../../.env')
-    ];
+async function ejecutarConsulta(target, text, params = []) {
+  const clean = text.trim().toUpperCase();
+  if (clean === 'BEGIN' || clean === 'BEGIN TRANSACTION') {
+    return { rows: [], rowCount: 0 };
+  }
+  if (clean === 'COMMIT' || clean === 'ROLLBACK') {
+    return { rows: [], rowCount: 0 };
+  }
 
-    for (const envPath of posiblesRutas) {
-        if (fs.existsSync(envPath)) {
-            if (typeof process.loadEnvFile === 'function') {
-                try {
-                    process.loadEnvFile(envPath);
-                } catch {
-                    // Fallback a lectura manual si falla la carga nativa en entorno Jest
-                }
-            }
+  const req = target instanceof sql.Transaction ? new sql.Request(target) : target.request();
+  let tsql = traducirSqlServer(text);
+  params.forEach((val, idx) => {
+    const paramName = `p${idx + 1}`;
+    req.input(paramName, val);
+    tsql = tsql.replace(new RegExp(`\\$${idx + 1}\\b`, 'g'), `@${paramName}`);
+  });
+  const res = await req.query(tsql);
+  return { rows: res.recordset || [], rowCount: (res.rowsAffected && res.rowsAffected[0]) || 0 };
+}
 
-            // Fallback manual sin dependencias para entornos de prueba
-            if (!process.env.PGPASSWORD) {
-                try {
-                    const contenido = fs.readFileSync(envPath, 'utf8');
-                    const lineas = contenido.split('\n');
-                    for (const linea of lineas) {
-                        const limpia = linea.trim();
-                        if (limpia && !limpia.startsWith('#')) {
-                            const separador = limpia.indexOf('=');
-                            if (separador > 0) {
-                                const clave = limpia.slice(0, separador).trim();
-                                const valor = limpia.slice(separador + 1).trim();
-                                if (!process.env[clave]) {
-                                    process.env[clave] = valor;
-                                }
-                            }
-                        }
-                    }
-                } catch {
-                    // Si no se puede leer, se continua con el entorno del sistema
-                }
-            }
-            break;
+async function query(text, params = []) {
+  const pool = await getPool();
+  return ejecutarConsulta(pool, text, params);
+}
+
+async function connect() {
+  const pool = await getPool();
+  let tx = null;
+  return {
+    async query(text, params = []) {
+      const clean = text.trim().toUpperCase();
+      if (clean === 'BEGIN' || clean === 'BEGIN TRANSACTION') {
+        tx = new sql.Transaction(pool);
+        await tx.begin();
+        return { rows: [], rowCount: 0 };
+      }
+      if (clean === 'COMMIT') {
+        if (tx) {
+          await tx.commit();
+          tx = null;
         }
+        return { rows: [], rowCount: 0 };
+      }
+      if (clean === 'ROLLBACK') {
+        if (tx) {
+          try { await tx.rollback(); } catch {}
+          tx = null;
+        }
+        return { rows: [], rowCount: 0 };
+      }
+      return ejecutarConsulta(tx || pool, text, params);
+    },
+    release() {
+      tx = null;
     }
-}
-
-cargarVariablesEntorno();
-
-// Configuracion segura del pool desde variables de entorno (soporta DATABASE_URL en Render/Cloud)
-const poolConfig = process.env.DATABASE_URL
-    ? {
-        connectionString: process.env.DATABASE_URL,
-        ssl: (process.env.PGSSLMODE === 'require' || process.env.NODE_ENV === 'production')
-            ? { rejectUnauthorized: false }
-            : undefined,
-        max: 10,
-        idleTimeoutMillis: 30000,
-        connectionTimeoutMillis: 8000
-    }
-    : {
-        host: process.env.PGHOST || '127.0.0.1',
-        port: parseInt(process.env.PGPORT, 10) || 5432,
-        database: process.env.PGDATABASE || 'feriasegura_test',
-        user: process.env.PGUSER || 'postgres',
-        password: String(process.env.PGPASSWORD || ''),
-        max: 10,
-        idleTimeoutMillis: 30000,
-        connectionTimeoutMillis: 5000
-    };
-
-// Instancia singleton del pool de conexiones (inicialización perezosa para aislar pruebas unitarias)
-let pool = null;
-let closingPromise = null;
-
-/**
- * Obtiene (o inicializa si no existe) la instancia singleton del pool PostgreSQL.
- * Rechaza nuevas operaciones mientras el pool está en proceso de cierre.
- *
- * @returns {import('pg').Pool} Pool de conexiones
- */
-function getPool() {
-    if (closingPromise) {
-        throw new Error('El pool de conexiones PostgreSQL se encuentra en proceso de cierre.');
-    }
-    if (!pool) {
-        pool = new Pool(poolConfig);
-        pool.on('error', (err) => {
-            // Registro de errores inesperados de conexion sin exponer credenciales
-            console.error('[ERROR] Error inesperado en el cliente inactivo del pool PostgreSQL:', err.message);
-        });
-    }
-    return pool;
-}
-
-/**
- * Ejecuta una consulta parametrizada a traves del pool.
- *
- * @param {string} text - Sentencia SQL parametrizada ($1, $2, ...)
- * @param {Array<any>} [params] - Valores correspondientes a los parametros
- * @returns {Promise<import('pg').QueryResult>} Resultado de la consulta
- */
-async function query(text, params) {
-    const start = Date.now();
-    try {
-        const res = await getPool().query(text, params);
-        return res;
-    } catch (err) {
-        // Envolver el error manteniendo detalles SQLSTATE sin revelar contraseñas
-        err.duration = Date.now() - start;
-        throw err;
-    }
-}
-
-/**
- * Adquiere un cliente dedicado del pool para operaciones transaccionales (BEGIN / COMMIT / ROLLBACK).
- * El llamador es responsable de invocar client.release() en un bloque finally.
- *
- * @returns {Promise<import('pg').PoolClient>} Cliente de conexion PostgreSQL
- */
-async function getClient() {
-    return await getPool().connect();
-}
-
-/**
- * Cierra todas las conexiones del pool de forma ordenada.
- * Utilizado al finalizar la ejecucion de la suite de pruebas automatizadas.
- *
- * @returns {Promise<void>}
- */
-async function closePool() {
-    if (closingPromise) {
-        await closingPromise;
-        return;
-    }
-    if (pool && !pool.ending) {
-        const poolActual = pool;
-        closingPromise = (async () => {
-            try {
-                await poolActual.end();
-            } finally {
-                if (pool === poolActual) {
-                    pool = null;
-                }
-                closingPromise = null;
-            }
-        })();
-        await closingPromise;
-    }
+  };
 }
 
 module.exports = {
-    query,
-    getClient,
-    getPool,
-    closePool
+  sql,
+  getPool,
+  query,
+  connect,
+  getClient: connect,
+  pool: { query, connect }
 };

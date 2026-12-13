@@ -12,7 +12,8 @@ const aclService = require('./src/services/aclService');
 const reservaService = require('./src/services/reservaService');
 const catastroService = require('./src/services/catastroService');
 const auditoriaService = require('./src/services/auditoriaService');
-const controlElectricoService = require('./src/services/controlElectricoService');
+const apiV1SqlServerRoutes = require('./src/routes/apiV1Routes');
+const { programarSyncSqlServer } = require('./src/config/sqlServerSync');
 const credencialService = require('./src/services/credencialService');
 const fiscalizacionService = require('./src/services/fiscalizacionService');
 const pagoService = require('./src/services/pagoService');
@@ -43,6 +44,20 @@ app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/imagenes', express.static(path.join(__dirname, 'imagenes')));
+// API REST Multinivel v1 conectada directamente a SQL Server (IS-382 Grupo 10: XML/JSON)
+app.use('/api/v1', apiV1SqlServerRoutes);
+
+// Sincronización automática en tiempo real de cambios de server.js hacia SQL Server (FeriaSeguraDB)
+app.use('/api', (req, res, next) => {
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && !req.originalUrl.startsWith('/api/v1')) {
+        res.on('finish', () => {
+            if (res.statusCode >= 200 && res.statusCode < 400) {
+                programarSyncSqlServer(db);
+            }
+        });
+    }
+    next();
+});
 
 const uploadJsonParser = express.json({ limit: '10mb' });
 const loginRateLimiter = crearRateLimiter({

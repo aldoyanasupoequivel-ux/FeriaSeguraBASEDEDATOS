@@ -1,4 +1,4 @@
-// ============================================================================
+﻿// ============================================================================
 // MODULO DE BASE DE DATOS Y ESTADO (FSAH-4: Seguridad y ACL)
 // Soporta almacenamiento transaccional en memoria sincronizado con el esquema SQL
 // ============================================================================
