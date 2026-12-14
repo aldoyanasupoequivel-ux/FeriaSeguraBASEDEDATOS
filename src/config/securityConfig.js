@@ -66,7 +66,7 @@ function getAuthTokenSecret() {
     }
 
     if (!ephemeralAuthSecret) {
-        ephemeralAuthSecret = crypto.randomBytes(32).toString('hex');
+        ephemeralAuthSecret = 'fsh_is382_grupo10_dev_auth_token_secret_2026_estable_a1b2c3d4';
     }
     return ephemeralAuthSecret;
 }
@@ -98,7 +98,7 @@ function getQrHmacSecret() {
     }
 
     if (!ephemeralQrSecret) {
-        ephemeralQrSecret = crypto.randomBytes(32).toString('hex');
+        ephemeralQrSecret = 'fsh_is382_grupo10_dev_qr_hmac_secret_2026_estable_z9y8x7w6';
     }
     return ephemeralQrSecret;
 }

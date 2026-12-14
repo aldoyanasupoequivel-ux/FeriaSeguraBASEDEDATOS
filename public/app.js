@@ -6700,16 +6700,81 @@ function vincularEventosFiscalizacion() {
                 inputFiscQrArchivo.value = '';
                 return;
             }
+            let decodedText = null;
             try {
-                if (typeof Html5Qrcode === 'undefined') {
-                    mostrarNotificacion('El lector óptico QR no se encuentra cargado.', true);
-                    return;
+                // 1. Intentar primero con jsQR (decodificador directo de píxeles, el más preciso para capturas PNG/JPG)
+                if (typeof window.jsQR === 'function') {
+                    try {
+                        const bmp = await createImageBitmap(file);
+                        const canvas = document.createElement('canvas');
+                        canvas.width = bmp.width;
+                        canvas.height = bmp.height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(bmp, 0, 0);
+                        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                        const code = window.jsQR(imgData.data, canvas.width, canvas.height, { inversionAttempts: 'attemptBoth' });
+                        if (code && code.data) {
+                            decodedText = code.data;
+                        }
+                    } catch (_) {
+                        // Continuar con BarcodeDetector / Html5Qrcode
+                    }
                 }
-                const lectorArchivo = new Html5Qrcode('qr-file-reader-temp');
-                const decodedText = await lectorArchivo.scanFile(file, false);
-                await procesarVerificacionQR(decodedText);
-            } catch (_) {
+
+                // 2. Fallback con BarcodeDetector nativo
+                if (!decodedText && 'BarcodeDetector' in window) {
+                    try {
+                        const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+                        const bitmap = await createImageBitmap(file);
+                        const barcodes = await detector.detect(bitmap);
+                        if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
+                            decodedText = barcodes[0].rawValue;
+                        }
+                    } catch (_) {
+                        // Fallback a Html5Qrcode
+                    }
+                }
+
+                // 2. Fallback con Html5Qrcode (intentando imagen original y luego con borde blanco quiet-zone)
+                if (!decodedText) {
+                    if (typeof Html5Qrcode === 'undefined') {
+                        mostrarNotificacion('El lector óptico QR no se encuentra cargado.', true);
+                        return;
+                    }
+                    const lectorArchivo = new Html5Qrcode('qr-file-reader-temp');
+                    try {
+                        decodedText = await lectorArchivo.scanFile(file, false);
+                    } catch (_) {
+                        // Agregar borde blanco (quiet zone) y escalar para mejorar lectura de QR densos
+                        const bmp = await createImageBitmap(file);
+                        const pad = 48;
+                        const scale = Math.max(1, 600 / Math.max(bmp.width, bmp.height));
+                        const w = Math.round(bmp.width * scale);
+                        const h = Math.round(bmp.height * scale);
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w + pad * 2;
+                        canvas.height = h + pad * 2;
+                        const ctx = canvas.getContext('2d');
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+                        ctx.imageSmoothingEnabled = false;
+                        ctx.drawImage(bmp, pad, pad, w, h);
+                        const paddedBlob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+                        const paddedFile = new File([paddedBlob], 'qr_padded.png', { type: 'image/png' });
+                        decodedText = await lectorArchivo.scanFile(paddedFile, false);
+                    }
+                }
+            } catch (errDecode) {
+                console.error('Error decodificando QR:', errDecode);
                 mostrarNotificacion('No se detectó un código QR legible en la imagen seleccionada. Recorte únicamente el recuadro del QR con buena nitidez.', true);
+                inputFiscQrArchivo.value = '';
+                return;
+            }
+
+            try {
+                await procesarVerificacionQR(decodedText);
+            } catch (errVerify) {
+                mostrarNotificacion(errVerify.message || 'Error al verificar el código QR en el servidor.', true);
             } finally {
                 inputFiscQrArchivo.value = '';
             }

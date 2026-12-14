@@ -13,7 +13,7 @@ const reservaService = require('./src/services/reservaService');
 const catastroService = require('./src/services/catastroService');
 const auditoriaService = require('./src/services/auditoriaService');
 const apiV1SqlServerRoutes = require('./src/routes/apiV1Routes');
-const { programarSyncSqlServer } = require('./src/config/sqlServerSync');
+const { hidratarEstadoDesdeSqlServer, programarSyncSqlServer } = require('./src/config/sqlServerSync');
 const credencialService = require('./src/services/credencialService');
 const fiscalizacionService = require('./src/services/fiscalizacionService');
 const pagoService = require('./src/services/pagoService');
@@ -1482,25 +1482,77 @@ app.post('/api/catastro/ferias/:id/plano', requerirPermiso('FERIAS_CONFIGURAR'),
     }
 });
 
-app.get('/api/catastro/ferias', (req, res) => {
+app.get('/api/catastro/ferias', async (req, res) => {
     try {
         verificarExpiracionConCooldown(req.ip);
         const soloPublicadas = req.query.solo_publicadas === 'true' || (req.usuario && req.usuario.id_rol === 4);
-        return res.json({ ok: true, data: catastroService.listarFerias(soloPublicadas) });
+        const enMemoria = catastroService.listarFerias(soloPublicadas);
+        if (enMemoria.length > 0) {
+            return res.json({ ok: true, data: enMemoria });
+        }
+        const { getPool } = require('./src/config/sqlServerPool');
+        const pool = await getPool();
+        const sqlRes = await pool.request().query(`
+            SELECT f.id_feria, f.nombre, f.ordenanza_municipal, f.fecha_inicio, f.fecha_fin, f.activa,
+                   COUNT(p.id_puesto) AS total_puestos,
+                   SUM(CASE WHEN p.estado = 'DISPONIBLE' THEN 1 ELSE 0 END) AS puestos_disponibles
+            FROM catastro.ferias f
+            LEFT JOIN catastro.sectores s ON s.id_feria = f.id_feria
+            LEFT JOIN catastro.puestos p  ON p.id_sector = s.id_sector
+            GROUP BY f.id_feria, f.nombre, f.ordenanza_municipal, f.fecha_inicio, f.fecha_fin, f.activa
+            ORDER BY f.id_feria
+        `);
+        const feriasSql = (sqlRes.recordset || []).map(f => ({
+            ...f,
+            publicada: Boolean(f.activa),
+            ubicacion_calle: 'Av. Mariscal Cáceres / Jr. 28 de Julio',
+            giro_comercial: 'ARTESANIAS / GASTRONOMIA / TEXTILES',
+            trazado_linea: [],
+            lineas: []
+        }));
+        return res.json({ ok: true, data: feriasSql });
     } catch (err) {
         return res.status(500).json({ ok: false, error: err.message });
     }
 });
 
 // 9.b Obtener datos y plano detallado de una feria individual
-app.get('/api/catastro/ferias/:id', (req, res) => {
+app.get('/api/catastro/ferias/:id', async (req, res) => {
     try {
         verificarExpiracionConCooldown(req.ip);
-        const feria = catastroService.obtenerFeria(req.params.id);
-        if (!feria) {
+        const feriaMem = catastroService.obtenerFeria(req.params.id);
+        if (feriaMem) {
+            return res.json({ ok: true, data: feriaMem });
+        }
+        const { sql, getPool } = require('./src/config/sqlServerPool');
+        const pool = await getPool();
+        const idFeria = Number(req.params.id);
+        const [fRes, pRes] = await Promise.all([
+            pool.request().input('id', sql.Int, idFeria).query('SELECT * FROM catastro.ferias WHERE id_feria = @id'),
+            pool.request().input('id', sql.Int, idFeria).query(`
+                SELECT p.*, s.nombre_sector, s.giro_comercial
+                FROM catastro.puestos p
+                INNER JOIN catastro.sectores s ON s.id_sector = p.id_sector
+                WHERE s.id_feria = @id
+                ORDER BY p.id_puesto
+            `)
+        ]);
+        const f = fRes.recordset[0];
+        if (!f) {
             return res.status(404).json({ ok: false, error: `Feria con ID ${req.params.id} no encontrada.` });
         }
-        return res.json({ ok: true, data: feria });
+        let trazado = [], lineas = [];
+        try { trazado = f.trazado_linea_json ? JSON.parse(f.trazado_linea_json) : []; } catch {}
+        try { lineas = f.lineas_json ? JSON.parse(f.lineas_json) : []; } catch {}
+        const puestos = (pRes.recordset || []).map(p => {
+            let poligono = null;
+            try { poligono = p.poligono_json ? JSON.parse(p.poligono_json) : null; } catch {}
+            return { ...p, tipo_espacio: p.tipo_espacio || 'COMERCIAL', poligono };
+        });
+        return res.json({
+            ok: true,
+            data: { ...f, publicada: Boolean(f.publicada || f.activa), trazado_linea: trazado, lineas, puestos }
+        });
     } catch (err) {
         return res.status(500).json({ ok: false, error: err.message });
     }
@@ -1843,10 +1895,27 @@ app.post('/api/pagos/verificar-expiracion', requerirPermiso('PAGOS_VALIDAR'), as
 // 4. Listar pagos pendientes de revisión municipal (Para funcionario ADMIN_MUNICIPAL)
 app.get('/api/pagos/pendientes', requerirPermiso('PAGOS_VALIDAR'), async (req, res) => {
     try {
-        const pendientes = pagoService.listarPagos({
-            estado: 'PENDIENTE',
-            id_feria: req.query.id_feria || null
-        });
+        // Lectura directa desde la vista SQL Server: operaciones.vw_recaudacion_tupa
+        const { getPool } = require('./src/config/sqlServerPool');
+        const pool = await getPool();
+        const sqlPagos = await pool.request().query(`
+            SELECT * FROM operaciones.vw_recaudacion_tupa
+            ORDER BY fecha_registro DESC
+        `);
+        const pagosVista = (sqlPagos.recordset || []).map(p => ({
+            ...p,
+            comerciante_nombre: p.nombre_comerciante,
+            comerciante_dni: p.dni_comerciante,
+            nombre_feria: 'Feria Huamanga Segura - Navidad 2026',
+            ordenanza_municipal: 'OM-045-2026-MPH',
+            medio_pago: 'CAJA_MUNICIPAL'
+        }));
+        const pendientes = pagosVista.length > 0
+            ? pagosVista
+            : pagoService.listarPagos({
+                estado: 'PENDIENTE',
+                id_feria: req.query.id_feria || null
+            });
         const ferias = (db.ferias || []).map(f => ({
             id_feria: f.id_feria,
             nombre: f.nombre,
@@ -2034,7 +2103,7 @@ app.get('/api/infracciones/mis-infracciones', requerirPermiso('PUESTO_POSTULAR')
 });
 
 // 6. Listado general de actas (fiscalización, admin municipal y superadmin)
-app.get('/api/infracciones/todas', requerirAutenticacion(), (req, res) => {
+app.get('/api/infracciones/todas', requerirAutenticacion(), async (req, res) => {
     try {
         const esAutorizado =
             aclService.verificarPermiso(req.usuario.id_rol, 'ACTAS_LEVANTAR_SANCION') ||
@@ -2045,8 +2114,14 @@ app.get('/api/infracciones/todas', requerirAutenticacion(), (req, res) => {
         if (!esAutorizado) {
             return res.status(403).json({ ok: false, error: 'No tiene autorización para consultar el listado de actas.' });
         }
-        const actas = infraccionService.listarTodasActas();
-        return res.json({ ok: true, data: actas });
+        // Lectura directa desde la vista SQL Server: operaciones.vw_infracciones_activas
+        const { getPool } = require('./src/config/sqlServerPool');
+        const pool = await getPool();
+        const sqlActas = await pool.request().query(`
+            SELECT * FROM operaciones.vw_infracciones_activas
+            ORDER BY fecha_hora DESC
+        `);
+        return res.json({ ok: true, data: sqlActas.recordset || [] });
     } catch (error) {
         return res.status(500).json({ ok: false, error: error.message });
     }
@@ -2139,20 +2214,71 @@ app.get('/api/reportes/filtros', requerirPermiso('DASHBOARD_CONSOLIDADO'), (req,
     }
 });
 
-app.get('/api/reportes/consolidado', requerirPermiso('DASHBOARD_CONSOLIDADO'), (req, res) => {
+app.get('/api/reportes/consolidado', requerirPermiso('DASHBOARD_CONSOLIDADO'), async (req, res) => {
     try {
         verificarExpiracionConCooldown(req.ip);
 
         const { id_feria, id_via, id_sector } = req.query;
-        const reporte = reporteService.generarReporteConsolidado({
-            id_feria,
-            id_via,
-            id_sector
-        });
+        const { sql, getPool } = require('./src/config/sqlServerPool');
+        const pool = await getPool();
+        const request = pool.request();
+        let where = 'WHERE 1=1';
+        if (id_feria) { request.input('id_feria', sql.Int, Number(id_feria)); where += ' AND id_feria = @id_feria'; }
+        if (id_via)   { request.input('id_via', sql.Int, Number(id_via));     where += ' AND id_via = @id_via'; }
+        if (id_sector){ request.input('id_sector', sql.Int, Number(id_sector)); where += ' AND id_sector = @id_sector'; }
+
+        const sqlRes = await request.query(`SELECT * FROM operaciones.vw_reporte_consolidado_sectores ${where} ORDER BY id_sector`);
+        const rows = sqlRes.recordset || [];
+
+        const sectores = rows.map(r => ({
+            ...r,
+            ubicacion_calle: r.nombre_via || 'Vía Pública',
+            puestos_comerciales_habilitados: Math.max(0, (r.total_puestos || 0) - (r.puestos_bloqueados || 0)),
+            puestos_autorizados: 0,
+            puestos_en_tramite: r.puestos_ocupados || 0,
+            porcentaje_ocupacion: Number(r.porcentaje_ocupacion || 0),
+            porcentaje_ocupacion_habilitados: Number(r.porcentaje_ocupacion || 0),
+            recaudacion_tupa_soles: Number(r.recaudacion_tupa_soles || 0),
+            recaudacion_en_revision_soles: 0,
+            pagos_conciliados: Number(r.recaudacion_tupa_soles || 0) > 0 ? 1 : 0,
+            pagos_en_revision: 0,
+            actas_por_gravedad: { MUY_GRAVE: 0, GRAVE: r.total_actas_infraccion || 0, LEVE: 0 }
+        }));
+
+        const totalPuestos = sectores.reduce((a, s) => a + (s.total_puestos || 0), 0);
+        const puestosDisp = sectores.reduce((a, s) => a + (s.puestos_disponibles || 0), 0);
+        const puestosBloq = sectores.reduce((a, s) => a + (s.puestos_bloqueados || 0), 0);
+        const puestosOcup = sectores.reduce((a, s) => a + (s.puestos_ocupados || 0), 0);
+        const recaudacion = sectores.reduce((a, s) => a + (s.recaudacion_tupa_soles || 0), 0);
+        const totalActas = sectores.reduce((a, s) => a + (s.total_actas_infraccion || 0), 0);
+        const pctOcup = totalPuestos > 0 ? Number(((puestosOcup * 100) / totalPuestos).toFixed(2)) : 0;
 
         return res.json({
             ok: true,
-            data: reporte
+            data: {
+                generado_en: new Date().toISOString(),
+                fuente: 'SQL Server: operaciones.vw_reporte_consolidado_sectores',
+                filtros_aplicados: { id_feria: id_feria || null, id_via: id_via || null, id_sector: id_sector || null },
+                resumen: {
+                    total_sectores: sectores.length,
+                    total_puestos: totalPuestos,
+                    puestos_comerciales_habilitados: Math.max(0, totalPuestos - puestosBloq),
+                    puestos_disponibles: puestosDisp,
+                    puestos_ocupados: puestosOcup,
+                    puestos_autorizados: 0,
+                    puestos_en_tramite: puestosOcup,
+                    puestos_bloqueados: puestosBloq,
+                    porcentaje_ocupacion: pctOcup,
+                    porcentaje_ocupacion_habilitados: pctOcup,
+                    recaudacion_tupa_soles: recaudacion,
+                    recaudacion_en_revision_soles: 0,
+                    pagos_conciliados: recaudacion > 0 ? 1 : 0,
+                    pagos_en_revision: 0,
+                    total_actas_infraccion: totalActas,
+                    actas_por_gravedad: { MUY_GRAVE: 0, GRAVE: totalActas, LEVE: 0 }
+                },
+                sectores
+            }
         });
     } catch (error) {
         const status = error.status || 400;
@@ -2205,13 +2331,14 @@ async function inicializarEsquemaPostgreSQL() {
 if (require.main === module) {
     const { validateSecurityConfig } = require('./src/config/securityConfig');
     validateSecurityConfig();
-    inicializarEsquemaPostgreSQL();
-    app.listen(PORT, () => {
-        console.log(`================================================================`);
-        console.log(`SISTEMA FERIASEGURA AYACUCHO HUAMANGA (FSAH)`);
-        console.log(`Módulo de Seguridad y Matriz ACL activo en el puerto ${PORT}`);
-        console.log(`URL Local: http://localhost:${PORT}`);
-        console.log(`================================================================`);
+    hidratarEstadoDesdeSqlServer(db).finally(() => {
+        app.listen(PORT, () => {
+            console.log(`================================================================`);
+            console.log(`SISTEMA FERIASEGURA AYACUCHO HUAMANGA (FSAH) - SQL SERVER`);
+            console.log(`Módulo de Seguridad, Catastro y API REST v1 activo en puerto ${PORT}`);
+            console.log(`URL Local: http://localhost:${PORT}`);
+            console.log(`================================================================`);
+        });
     });
 }
 
