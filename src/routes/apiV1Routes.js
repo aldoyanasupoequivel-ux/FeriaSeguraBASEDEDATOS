@@ -13,8 +13,13 @@ router.get('/pagos-tupa', (req, res, next) => controller.listarRecaudacionTupa(r
 router.get('/actas', (req, res, next) => controller.listarInfracciones(req, res, next));
 router.get('/auditoria', (req, res, next) => controller.listarAuditoria(req, res, next));
 
+// Consultas basadas en Funciones Escalares de SQL Server (soportan JSON y XML)
+router.get('/ferias/:id/recaudacion', (req, res, next) => controller.calcularRecaudacionFeria(req, res, next));
+router.get('/reservas/:id/saldo', (req, res, next) => controller.calcularSaldoPendienteReserva(req, res, next));
+
 // Operaciones transaccionales (Stored Procedures ACID)
 router.post('/reservas', (req, res, next) => controller.crearReserva(req, res, next));
+router.patch('/reservas/:id/cancelar', (req, res, next) => controller.cancelarReserva(req, res, next));
 router.post('/pagos-tupa', (req, res, next) => controller.registrarPagoTupa(req, res, next));
 router.patch('/pagos-tupa/:id/conciliar', (req, res, next) => controller.conciliarPagoTupa(req, res, next));
 router.post('/actas', (req, res, next) => controller.emitirActaInfraccion(req, res, next));

@@ -45,6 +45,24 @@ class FeriaSqlRepository {
     return result.recordset;
   }
 
+  async calcularRecaudacionFeria(idFeria) {
+    const pool = await getPool();
+    const result = await pool
+      .request()
+      .input('id_feria', sql.Int, idFeria)
+      .query('SELECT operaciones.fn_calcular_recaudacion_feria(@id_feria) AS recaudacion_tupa_soles');
+    return { id_feria: idFeria, recaudacion_tupa_soles: Number(result.recordset[0]?.recaudacion_tupa_soles || 0) };
+  }
+
+  async calcularSaldoPendienteReserva(idReserva) {
+    const pool = await getPool();
+    const result = await pool
+      .request()
+      .input('id_reserva', sql.Int, idReserva)
+      .query('SELECT operaciones.fn_monto_pendiente_reserva(@id_reserva) AS saldo_pendiente_soles');
+    return { id_reserva: idReserva, saldo_pendiente_soles: Number(result.recordset[0]?.saldo_pendiente_soles || 0) };
+  }
+
   async listarAuditoriaOperaciones(limite = 50) {
     const pool = await getPool();
     const result = await pool
@@ -69,6 +87,31 @@ class FeriaSqlRepository {
       .output('id_reserva_out', sql.Int)
       .execute('operaciones.sp_registrar_reserva_puesto');
     return { id_reserva: result.output.id_reserva_out };
+  }
+
+  async cancelarReserva(idReserva) {
+    const pool = await getPool();
+    // Solo actualiza operaciones.reservas; SQL Server dispara automáticamente
+    // el trigger operaciones.trg_liberar_puesto_reserva_cancelada sobre catastro.puestos.
+    await pool
+      .request()
+      .input('id_reserva', sql.Int, idReserva)
+      .query(`
+        UPDATE operaciones.reservas
+        SET estado_reserva = 'CANCELADA'
+        WHERE id_reserva = @id_reserva
+      `);
+
+    const check = await pool
+      .request()
+      .input('id_reserva', sql.Int, idReserva)
+      .query(`
+        SELECT r.id_reserva, r.estado_reserva, p.id_puesto, p.codigo_puesto, p.estado AS estado_puesto_por_trigger
+        FROM operaciones.reservas r
+        INNER JOIN catastro.puestos p ON p.id_puesto = r.id_puesto
+        WHERE r.id_reserva = @id_reserva
+      `);
+    return check.recordset[0] || { id_reserva: idReserva, estado_reserva: 'CANCELADA' };
   }
 
   async registrarPagoTupa({ idReserva, numeroRecibo, monto, voucherFotoUrl }) {

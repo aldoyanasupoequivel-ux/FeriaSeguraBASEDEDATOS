@@ -139,7 +139,65 @@ async function sincronizarEstadoConSqlServer(db) {
         `);
     }
 
-    // 5. Auditoría de seguridad (últimos 10 registros)
+    // 5. Reservas, Pagos TUPA y Actas de Infracción (para reflejo inmediato en vistas de SQL Server)
+    for (const r of db.reservas || []) {
+      const estRes = ['PENDIENTE_PAGO', 'PAGO_EN_REVISION', 'AUTORIZADA', 'VENCIDA', 'CANCELADA'].includes(r.estado_reserva)
+        ? r.estado_reserva : 'PENDIENTE_PAGO';
+      await pool
+        .request()
+        .input('id_comerciante', sql.Int, Number(r.id_comerciante) || 1)
+        .input('id_puesto', sql.Int, Number(r.id_puesto) || 1)
+        .input('estado_reserva', sql.VarChar(20), estRes)
+        .query(`
+          IF EXISTS (SELECT 1 FROM operaciones.reservas WHERE id_comerciante = @id_comerciante AND id_puesto = @id_puesto AND estado_reserva IN ('PENDIENTE_PAGO','PAGO_EN_REVISION','AUTORIZADA'))
+            UPDATE operaciones.reservas SET estado_reserva = @estado_reserva
+            WHERE id_comerciante = @id_comerciante AND id_puesto = @id_puesto AND estado_reserva IN ('PENDIENTE_PAGO','PAGO_EN_REVISION','AUTORIZADA')
+          ELSE IF EXISTS (SELECT 1 FROM operaciones.comerciantes WHERE id_comerciante = @id_comerciante)
+              AND EXISTS (SELECT 1 FROM catastro.puestos WHERE id_puesto = @id_puesto)
+              AND @estado_reserva IN ('PENDIENTE_PAGO','PAGO_EN_REVISION','AUTORIZADA')
+            INSERT INTO operaciones.reservas (id_comerciante, id_puesto, fecha_vencimiento_24h, estado_reserva)
+            VALUES (@id_comerciante, @id_puesto, DATEADD(HOUR, 24, SYSUTCDATETIME()), @estado_reserva)
+        `);
+    }
+
+    for (const pt of db.pagos_tupa || []) {
+      if (!pt.numero_recibo) continue;
+      const estPago = ['PENDIENTE', 'CONCILIADO', 'OBSERVADO'].includes(pt.estado_pago) ? pt.estado_pago : 'PENDIENTE';
+      await pool
+        .request()
+        .input('id_reserva', sql.Int, Number(pt.id_reserva) || 1)
+        .input('numero_recibo', sql.VarChar(30), String(pt.numero_recibo).slice(0, 30))
+        .input('monto', sql.Decimal(6, 2), Number(pt.monto) > 0 ? Number(pt.monto) : 45.0)
+        .input('estado_pago', sql.VarChar(20), estPago)
+        .query(`
+          IF EXISTS (SELECT 1 FROM operaciones.pagos_tupa WHERE numero_recibo = @numero_recibo)
+            UPDATE operaciones.pagos_tupa SET estado_pago = @estado_pago WHERE numero_recibo = @numero_recibo
+          ELSE IF EXISTS (SELECT 1 FROM operaciones.reservas WHERE id_reserva = @id_reserva)
+              AND NOT EXISTS (SELECT 1 FROM operaciones.pagos_tupa WHERE id_reserva = @id_reserva)
+            INSERT INTO operaciones.pagos_tupa (id_reserva, numero_recibo, monto, estado_pago)
+            VALUES (@id_reserva, @numero_recibo, @monto, @estado_pago)
+        `);
+    }
+
+    for (const a of db.actas_infraccion || []) {
+      if (!a.numero_acta) continue;
+      await pool
+        .request()
+        .input('numero_acta', sql.VarChar(30), String(a.numero_acta).slice(0, 30))
+        .input('id_puesto', sql.Int, Number(a.id_puesto) || 1)
+        .input('id_fiscalizador', sql.Int, Number(a.id_fiscalizador) || 3)
+        .input('id_infraccion', sql.Int, Number(a.id_infraccion) || 1)
+        .input('tipo_infraccion', sql.VarChar(80), String(a.tipo_infraccion || 'SIN_CREDENCIAL_QR').slice(0, 80))
+        .input('observacion', sql.NVarChar(500), String(a.observacion || 'Acta registrada desde interfaz').slice(0, 500))
+        .query(`
+          IF NOT EXISTS (SELECT 1 FROM operaciones.actas_infraccion WHERE numero_acta = @numero_acta)
+            AND EXISTS (SELECT 1 FROM catastro.puestos WHERE id_puesto = @id_puesto)
+            INSERT INTO operaciones.actas_infraccion (numero_acta, id_puesto, id_fiscalizador, id_infraccion, tipo_infraccion, observacion)
+            VALUES (@numero_acta, @id_puesto, @id_fiscalizador, @id_infraccion, @tipo_infraccion, @observacion)
+        `);
+    }
+
+    // 6. Auditoría de seguridad (últimos 10 registros)
     const ultimosAud = (db.auditoria_seguridad || []).slice(-10);
     for (const a of ultimosAud) {
       await pool

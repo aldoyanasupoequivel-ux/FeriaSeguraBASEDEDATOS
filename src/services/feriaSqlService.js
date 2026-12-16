@@ -27,6 +27,26 @@ class FeriaSqlService {
     return repository.listarInfraccionesActivas();
   }
 
+  async calcularRecaudacionFeria(idFeria) {
+    const id = Number(idFeria);
+    if (!Number.isInteger(id) || id <= 0) {
+      const err = new Error('id_feria debe ser un entero positivo.');
+      err.status = 400;
+      throw err;
+    }
+    return repository.calcularRecaudacionFeria(id);
+  }
+
+  async calcularSaldoPendienteReserva(idReserva) {
+    const id = Number(idReserva);
+    if (!Number.isInteger(id) || id <= 0) {
+      const err = new Error('id_reserva debe ser un entero positivo.');
+      err.status = 400;
+      throw err;
+    }
+    return repository.calcularSaldoPendienteReserva(id);
+  }
+
   async listarAuditoria(limite) {
     const safeLimit = Math.min(Math.max(parseInt(limite, 10) || 50, 1), 200);
     return repository.listarAuditoriaOperaciones(safeLimit);
@@ -39,6 +59,16 @@ class FeriaSqlService {
       throw err;
     }
     return repository.registrarReservaPuesto(idComerciante, idPuesto);
+  }
+
+  async cancelarReserva(idReserva) {
+    const id = Number(idReserva);
+    if (!Number.isInteger(id) || id <= 0) {
+      const err = new Error('id_reserva debe ser un entero positivo.');
+      err.status = 400;
+      throw err;
+    }
+    return repository.cancelarReserva(id);
   }
 
   async registrarPagoTupa(payload) {

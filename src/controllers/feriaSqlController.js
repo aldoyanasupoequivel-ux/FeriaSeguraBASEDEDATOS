@@ -47,6 +47,24 @@ class FeriaSqlController {
     }
   }
 
+  async calcularRecaudacionFeria(req, res, next) {
+    try {
+      const data = await service.calcularRecaudacionFeria(req.params.id);
+      return sendFormatted(req, res, data, 'recaudacion_feria');
+    } catch (err) {
+      return next(err);
+    }
+  }
+
+  async calcularSaldoPendienteReserva(req, res, next) {
+    try {
+      const data = await service.calcularSaldoPendienteReserva(req.params.id);
+      return sendFormatted(req, res, data, 'saldo_reserva');
+    } catch (err) {
+      return next(err);
+    }
+  }
+
   async listarAuditoria(req, res, next) {
     try {
       const eventos = await service.listarAuditoria(req.query.limite);
@@ -62,6 +80,15 @@ class FeriaSqlController {
       const idPuesto = Number(req.body.id_puesto);
       const result = await service.reservarPuesto(idComerciante, idPuesto);
       return sendFormatted(req, res, { mensaje: 'Reserva registrada correctamente.', ...result }, 'reserva', 201);
+    } catch (err) {
+      return next(err);
+    }
+  }
+
+  async cancelarReserva(req, res, next) {
+    try {
+      const result = await service.cancelarReserva(req.params.id);
+      return sendFormatted(req, res, { mensaje: 'Reserva cancelada; trigger liberó el puesto automáticamente.', ...result }, 'cancelacion_reserva');
     } catch (err) {
       return next(err);
     }

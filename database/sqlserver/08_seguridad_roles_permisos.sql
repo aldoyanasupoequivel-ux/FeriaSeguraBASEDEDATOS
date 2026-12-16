@@ -2,10 +2,14 @@
 USE master;
 GO
 
-CREATE LOGIN superadmin_login      WITH PASSWORD = N'Super#2026!',  CHECK_POLICY = OFF;
-CREATE LOGIN admin_municipal_login WITH PASSWORD = N'Admin#2026!',  CHECK_POLICY = OFF;
-CREATE LOGIN fiscalizador_login    WITH PASSWORD = N'Fiscal#2026!', CHECK_POLICY = OFF;
-CREATE LOGIN comerciante_login     WITH PASSWORD = N'Comerc#2026!', CHECK_POLICY = OFF;
+IF NOT EXISTS (SELECT 1 FROM sys.server_principals WHERE name = N'superadmin_login')
+    CREATE LOGIN superadmin_login      WITH PASSWORD = N'Super#2026!',  CHECK_POLICY = OFF;
+IF NOT EXISTS (SELECT 1 FROM sys.server_principals WHERE name = N'admin_municipal_login')
+    CREATE LOGIN admin_municipal_login WITH PASSWORD = N'Admin#2026!',  CHECK_POLICY = OFF;
+IF NOT EXISTS (SELECT 1 FROM sys.server_principals WHERE name = N'fiscalizador_login')
+    CREATE LOGIN fiscalizador_login    WITH PASSWORD = N'Fiscal#2026!', CHECK_POLICY = OFF;
+IF NOT EXISTS (SELECT 1 FROM sys.server_principals WHERE name = N'comerciante_login')
+    CREATE LOGIN comerciante_login     WITH PASSWORD = N'Comerc#2026!', CHECK_POLICY = OFF;
 GO
 
 USE FeriaSeguraDB;

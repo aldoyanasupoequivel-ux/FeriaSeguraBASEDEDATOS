@@ -998,6 +998,69 @@ app.post('/api/reservas', sensitiveWriteLimiter, requerirPermiso('PUESTO_POSTULA
 
         const resultado = await reservaService.reservarPuesto(id_puesto, id_comerciante);
 
+        // Ejecutar SP transaccional real en SQL Server: operaciones.sp_registrar_reserva_puesto
+        try {
+            const { sql, getPool } = require('./src/config/sqlServerPool');
+            const pool = await getPool();
+            const puestoMem = (db.puestos || []).find(p => Number(p.id_puesto) === Number(id_puesto));
+            const identUsuario = req.usuario ? String(req.usuario.identificador) : '45871234';
+
+            // 1. Asegurar ficha en operaciones.comerciantes para el usuario autenticado
+            let comRes = await pool.request()
+                .input('ident', sql.VarChar(30), identUsuario)
+                .query(`
+                    SELECT c.id_comerciante
+                    FROM operaciones.comerciantes c
+                    INNER JOIN seguridad.usuarios u ON u.id_usuario = c.id_usuario
+                    WHERE u.identificador = @ident
+                `);
+            let idComSql = comRes.recordset[0]?.id_comerciante;
+            if (!idComSql) {
+                const uSql = await pool.request()
+                    .input('ident', sql.VarChar(30), identUsuario)
+                    .query('SELECT TOP 1 id_usuario, identificador FROM seguridad.usuarios WHERE identificador = @ident');
+                const idUsrSql = uSql.recordset[0]?.id_usuario || 4;
+                const dniVal = /^\d{8}$/.test(identUsuario) ? identUsuario : String(10000000 + idUsrSql).slice(0, 8);
+                const insCom = await pool.request()
+                    .input('id_usuario', sql.Int, idUsrSql)
+                    .input('dni', sql.Char(8), dniVal)
+                    .query(`
+                        IF EXISTS (SELECT 1 FROM operaciones.comerciantes WHERE id_usuario = @id_usuario)
+                            SELECT id_comerciante FROM operaciones.comerciantes WHERE id_usuario = @id_usuario
+                        ELSE
+                            INSERT INTO operaciones.comerciantes (id_usuario, dni, telefono, direccion, giro_comercial)
+                            OUTPUT INSERTED.id_comerciante
+                            VALUES (@id_usuario, @dni, '966000000', 'Ayacucho - Huamanga', 'ARTESANIAS')
+                    `);
+                idComSql = insCom.recordset[0]?.id_comerciante;
+            }
+
+            // 2. Resolver id_puesto real en catastro.puestos (por codigo_puesto o id_puesto)
+            let idPuestoSql = Number(id_puesto);
+            if (puestoMem && puestoMem.codigo_puesto) {
+                const pSql = await pool.request()
+                    .input('cod', sql.VarChar(20), puestoMem.codigo_puesto)
+                    .query('SELECT TOP 1 id_puesto FROM catastro.puestos WHERE codigo_puesto = @cod');
+                if (pSql.recordset[0]) idPuestoSql = pSql.recordset[0].id_puesto;
+            }
+
+            // 3. Ejecutar el Procedimiento Almacenado 1 en SQL Server
+            if (idComSql && idPuestoSql) {
+                const spRes = await pool.request()
+                    .input('id_comerciante', sql.Int, idComSql)
+                    .input('id_puesto', sql.Int, idPuestoSql)
+                    .output('id_reserva_out', sql.Int)
+                    .execute('operaciones.sp_registrar_reserva_puesto');
+                if (spRes.output && spRes.output.id_reserva_out) {
+                    resultado.id_reserva_sql = spRes.output.id_reserva_out;
+                    const resMem = (db.reservas || []).find(r => Number(r.id_puesto) === Number(id_puesto) && r.estado_reserva === 'PENDIENTE_PAGO');
+                    if (resMem) resMem.id_reserva_sql = spRes.output.id_reserva_out;
+                }
+            }
+        } catch (errSqlRes) {
+            console.warn('[SQLServer SP Reserva] Aviso:', errSqlRes.message);
+        }
+
         // Si el comerciante declaró artefactos eléctricos al postular (HU-05 / FSAH-8)
         if (artefactos && Array.isArray(artefactos) && artefactos.length > 0) {
             try {
@@ -1093,6 +1156,27 @@ app.delete('/api/reservas/mi-reserva', requerirPermiso('PUESTO_POSTULAR'), async
             });
         }
         const resultado = await reservaService.cancelarReserva(id_comerciante);
+
+        // Actualizar estado en SQL Server para disparar automáticamente el Trigger 1 (trg_liberar_puesto_reserva_cancelada)
+        try {
+            const { sql, getPool } = require('./src/config/sqlServerPool');
+            const pool = await getPool();
+            const identUsuario = req.usuario ? String(req.usuario.identificador) : '45871234';
+            await pool.request()
+                .input('ident', sql.VarChar(30), identUsuario)
+                .query(`
+                    UPDATE r
+                    SET r.estado_reserva = 'CANCELADA'
+                    FROM operaciones.reservas r
+                    INNER JOIN operaciones.comerciantes c ON c.id_comerciante = r.id_comerciante
+                    INNER JOIN seguridad.usuarios u ON u.id_usuario = c.id_usuario
+                    WHERE u.identificador = @ident
+                      AND r.estado_reserva IN ('PENDIENTE_PAGO', 'PAGO_EN_REVISION')
+                `);
+        } catch (errSqlCan) {
+            console.warn('[SQLServer Trigger Cancelar] Aviso:', errSqlCan.message);
+        }
+
         return res.json(resultado);
     } catch (error) {
         return res.status(400).json({ ok: false, error: error.message });
@@ -1840,6 +1924,38 @@ app.post('/api/pagos/voucher', sensitiveWriteLimiter, uploadJsonParser, requerir
             ipOrigen
         });
 
+        // Ejecutar SP 2 real en SQL Server: operaciones.sp_registrar_pago_tupa (y dispara Trigger de auditoría)
+        try {
+            const { sql, getPool } = require('./src/config/sqlServerPool');
+            const pool = await getPool();
+            const identUsuario = req.usuario ? String(req.usuario.identificador) : '45871234';
+            let idReservaSql = reservaObj.id_reserva_sql;
+            if (!idReservaSql) {
+                const rSql = await pool.request()
+                    .input('ident', sql.VarChar(30), identUsuario)
+                    .query(`
+                        SELECT TOP 1 r.id_reserva
+                        FROM operaciones.reservas r
+                        INNER JOIN operaciones.comerciantes c ON c.id_comerciante = r.id_comerciante
+                        INNER JOIN seguridad.usuarios u ON u.id_usuario = c.id_usuario
+                        WHERE u.identificador = @ident AND r.estado_reserva = 'PENDIENTE_PAGO'
+                        ORDER BY r.id_reserva DESC
+                    `);
+                idReservaSql = rSql.recordset[0]?.id_reserva;
+            }
+            if (idReservaSql) {
+                await pool.request()
+                    .input('id_reserva', sql.Int, idReservaSql)
+                    .input('numero_recibo', sql.VarChar(30), String(numero_recibo || `REC-${Date.now()}`).slice(0, 30))
+                    .input('monto', sql.Decimal(6, 2), Number(monto) > 0 ? Number(monto) : 45.0)
+                    .input('voucher_foto_url', sql.NVarChar(500), typeof voucher_foto_url === 'string' ? voucher_foto_url.slice(0, 500) : null)
+                    .output('id_pago_out', sql.Int)
+                    .execute('operaciones.sp_registrar_pago_tupa');
+            }
+        } catch (errSqlPago) {
+            console.warn('[SQLServer SP Pago] Aviso:', errSqlPago.message);
+        }
+
         return res.status(201).json(resultado);
     } catch (err) {
         const status = err.status || 400;
@@ -1900,6 +2016,7 @@ app.get('/api/pagos/pendientes', requerirPermiso('PAGOS_VALIDAR'), async (req, r
         const pool = await getPool();
         const sqlPagos = await pool.request().query(`
             SELECT * FROM operaciones.vw_recaudacion_tupa
+            WHERE estado_pago = 'PENDIENTE'
             ORDER BY fecha_registro DESC
         `);
         const pagosVista = (sqlPagos.recordset || []).map(p => ({
@@ -1962,19 +2079,81 @@ app.get('/api/pagos/pendientes', requerirPermiso('PAGOS_VALIDAR'), async (req, r
 // 5. Conciliar o validar comprobante TUPA (Aprobar o Observar)
 app.post('/api/pagos/:id_pago/conciliar', requerirPermiso('PAGOS_VALIDAR'), async (req, res) => {
     try {
-        const idPago = req.params.id_pago;
+        const idPago = Number(req.params.id_pago);
         const { accion, motivo_observacion } = req.body;
-        const idFuncionario = req.usuario ? req.usuario.id_usuario : null;
+        const idFuncionario = req.usuario ? Number(req.usuario.id_usuario) : 2;
         const ipOrigen = req.ip || req.connection.remoteAddress;
 
-        const resultado = pagoService.conciliarPago(idPago, {
-            accion,
-            id_funcionario: idFuncionario,
-            motivo_observacion,
-            ipOrigen
-        });
+        const pagoMemAntes = (db.pagos_tupa || []).find(p => Number(p.id_pago) === idPago);
 
-        return res.json(resultado);
+        let resultado = null;
+        try {
+            resultado = pagoService.conciliarPago(idPago, {
+                accion,
+                id_funcionario: idFuncionario,
+                motivo_observacion,
+                ipOrigen
+            });
+        } catch (_) {
+            // Si el pago solo existe en SQL Server, continuar directo con el SP
+        }
+
+        const accionNorm = String(accion || '').toUpperCase();
+        const nuevoEstadoSql = (accionNorm === 'APROBAR' || accionNorm === 'CONCILIADO' || accionNorm === 'VALIDADO')
+            ? 'CONCILIADO'
+            : 'OBSERVADO';
+
+        const { sql, getPool } = require('./src/config/sqlServerPool');
+        const pool = await getPool();
+
+        // 1. Resolver id_pago real en SQL Server (por id_pago, por numero_recibo o el último PENDIENTE)
+        let idPagoSql = null;
+        const byId = await pool.request().input('id_pago', sql.Int, idPago)
+            .query('SELECT TOP 1 id_pago FROM operaciones.pagos_tupa WHERE id_pago = @id_pago');
+        if (byId.recordset[0]) {
+            idPagoSql = byId.recordset[0].id_pago;
+        } else if (pagoMemAntes && pagoMemAntes.numero_recibo) {
+            const byRec = await pool.request().input('rec', sql.VarChar(30), String(pagoMemAntes.numero_recibo).slice(0, 30))
+                .query('SELECT TOP 1 id_pago FROM operaciones.pagos_tupa WHERE numero_recibo = @rec');
+            if (byRec.recordset[0]) idPagoSql = byRec.recordset[0].id_pago;
+        }
+        if (!idPagoSql) {
+            const lastPend = await pool.request().query("SELECT TOP 1 id_pago FROM operaciones.pagos_tupa WHERE estado_pago = 'PENDIENTE' ORDER BY id_pago DESC");
+            if (lastPend.recordset[0]) idPagoSql = lastPend.recordset[0].id_pago;
+        }
+
+        // 2. Si el pago todavía no estaba insertado en SQL Server, insertarlo con SP 2 antes de conciliar con SP 3
+        if (!idPagoSql && pagoMemAntes) {
+            const resSql = await pool.request().query("SELECT TOP 1 id_reserva FROM operaciones.reservas WHERE estado_reserva IN ('PENDIENTE_PAGO','PAGO_EN_REVISION') ORDER BY id_reserva DESC");
+            const idResSql = resSql.recordset[0]?.id_reserva;
+            if (idResSql) {
+                const insPago = await pool.request()
+                    .input('id_reserva', sql.Int, idResSql)
+                    .input('numero_recibo', sql.VarChar(30), String(pagoMemAntes.numero_recibo || `REC-${Date.now()}`).slice(0, 30))
+                    .input('monto', sql.Decimal(6, 2), Number(pagoMemAntes.monto) > 0 ? Number(pagoMemAntes.monto) : 45.0)
+                    .input('voucher_foto_url', sql.NVarChar(500), null)
+                    .output('id_pago_out', sql.Int)
+                    .execute('operaciones.sp_registrar_pago_tupa');
+                idPagoSql = insPago.output?.id_pago_out;
+            }
+        }
+
+        // 3. Ejecutar SP 3 real en SQL Server: operaciones.sp_conciliar_pago_tupa
+        if (idPagoSql) {
+            await pool
+                .request()
+                .input('id_pago', sql.Int, idPagoSql)
+                .input('id_validador', sql.Int, idFuncionario)
+                .input('nuevo_estado', sql.VarChar(20), nuevoEstadoSql)
+                .input('motivo_observacion', sql.NVarChar(500), motivo_observacion || null)
+                .execute('operaciones.sp_conciliar_pago_tupa');
+        }
+
+        return res.json(resultado || {
+            ok: true,
+            mensaje: `Comprobante #${idPagoSql || idPago} marcado como ${nuevoEstadoSql} en SQL Server.`,
+            estado_pago: nuevoEstadoSql
+        });
     } catch (err) {
         const status = err.status || 400;
         return res.status(status).json({

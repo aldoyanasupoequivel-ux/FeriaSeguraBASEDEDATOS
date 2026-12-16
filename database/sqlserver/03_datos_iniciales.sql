@@ -1,8 +1,8 @@
--- 03_datos_iniciales.sql | Datos semilla de FeriaSeguraDB (Huamanga 2026)
+-- 03_datos_iniciales.sql | Solo cuentas iniciales y catálogos base (sin ferias ni puestos precargados)
 USE FeriaSeguraDB;
 GO
 
--- Roles
+-- 1. Roles oficiales
 SET IDENTITY_INSERT seguridad.roles ON;
 INSERT INTO seguridad.roles (id_rol, nombre_rol, descripcion) VALUES
 (1, 'SUPERADMIN',      'Administrador técnico del sistema y Matriz ACL'),
@@ -12,7 +12,7 @@ INSERT INTO seguridad.roles (id_rol, nombre_rol, descripcion) VALUES
 SET IDENTITY_INSERT seguridad.roles OFF;
 GO
 
--- Permisos
+-- 2. Permisos ACL
 SET IDENTITY_INSERT seguridad.permisos ON;
 INSERT INTO seguridad.permisos (id_permiso, modulo, clave_permiso, nombre, descripcion) VALUES
 (1,  'SEGURIDAD',       'ACL_GESTIONAR_MATRIZ',       'Gestionar Matriz ACL',        'Activa y revoca permisos por rol'),
@@ -32,7 +32,7 @@ INSERT INTO seguridad.permisos (id_permiso, modulo, clave_permiso, nombre, descr
 SET IDENTITY_INSERT seguridad.permisos OFF;
 GO
 
--- Matriz ACL inicial
+-- 3. Matriz ACL inicial
 INSERT INTO seguridad.matriz_acl_rol (id_rol, id_permiso, estado_switch, modificado_por)
 SELECT 1, id_permiso, 1, 'INSTALADOR' FROM seguridad.permisos;
 
@@ -47,14 +47,13 @@ FROM seguridad.roles r CROSS JOIN seguridad.permisos p
 WHERE NOT EXISTS (SELECT 1 FROM seguridad.matriz_acl_rol m WHERE m.id_rol = r.id_rol AND m.id_permiso = p.id_permiso);
 GO
 
--- Usuarios y funcionarios
+-- 4. Cuentas semilla (las 4 cuentas oficiales)
 SET IDENTITY_INSERT seguridad.usuarios ON;
 INSERT INTO seguridad.usuarios (id_usuario, identificador, tipo_identificador, password_hash, nombres, apellidos, email, id_rol, activo) VALUES
 (1, 'superadmin',  'SUPERADMIN',           'Admin2026#', 'Aldo Marcos', 'Yanasupo Esquivel', 'superadmin@munihuamanga.gob.pe', 1, 1),
 (2, 'ADM-2026-01', 'CODIGO_INSTITUCIONAL', 'Muni2026#',  'Juan',        'Pérez Flores',      'jperez@munihuamanga.gob.pe',     2, 1),
 (3, 'FIS-2026-05', 'CODIGO_INSTITUCIONAL', 'Muni2026#',  'María',       'Quispe Alanya',     'mquispe@munihuamanga.gob.pe',    3, 1),
-(4, '45871234',    'DNI_CIUDADANO',        'Muni2026#',  'Rosa',        'Gutiérrez Prado',   'rgutierrez@gmail.com',           4, 1),
-(5, '71234568',    'DNI_CIUDADANO',        'Muni2026#',  'Carlos',      'Mendoza Sulca',     'cmendoza@gmail.com',             4, 1);
+(4, '45871234',    'DNI_CIUDADANO',        'Muni2026#',  'Rosa',        'Gutiérrez Prado',   'rgutierrez@gmail.com',           4, 1);
 SET IDENTITY_INSERT seguridad.usuarios OFF;
 GO
 
@@ -65,46 +64,11 @@ INSERT INTO seguridad.funcionarios_perfil (id_funcionario, id_usuario, codigo_in
 SET IDENTITY_INSERT seguridad.funcionarios_perfil OFF;
 GO
 
--- Catastro Huamanga 2026
-SET IDENTITY_INSERT catastro.ferias ON;
-INSERT INTO catastro.ferias (id_feria, nombre, ordenanza_municipal, fecha_inicio, fecha_fin, activa) VALUES
-(1, 'Feria Huamanga Segura - Navidad 2026', 'OM-045-2026-MPH', '2026-12-15', '2026-12-31', 1);
-SET IDENTITY_INSERT catastro.ferias OFF;
-GO
-
+-- 5. Catálogo mínimo de vía base y catálogo de infracciones (sin ferias, puestos ni registros operativos)
 SET IDENTITY_INSERT catastro.vias ON;
 INSERT INTO catastro.vias (id_via, nombre_via, tipo_via, ancho_total_m, ancho_evacuacion_libre_m) VALUES
-(1, 'Av. Mariscal Cáceres', 'AVENIDA', 14.50, 3.50),
-(2, 'Jr. 28 de Julio',      'JIRON',    8.20, 3.00);
+(1, 'Vía Pública Municipal', 'AVENIDA', 12.00, 3.00);
 SET IDENTITY_INSERT catastro.vias OFF;
-GO
-
-SET IDENTITY_INSERT catastro.sectores ON;
-INSERT INTO catastro.sectores (id_sector, id_feria, id_via, nombre_sector, giro_comercial) VALUES
-(1, 1, 1, 'Sector Artesanías Cuadra 2',     'ARTESANIAS'),
-(2, 1, 1, 'Sector Gastronomía Tradicional', 'GASTRONOMIA'),
-(3, 1, 2, 'Sector Textiles y Telares',      'TEXTILES');
-SET IDENTITY_INSERT catastro.sectores OFF;
-GO
-
-SET IDENTITY_INSERT catastro.puestos ON;
-INSERT INTO catastro.puestos (id_puesto, id_sector, codigo_puesto, precio_tupa, estado, motivo_bloqueo) VALUES
-(1, 1, 'MC-ART-01', 45.00, 'DISPONIBLE', NULL),
-(2, 1, 'MC-ART-02', 45.00, 'DISPONIBLE', NULL),
-(3, 1, 'MC-ART-03', 45.00, 'DISPONIBLE', NULL),
-(4, 1, 'MC-ART-04', 45.00, 'DISPONIBLE', NULL),
-(5, 1, 'MC-ART-05', 45.00, 'BLOQUEADO',  'Hidrante de bomberos CENEPRED'),
-(6, 2, 'MC-GAS-01', 55.00, 'DISPONIBLE', NULL),
-(7, 3, 'J28-TEX-01', 40.00, 'DISPONIBLE', NULL);
-SET IDENTITY_INSERT catastro.puestos OFF;
-GO
-
--- Comerciantes e infracciones
-SET IDENTITY_INSERT operaciones.comerciantes ON;
-INSERT INTO operaciones.comerciantes (id_comerciante, id_usuario, dni, telefono, direccion, giro_comercial, condicion_sisfoh) VALUES
-(1, 4, '45871234', '966123456', 'Jr. Libertad 420 - Ayacucho',    'ARTESANIAS', 'POBRE'),
-(2, 5, '71234568', '966987654', 'Av. Independencia 115 - Ayacucho', 'TEXTILES',   'NO_POBRE');
-SET IDENTITY_INSERT operaciones.comerciantes OFF;
 GO
 
 SET IDENTITY_INSERT operaciones.infracciones_catalogo ON;
